@@ -2,16 +2,17 @@
 import * as T from 'three';
 import { bake, decode, levelHash } from './bake.js'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+const WARM = new T.Vector3(1, .58, .24); // the colour of gunfire on the walls; a flash can bring its own
 const lightFile = async id => { // {hash, any, data}: written by tools/bakeall.mjs
   try { const j = window.__LIGHTS ? window.__LIGHTS[id] : await (await fetch(`public/lights/${id}.json`)).json(); if (!j) return null; const raw = Uint8Array.from(atob(j.data), c => c.charCodeAt(0)), b = await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer(); return { hash: j.hash, any: j.any, map: decode(new Uint8Array(b)) }; } catch { return null; }
 };
 
 const MAXL = 20;
 const worldMat = (map, fog) => new T.ShaderMaterial({
-  uniforms: { lm: { value: map }, fogC: { value: new T.Color(fog[0]) }, fogD: { value: fog[1] }, time: { value: 0 }, fl: { value: new T.Vector4() }, nL: { value: 0 }, lp: { value: Array.from({ length: MAXL }, () => new T.Vector4()) }, lc: { value: Array.from({ length: MAXL }, () => new T.Vector4()) } },
+  uniforms: { lm: { value: map }, fogC: { value: new T.Color(fog[0]) }, fogD: { value: fog[1] }, time: { value: 0 }, fl: { value: new T.Vector4() }, flc: { value: WARM.clone() }, nL: { value: 0 }, lp: { value: Array.from({ length: MAXL }, () => new T.Vector4()) }, lc: { value: Array.from({ length: MAXL }, () => new T.Vector4()) } },
   vertexShader: `attribute vec2 tl; attribute vec3 col; attribute vec2 kd; varying vec2 vU, vT; varying vec3 vC, vP, vN; varying vec2 vK;
   void main(){ vU=uv; vT=tl; vC=col; vK=kd; vP=position; vN=normal; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
-  fragmentShader: `uniform sampler2D lm; uniform vec3 fogC; uniform float fogD, time; uniform int nL; uniform vec4 fl, lp[${MAXL}], lc[${MAXL}];
+  fragmentShader: `uniform sampler2D lm; uniform vec3 fogC,flc; uniform float fogD, time; uniform int nL; uniform vec4 fl, lp[${MAXL}], lc[${MAXL}];
   varying vec2 vU, vT, vK; varying vec3 vC, vP, vN;
   float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
   float grid(vec2 p, float w){ vec2 f=fwidth(p), g=abs(fract(p-.5)-.5); vec2 l=smoothstep(w+f*.8, vec2(w)-f*.2, g)*min(vec2(1.), w*3./max(f,1e-5)+.25); float a=max(l.x,l.y); return a*(1.-smoothstep(.35,1.4,max(f.x,f.y))); }
@@ -28,7 +29,7 @@ const worldMat = (map, fog) => new T.ShaderMaterial({
     else if(k<4.5){ float g=grid(vT*.5,.02); em=vec3(1.,.07,.03)*(g*1.1+.10+.05*sin(time*1.6+vP.x*.2+vP.z*.13)); }
     else { float g=grid(vT,.016); vec2 e=min(fract(vT),1.-fract(vT)); c*=1.+.0*e.x; c=mix(c,c*1.9+.05,g*.65); rel=relief(vT,.05,.022); }
     vec3 N=normalize(vN); if(rel.x!=0.||rel.y!=0.){ vec3 px=dFdx(vP), py=dFdy(vP); vec2 tx=dFdx(vT), ty=dFdy(vT); float D=tx.x*ty.y-tx.y*ty.x; if(abs(D)>1e-12){ vec3 T=normalize((px*ty.y-py*tx.y)*sign(D)), B=normalize((py*tx.x-px*ty.x)*sign(D)); vec3 M=normalize(N-(T*rel.x+B*rel.y)*.55); light*=clamp(1.+1.15*dot(M-N,vec3(.42,.72,.55)),.45,1.7); N=M; } }
-    if(fl.w>.001){ vec3 q=fl.xyz-vP; light+=vec3(1.,.58,.24)*fl.w*(.25+.75*max(dot(N,normalize(q)),0.))/(1.+dot(q,q)*.3); } vec3 V=normalize(vP-cameraPosition), R=reflect(V,N); float dist=length(vP-cameraPosition);
+    if(fl.w>.001){ vec3 q=fl.xyz-vP; light+=flc*fl.w*(.25+.75*max(dot(N,normalize(q)),0.))/(1.+dot(q,q)*.3); } vec3 V=normalize(vP-cameraPosition), R=reflect(V,N); float dist=length(vP-cameraPosition);
     vec3 o=c*light; float fr=pow(1.-max(dot(-V,N),0.),4.);
     if(gloss>.02&&R.y>.02){ vec3 s=vec3(0.); // glossy reflections of the ceiling panels
       for(int i=0;i<${MAXL};i++){ if(i>=nL) break; float t=(lp[i].y-vP.y)/R.y; if(t<=0.) continue; vec2 h=vP.xz+R.xz*t-lp[i].xz; vec2 half_=vec2(lp[i].w,lc[i].w); float sf=.10+t*.035; vec2 e=smoothstep(half_+sf,half_-sf*.6,abs(h)); s+=lc[i].rgb*e.x*e.y; }
@@ -105,8 +106,8 @@ export async function buildView(level, models, progress) {
   for (const { mat, L } of groups.values()) { const G = mergeGeometries(L); for (const q of L) q.dispose(); const m = new T.Mesh(G, mat); root.add(m); }
   v.reset = () => { for (const m of v.glass.values()) { m.visible = m.userData.t.visible = true; } };
   v.dispose = () => { root.traverse(o => { if (o.isMesh && !o.userData.shared) o.geometry.dispose(); }); tex.dispose(); mat.dispose(); };
-  v.glow = (p, k) => { if (mat.uniforms.fl.value.w < k) mat.uniforms.fl.value.set(p.x, p.y, p.z, k); }; // a steady light that gives way to brighter flashes
-  v.flash = (p, k) => mat.uniforms.fl.value.set(p.x, p.y, p.z, k);
+  v.glow = (p, k, c) => { if (mat.uniforms.fl.value.w < k) v.flash(p, k, c); }; // a steady light that gives way to brighter flashes
+  v.flash = (p, k, c = WARM) => { mat.uniforms.fl.value.set(p.x, p.y, p.z, k); mat.uniforms.flc.value.copy(c); };
   v.update = (dt, time, cam, speed) => {
     const F = mat.uniforms.fl.value; F.w = F.w < .01 ? 0 : F.w * Math.exp(-32 * dt); mat.uniforms.time.value = time; v.sortLights(cam);
     for (const f of v.fans) f.rotateZ(dt * 5);

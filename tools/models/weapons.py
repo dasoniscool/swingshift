@@ -268,4 +268,78 @@ def launcher(): # shoulder tube loaded from the top. Same grip as the other guns
     join('LLid',lid,(H[0]+.0040,.0780,H[2]),g)
     tr=sweep([(0,.0585,.0060),(0,.0580,-.0050),(0,.0600,-.0140),(0,.0650,-.0232)],[.0036,.0036,.0034,.0030],[.0034,.0028,.0024,.0018],'orange'); join('LTrigger',[tr],(0,.0585,.0040),g)
     empty('LSeat',(0,.0780,Z-.0060),g); empty('LMuzzle',(0,.440,Z),g); empty('LRear',(0,-.335,Z),g)
-def build(): pistol(); casing(); grapple(); portalgun(); ak(); rocket(); launcher()
+def plasma(): # plasma cannon. The outline is a friend's Blender model (its units are times .06), rebuilt so it can be held, fired and reloaded
+    g=empty('Plasma'); P=[]; Z=.0575; K=.06
+    def f(x,z,*r): return ((x-2.43)*K,(z-2.26)*K+.0105,*r)
+    # rear cage: one solid ring instead of six loose bars, open on both sides so the core can go in and out
+    ring=prof([f(-1.88,1.51,.004),f(.24,1.51,.003),f(1.70,2.36),f(1.70,3.74),f(.24,4.52,.003),f(-1.88,4.52,.004)],.0310,'plate',raw=True,res=4)
+    cut(ring,prof([f(-1.40,1.98,.003),f(.10,1.98,.004),f(1.22,2.64,.003),f(1.22,3.46,.003),f(.10,4.05,.004),f(-1.40,4.05,.003)],.06,'plate',raw=True,res=4),tidy=False)
+    cs=[]
+    for sx in(-1,1): # mitre grooves at the corners, and a sunk panel down the back post for the light strips
+        cs+=[cb((.0024,.0016,.0400),(sx*.0155,*f(.17,4.30)),(.30,0,0)),cb((.0024,.0016,.0400),(sx*.0155,*f(.17,1.73)),(-.30,0,0)),cb((.0036,.0186,.1180),(sx*.0155,*f(-1.64,3.015)))]
+    cut(ring,*cs,tidy=False); finish(ring,'plate',.0020,3,'plateedge',30); P.append(ring)
+    for sx in(-1,1):
+        P+=[box((.0020,.0170,.1160),(sx*.0134,*f(-1.64,3.015)),'plate2',.0006,edge='plate2edge')]+[screw((sx*.0158,*f(x,z)),.0026,out=sx) for x,z in((-.95,4.29),(-.95,1.74))]
+        P+=[box((.0016,.0300,.0034),(sx*.0156,*f(-.42,4.29)),'orange',.0005,edge='orangedge'),box((.0016,.0300,.0034),(sx*.0156,*f(-.42,1.74)),'orange',.0005,edge='orangedge')]
+    # shoulder pad on the back
+    P.append(prof([(-.2700,-.0290,.004),(-.2580,-.0330,.002),(-.2580,.1440,.002),(-.2700,.1400,.004),(-.2660,.0560,.02)],.0340,'butt',.0030,seg=3,angle=50)); P+=[box((.0350,.0020,.0030),(0,-.2674,-.0140+i*.0120),'polyedge',.0006,seg=1) for i in range(13) if i not in(5,6,7)]
+    # seats for the core: a motor cup below, the clamp's guide above
+    yc=-.1460; P+=[lathe([(.0001,f(0,1.98)[1]-.001),(.0150,f(0,1.98)[1]-.001),(.0150,.0010),(.0110,.0036),(.0060,.0036),(.0060,.0020),(.0001,.0020)],(0,yc,0),'plate2','Z',36,.0006,'plate2edge'), lathe([(.0072,.1160),(.0140,.1160),(.0140,.1130),(.0110,.1095),(.0072,.1095)],(0,yc,0),'plate2','Z',36,.0005,'plate2edge',closed=True), lathe([(.0072,.1440),(.0135,.1440),(.0135,.1485),(.0115,.1510),(.0072,.1510)],(0,yc,0),'plate2','Z',36,.0005,'plate2edge',closed=True)]
+    # neck: dark block with cooling slots, the shot counter on both sides
+    n=box((.0560,.0580,.0860),(0,*f(1.70,3.05)),'plate2',.0040,seg=3,edge='plate2edge'); cut(n,*[cb((.0060,.0340,.0034),(sx*.0290,*f(1.62,z))) for sx in(-1,1) for z in(2.56,2.70,3.40,3.54)],*[cb((.0040,.0420,.0230),(sx*.0290,*f(1.66,3.05))) for sx in(-1,1)]); P.append(n)
+    P+=[box((.0300,.0090,.0030),(0,-.0560+i*.0140,.1015),'gunmetal',.0010,edge='gunedge') for i in range(2)]
+    # barrel: a square tube, hollow at the front
+    y0,y1=f(1.93,0)[0],f(10.98,0)[0]; b=prof([(y0,.0110),(y1,.0110),(y1,.1040),(y0,.1040)],.0560,'plate2',.0030,seg=3,edge='plate2edge')
+    cut(b,cb((.0330,.1500,.0640),(0,y1,Z)),*[cb((.0080,.4720,.0076),(sx*.0290,(y0+y1)/2-.012,Z)) for sx in(-1,1)],*[cb((.0100,.0050,.0260),(sx*.0280,y1-.030-i*.0110,z)) for sx in(-1,1) for i in range(3) for z in(.0330,.0820)]); P.append(b)
+    # lower plates, with the step near the front
+    for sx in(-1,1):
+        P.append(prof([f(1.92,2.30,.002),f(10.86,2.30,.002),f(10.86,2.50,.002),f(8.35,2.50,.002),f(8.02,2.74,.002),f(1.92,2.74,.002)],.0050,'plate',.0012,x=sx*.0298,edge='plateedge'))
+        P+=[prof([f(8.55,2.585),f(10.40,2.585),f(10.40,2.655),f(8.62,2.655)],.0014,'orange',.0003,x=sx*.0283,edge='orangedge')]+[screw((sx*.0324,*f(x,2.52)),.0024,out=sx) for x in(2.4,5.0,7.6)]
+    # muzzle collar
+    c=box((.0640,.0170,.1010),(0,y1-.0050,Z),'plate2',.0030,seg=3,edge='plate2edge'); cut(c,cb((.0400,.06,.0730),(0,y1,Z))); P.append(c); c=box((.0410,.0120,.0740),(0,y1-.0050,Z),'gunmetal',.0006,edge='gunedge'); cut(c,cb((.0350,.06,.0670),(0,y1,Z))); P.append(c)
+    o=box((.0630,.0046,.1000),(0,y1-.0176,Z),'orange',.0010,edge='orangedge'); cut(o,cb((.0520,.02,.0890),(0,y1-.0190,Z))); P.append(o)
+    # focusing blades inside the muzzle
+    for i in range(3): r=box((.0350,.0040,.0660),(0,y1-.0220-i*.0170,Z),'gunmetal',.0006,edge='gunedge'); cut(r,cb((.0250-i*.0025,.02,.0500-i*.0050),(0,y1-.0220-i*.0170,Z))); P.append(r)
+    P.append(box((.0340,.0020,.0650),(0,y1-.0730,Z),'grime',0))
+    # the same grip as the other guns, so the same hand fits
+    P.append(prof([(-.030,.0130,.002),(.0290,.0130,.002),(.0315,-.016,.003),(.0065,-.1005,.004),(-.0445,-.0985,.006),(-.0435,-.080,.02),(-.0275,-.032,.02),(-.0225,-.011,.010)],.0262,'polymer',.0030,seg=4,angle=50,res=7)); RK=math.radians(15.5)
+    for sx in(-1,1):
+        P.append(prof([(-.0110,-.0185,.004),(.0240,-.0185,.004),(.0045,-.0900,.004),(-.0325,-.0885,.004)],.0030,'rubber',.0008,x=sx*.0133))
+        for r in range(11):
+            for q in range(5):
+                z=-.0245-r*.0059; y=-.0045+q*.0062-(-z-.0185)*math.tan(RK)+(.0031 if r%2 else 0)
+                if y>.0225-(-z-.0185)*.27: continue
+                P.append(box((.0016,.0042,.0042),(sx*.0149,y,z),'polyedge',.0006,rot=(PI/4,0,0),seg=1))
+        P.append(prof([(-.0135,-.0040,.002),(.0290,-.0040,.002),(.0275,-.0120,.002),(-.0125,-.0120,.002)],.0012,'orange',.0004,x=sx*.0131))
+    # the loop: bottom bar and slanted front strut. It doubles as the trigger guard, and the strut is the front handle
+    lp=prof([(-.0500,-.0930,.003),(-.0100,-.0930),(.0940,-.0930,.004),(.1440,.0130),(.1760,.0130),(.1140,-.1170,.004),(-.0480,-.1080,.004)],.0240,'plate',.0026,seg=3,edge='plateedge',angle=30); P.append(lp)
+    P.append(prof([(.1460,.0125),(.1740,.0125),(.1700,.0050),(.1424,.0050)],.0290,'gunmetal',.0012,edge='gunedge'))
+    d=Vector((0,.0560,.1160)).normalized(); up=Vector((0,.0560,.1160)); mid=Vector((0,.1310,-.0480)); lean=math.atan2(.0560,.1160)
+    P.append(box((.0270,.0318,.0880),mid,'polymer',.0060,rot=(-lean,0,0),seg=3))
+    for i in range(7): q=mid+d*(-.036+i*.012); P.append(box((.0302,.0350,.0108),q,'rubber',.0040,rot=(-lean,0,0),seg=3))
+    P+=[box((.0256,.0300,.0036),(0,.0420,-.1010),'orange',.0012,edge='orangedge')]
+    join('PlBody',P,(0,0,0),g)
+    # light: strips on the post, slots in the neck, the strut and the far end of the muzzle
+    G=[box((.0022,.0036,.1040),(sx*.0146,*f(-1.64,3.015)),'pglow',.0006) for sx in(-1,1)]+[box((.0110,.0020,.1000),(0,*f(-1.395,3.015)),'pglow',.0006)]
+    G+=[box((.0020,.0330,.0024),(sx*.0268,*f(1.62,z)),'pglow',.0003) for sx in(-1,1) for z in(2.56,2.70,3.40,3.54)]+[box((.0250,.0040,.0030),(0,*q),'pglow',.0004,rot=(-lean,0,0)) for q in((.1062,-.1000),)]
+    G+=[torus(.0100,.0012,(0,yc,.0036),'pglow','Z',32,8),torus(.0104,.0012,(0,yc,.1094),'pglow','Z',32,8),box((.0300,.0016,.0560),(0,y1-.0715,Z),'pglow',.0004)]
+    gl=box((.0366,.0026,.0696),(0,y1-.0135,Z),'pglow',.0004); G.append(cut(gl,cb((.0316,.02,.0646),(0,y1-.0135,Z)),tidy=False))
+    join('PlGlow',G,(0,0,0),g)
+    join('PlLine',[box((.0024,.4700,.0050),(sx*.0262,(y0+y1)/2-.012,Z),'pline',.0008) for sx in(-1,1)],(0,0,0),g)
+    # four lights that count the shots
+    for i in range(4): join('PlPip%d'%i,[box((.0016,.0066,.0150),(sx*.0268,f(1.66,0)[0]+(i-1.5)*.0098,Z),'pline',.0008) for sx in(-1,1)],(0,0,0),g)
+    # top cover: slides back with every shot
+    t=prof([f(1.86,3.30,.002),f(10.62,3.30,.002),f(10.62,3.86,.003),f(1.86,3.86,.003)],.0650,'plate',.0026,seg=3,edge='plateedge'); cut(t,cb((.0572,.7,.0620),(0,.2,.1052-.0310)),cb((.0160,.4800,.0060),(0,(y0+y1)/2-.010,.1068)),*[cb((.0100,.0300,.0050),(sx*.0330,.330+i*.0420,.0860)) for sx in(-1,1) for i in range(3)])
+    T=[t]+[box((.0190,.0120,.0052),(0,y,.1084),'gunmetal',.0014,edge='gunedge') for y in(.0100,.2420,.4740)]+[screw((sx*.0327,y,.0900),.0024,out=sx) for sx in(-1,1) for y in(-.010,.120,.250)]
+    join('PlSlide',T,(0,0,0),g); join('PlTop',[box((.0110,.4740,.0052),(0,(y0+y1)/2-.010,.1074),'pline',.0014)],(0,0,0),bpy.data.objects['PlSlide'])
+    # clamp on top of the cage: pull it up and the core is free
+    join('PlPin',[cyl(.0070,.0480,(0,yc,.1345),'chrome','Z',.0010,n=28), lathe([(.0001,.1040),(.0086,.1040),(.0104,.1062),(.0104,.1100),(.0070,.1112)],(0,yc,0),'steel','Z',32,.0004,'gunedge'), lathe([(.0060,.1560),(.0150,.1560),(.0168,.1582),(.0168,.1640),(.0145,.1668),(.0001,.1672)],(0,yc,0),'orange','Z',36,.0008,'orangedge')]+[box((.0024,.0024,.0070),(math.cos(a)*.0166,yc+math.sin(a)*.0166,.1610),'orange',.0006,rot=(0,0,a)) for a in [i*PI/6 for i in range(12)]],(0,yc,.1345),g)
+    tr=sweep([(0,.0585,.0120),(0,.0580,-.0050),(0,.0600,-.0140),(0,.0650,-.0232)],[.0036,.0036,.0034,.0030],[.0034,.0028,.0024,.0018],'orange'); join('PlTrigger',[tr],(0,.0585,.0080),g)
+    # the core: a ball of plasma between two caps. Spins on its pins
+    core=empty('PlCore',(0,yc,.0544),g); O=(0,yc,.0544); R=.0480
+    caps=[]
+    for s in(-1,1): caps+=[lathe([(.0165,s*.0432),(.0172,s*.0448),(.0150,s*.0478),(.0090,s*.0500),(.0001,s*.0502)],O,'gunmetal','Z',36,.0004,'gunedge'), torus(.0163,.0011,(O[0],O[1],O[2]+s*.0446),'orange','Z',36,8)]
+    caps+=[sweep([(math.cos(a)*math.cos(e)*.0486,yc+math.sin(a)*math.cos(e)*.0486,.0544+math.sin(e)*.0486) for e in [(-1.16+i*2.32/10) for i in range(11)]],.0022,.0012,'plate2edge',side=(-math.sin(a),math.cos(a),0),sub=2,sq=1.4,n=8) for a in(0,PI*2/3,PI*4/3)]
+    join('PlCaps',caps,O,core); bpy.ops.mesh.primitive_uv_sphere_add(radius=R,segments=48,ring_count=28,location=O); q=C().object; apply(q); finish(q,'pball'); join('PlBall',[q],O,core)
+    empty('PlMuzzle',(0,y1+.012,Z),g)
+def build(): pistol(); casing(); grapple(); portalgun(); ak(); rocket(); launcher(); plasma()

@@ -11,7 +11,7 @@ const STICK = 'hl hr,sl sr,hl sl,hr sr,hl sr,hr sl,nk sl,nk sr,nk hl,nk hr,hd nk
 const fr = new T.Frustum(), ball = new T.Sphere(V(), 1.5 * BIG);
 const ICE = [.35, 9, 26], VENOM = [.45, 17, 1.5], FIRE = [22, 5.5, .5];
 // how a weapon is held: right upper arm (up, in), right elbow, then the left arm
-const HOLD = { gun: [1.42, .10, -.05, 1.18, -.55, .22], ak: [.62, .12, .95, 1.10, -.42, .42], rpg: [.35, .05, 1.95, .75, -.35, 1.25], blade: [.95, -.25, .75, .80, -.55, .95] };
+const HOLD = { gun: [1.42, .10, -.05, 1.18, -.55, .22], ak: [.62, .12, .95, 1.10, -.42, .42], plasma: [.62, .12, .95, 1.10, -.42, .42], rpg: [.35, .05, 1.95, .75, -.35, 1.25], blade: [.95, -.25, .75, .80, -.55, .95] };
 // a thin edge of light around bodies, so they stand out from the walls
 export const rim = m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float rm=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.6); outgoingLight+=(diffuseColor.rgb*.75+vec3(.05,.08,.11))*rm*(.5+.5*normal.y);\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'rim'; return m; };
 export const BODY = { PARTS, GEO, HIP, SH, HJ, UA, FA, TH, SN };

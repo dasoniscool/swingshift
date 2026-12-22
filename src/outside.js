@@ -1,6 +1,6 @@
 // The outdoor prop hunt maps: a town and a garden, both life size. Built and lit in Blender (tools/outside); the sun is live, everything else about the light is baked.
 import * as T from 'three';
-import { KU, SURF, litBy, raw, inflate, picture, unpack, propSkin, trisOf, volume, useLight, Props, colliderOf, SLIM, ROUND, rng } from './kitchen.js';
+import { KU, WARM, SURF, litBy, raw, inflate, picture, unpack, propSkin, trisOf, volume, useLight, Props, colliderOf, SLIM, ROUND, rng } from './kitchen.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = T.MathUtils.clamp, PI = Math.PI, m1 = new T.Matrix4();
 
 // ── props: what they are called, how solid they are, where they belong
@@ -128,7 +128,7 @@ async function view(id, level, models, progress, R, scene, env0) {
   const set = () => { useLight(J, A0.vol); KU.kOn.value = 1; KU.kOut.value = 1; KU.kSM.value = sm.d; KU.kSV.value.copy(sm.M); KU.kGain.value = 1.0; KU.kHaze.value.set(.60, .79, .96, J.haze ?? .0052); };
   v.capture = () => { const pm = new T.PMREMGenerator(R), p = V(...(J.eye || [0, 5, 0])), hide = [v.dust, birds, gr, v.pane].filter(Boolean), S2 = new T.Scene(), par = root.parent; S2.add(root); S2.environment = v.env || env0; S2.environmentIntensity = v.env ? 1 : .3; hide.forEach(o => o.visible = false); set(); const rt = pm.fromScene(S2, 0, .1, 600, { size: 256, position: p }); hide.forEach(o => o.visible = true); if (par) par.add(root); else S2.remove(root); pm.dispose(); v.rt?.dispose(); v.rt = rt; v.env = rt.texture; return rt.texture; };
   v.enter = set; v.leave = () => { KU.kOn.value = 0; KU.kOut.value = 0; KU.kGain.value = 1; KU.kHaze.value.w = 0; }; v.sortLights = () => {}; v.reset = () => {}; v.dispose = () => { v.leave(); P.b.dispose(); P.sh.geometry.dispose(); v.rt?.dispose(); S.map?.dispose(); dome.geometry.dispose(); gr?.geometry.dispose(); };
-  v.glow = (p, k) => { if (KU.kFl.value.w < k) KU.kFl.value.set(p.x, p.y, p.z, k); }; v.flash = (p, k) => KU.kFl.value.set(p.x, p.y, p.z, k);
+  v.glow = (p, k, c) => { if (KU.kFl.value.w < k) v.flash(p, k, c); }; v.flash = (p, k, c = WARM) => { KU.kFl.value.set(p.x, p.y, p.z, k); KU.kFc.value.copy(c); };
   v.update = (dt, time, eye) => { const F = KU.kFl.value; F.w = F.w < .01 ? 0 : F.w * Math.exp(-32 * dt); A0.time.value = time; P.update(dt); if (eye) { gr?.userData.at.copy(eye); if (at.distanceToSquared(eye) > 9) { at.copy(eye); const k = 38 / 2048, a = Math.round(eye.dot(lx) / k) * k, b = Math.round(eye.dot(ly) / k) * k, e = eye.dot(D); ld.set(0, 0, 0).addScaledVector(lx, a).addScaledVector(ly, b).addScaledVector(D, e); sun.target.position.copy(ld); sun.position.copy(ld).addScaledVector(D, -45); sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); } }
     for (let i = 0; i < 9; i++) { const a = time * .07 + i * .16 + (i % 3) * .05, r = 60 + (i % 4) * 5; bo.position.set(Math.sin(a) * r, 34 + (i % 3) * 2 + Math.sin(time * .5 + i) * 1.5, Math.cos(a) * r); bo.rotation.set(0, a - PI / 2 + PI, Math.sin(time * 7 + i * 2) * .1); bo.scale.set(1.5, 1.5 + Math.sin(time * 8 + i * 1.9) * 3.4, 1.5); bo.updateMatrix(); birds.setMatrixAt(i, bo.matrix); } birds.instanceMatrix.needsUpdate = true; };
   return v;

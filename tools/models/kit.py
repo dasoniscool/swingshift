@@ -20,6 +20,8 @@ def materials():
     mat('glass',(190,240,255),.05,0,None,0,.22); mat('screen',(8,14,18),.2)
     # weapons
     mat('gunmetal',(46,49,57),.36,.85); mat('gunedge',(128,134,146),.3,.95); mat('polymer',(27,28,33),.62,.0); mat('polyedge',(58,60,68),.55,.0); mat('chrome',(196,202,210),.16,1.); mat('brass',(226,170,74),.22,1.); mat('copper',(206,112,66),.25,1.); mat('orangedge',(255,164,96),.35,.05); mat('rubber',(20,21,25),.85); mat('cable',(70,74,84),.4,.8); mat('grime',(12,12,15),.9)
+    # plasma cannon: pale plates over darker frames, violet light
+    mat('plate',(196,199,220),.40,.12); mat('plateedge',(238,239,252),.32,.12); mat('plate2',(104,107,130),.38,.55); mat('plate2edge',(170,173,198),.32,.6); mat('butt',(24,24,31),.8); M['pglow']=mat('glow_plasma',(214,150,255),.3,0,(172,78,255),5.); M['pline']=mat('glow_line',(255,214,255),.3,0,(224,150,255),6.); M['pball']=mat('plasma_ball',(150,70,255),.2,0,(150,60,255),3.)
     # glove + sleeve
     mat('glove',(47,51,63),.82); mat('glove2',(30,32,41),.9); mat('palm',(58,57,64),.92); mat('sleeve',(196,204,214),.92); mat('sleeve2',(150,160,173),.92); mat('cuff',(24,104,204),.7)
     # sword

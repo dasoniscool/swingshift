@@ -2,7 +2,7 @@
 // what they do lives in powers.js, what it looks like in spells.js. `arm`: only offered to, and only working for, somebody holding that weapon.
 // `key`: gives you something on the E key, with that many seconds between uses.
 const C = (id, name, tier, col, text, good, bad, f, icon, o) => ({ id, name, tier, col, text, good, bad, f: f || (() => {}), icon, ...o });
-const GUN = { arm: 'gun' }, AK = { arm: 'ak' }, RPG = { arm: 'rpg' }, E = key => ({ key });
+const GUN = { arm: 'gun' }, AK = { arm: 'ak' }, RPG = { arm: 'rpg' }, PLA = { arm: 'plasma' }, E = key => ({ key });
 export const NEW = [
   // ── what a hit does
   C('chain', 'Chain Lightning', 2, '#8fb8ff', 'Hits arc across to whoever stands nearby.', ['Jumps to 2 more people', '40% damage each'], [], null, 'M3 4l7 3-3 4 8 2-3 4 9 4M17 3l-2 4M5 17l3-2'),
@@ -117,4 +117,11 @@ export const NEW = [
   C('drill', 'Drill Rocket', 2, '#d0b48a', 'Walls are a suggestion.', ['Goes through cover', '+15% damage'], [], s => { s.ghost++; s.dmg *= 1.15; }, 'M2 9h8v6H2zM10 7l12 5-12 5zM13 8v8M16 9v6M19 11v2', RPG),
   C('carpet', 'Carpet Bomber', 3, '#ff8f4a', 'It drops things on the way.', ['A bomblet every 7m', '12 damage each'], [], null, 'M2 6l14-2 6 2-6 2zM7 11v4M12 11v4M17 11v4M7 19h.1M12 20h.1M17 19h.1', RPG),
   C('backblast', 'Backblast', 1, '#ffc08a', 'Do not stand behind.', ['Fire out of the back: 26 damage', '+10% fire rate'], [], s => { s.rate *= 1.1; }, 'M9 9h10l3 2-3 3H9zM7 11C4 5 2 7 1 4v15c1-3 3-1 6-6M12 9V6M15 14v4', RPG),
+  // ── only for the plasma cannon
+  C('cells', 'Spare Cells', 1, '#c79bff', 'One core, more trouble.', ['+3 orbs per core'], [], s => { s.mag += 9; }, 'M4 8h13v8H4zM17 10h3v4h-3M7 11v2M10.500 11v2M14 11v2M6 5h9M6 19h9', PLA),
+  C('motion', 'Perpetual Motion', 1, '#8fd0ff', 'The ball just keeps going.', ['+30% fire rate', '35% faster reload'], [], s => { s.rate *= 1.3; s.reload *= 1.35; }, 'M12 8a4 4 0 100 8 4 4 0 000-8zM3 12a9 9 0 0115-6.500M21 12a9 9 0 01-15 6.500M18 1v5h-5M6 23v-5h5', PLA),
+  C('lazy', 'Lazy Sun', 2, '#ff9bf0', 'Slow. Big. Not your problem.', ['+45% blast radius', '+25% damage'], ['Orbs fly 40% slower'], s => { s.blast++; s.dmg *= 1.25; s.bspeed *= .6; s.rad += .22; }, 'M12 6a6 6 0 100 12 6 6 0 000-12zM12 1v2M12 21v2M1 12h2M21 12h2M4 4l1.500 1.500M18.500 18.500L20 20M4 20l1.500-1.500M18.500 5.500L20 4', PLA),
+  C('reach', 'Long Fuse', 1, '#a8b4ff', 'It will get there eventually.', ['Flies 70% further', 'Up to +60% damage far away'], [], s => { s.fuse++; s.long += .4; }, 'M1 12h13M16 8a4 4 0 100 8 4 4 0 000-8M4 9l-3 3 3 3M8 6h4M8 18h4M22 5l1-2M22 19l1 2', PLA),
+  C('storm', 'Storm Orb', 3, '#7fb6ff', 'It bites people on the way past.', ['Zaps anyone within 7m', '12 damage a zap'], ['Orbs fly 25% slower'], s => { s.bspeed *= .75; }, 'M12 9a3 3 0 100 6 3 3 0 000-6zM9 10L5 8l1-3-4-2M15 10l4-2-1-3 4-2M9 14l-4 2 1 3-4 2M15 14l4 2-1 3 4 2', PLA),
+  C('fission', 'Fission', 3, '#d08bff', 'It is never just the one.', ['Splits into 5 small orbs', '13 damage each'], [], null, 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2a1.500 1.500 0 100 3 1.500 1.500 0 000-3M4 6a1.500 1.500 0 100 3 1.500 1.500 0 000-3M20 6a1.500 1.500 0 100 3 1.500 1.500 0 000-3M6 17a1.500 1.500 0 100 3 1.500 1.500 0 000-3M18 17a1.500 1.500 0 100 3 1.500 1.500 0 000-3', PLA),
 ];
