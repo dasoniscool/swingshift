@@ -120,4 +120,4 @@ export class Lab {
     } M.count = n; if (n) M.instanceMatrix.needsUpdate = true;
   }
 }
-for (const k of ['form', 'facts', 'missed', 'zaps', 'calmDown', 'after', 'moment', 'preview', 'volley', 'seek', 'strike', 'blast', 'rocketBlast', 'boom', 'blasts', 'vitals', 'shove', 'struck', 'heal', 'canHeal', 'lose', 'revived', 'block', 'aura', 'tintOf', 'event', 'ill', 'heal2', 'bounced']) Lab.prototype[k] = Online.prototype[k];
+for (const k of ['form', 'facts', 'missed', 'zaps', 'calmDown', 'after', 'moment', 'preview', 'volley', 'seek', 'strike', 'blast', 'rocketBlast', 'boom', 'blasts', 'vitals', 'shove', 'struck', 'heal', 'canHeal', 'outside', 'lose', 'revived', 'block', 'aura', 'tintOf', 'event', 'ill', 'heal2', 'bounced']) Lab.prototype[k] = Online.prototype[k];
