@@ -7,7 +7,7 @@ export class Gun {
   constructor(emit) { this.emit = emit; this.cap = 12; this.rate = 1; this.quick = 1; this.kind = 'gun'; this.self = 0; this.reset(); }
   get auto() { return this.kind === 'ak'; }
   get R() { return this.kind === 'rpg' ? RELOAD_RL : this.auto ? RELOAD_AK : RELOAD; }
-  reset() { this.mag = this.cap; this.cd = 0; this.reload = null; this.buf = 0; this.held = false; this.heat = 0; this.rest = 9; this.was = this.mag; this.idle = 0; this.fill = 0; }
+  reset() { this.mag = this.cap; this.cd = 0; this.reload = null; this.buf = 0; this.held = false; this.heat = 0; this.rest = 9; this.was = this.mag; this.idle = 0; this.fill = 0; this.bq = 0; }
   get busy() { return !!this.reload; }
   startReload() { if (this.single || this.reload || this.mag >= this.cap) return; this.reload = { t: 0, empty: this.mag === 0, s: 0, n: 0 }; this.emit('reload'); }
   cancel() { this.reload = null; }
@@ -25,7 +25,8 @@ export class Gun {
     if (this.cd > 0) return; if (this.mag <= 0) { if (press) this.emit('dry'); if (this.buf > 0 || !fire || this.kind === 'rpg') this.startReload(); return; }
     if (this.kind === 'rpg') { if (fire || this.buf > 0) { this.buf = 0; this.cd = this.mag > 1 ? .5 / this.rate : .30; this.mag--; this.emit('shot', this.mag === 0); } return; }
     if (this.auto) { if (fire || this.buf > 0) { this.buf = 0; this.cd = Math.max(this.cd, -dt) + .092 / this.rate; this.mag--; this.emit('shot', this.mag === 0); this.heat = Math.min(1, this.heat + .085); this.rest = 0; } return; } // keeps its rhythm at any frame rate
-    if (this.buf > 0 || fire && this.cd < -.055 / this.rate) { this.buf = 0; this.cd = .105 / this.rate; this.mag--; this.emit('shot', this.mag === 0); }
+    if (this.bq > 0) { this.bq = Math.min(this.bq, this.mag) - 1; this.cd = this.bq ? .055 : .13 / this.rate; this.mag--; this.emit('shot', this.mag === 0); return; } // the rest of a burst
+    if (this.buf > 0 || fire && this.cd < -.055 / this.rate) { this.buf = 0; this.bq = Math.min(this.burst || 0, this.mag - 1); this.cd = this.bq ? .055 : .105 / this.rate; this.mag--; this.emit('shot', this.mag === 0); }
   }
 }
 export class Bullets {
@@ -44,6 +45,7 @@ export class Bullets {
   hole(p, n) { const q = new T.Quaternion().setFromUnitVectors(v.set(0, 0, 1), n).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), Math.random() * 6)), i = this.hi++ % 96; this.holes.setMatrixAt(i, new T.Matrix4().compose(p.clone().addScaledVector(n, .012), q, new T.Vector3(1, 1, 1).multiplyScalar(.75 + Math.random() * .5))); this.holes.count = Math.max(this.holes.count, i + 1); this.holes.instanceMatrix.needsUpdate = true; }
   mark(b, brk) { b.path.push({ p: this.at(b, V()), brk }); b.last = b.s; if (b.path.length > 60 && !b.dry) b.path.shift(); }
   // Move one bullet forward by `left` metres: swerve, seek, portals, bounces, hits.
+  // a bullet that goes through people remembers whom it has already been through
   fly(b, left, world, rays, hit) {
     const S = b.spec; let guard = 0; while (left > 1e-4 && b.live && guard++ < (b.dry ? 400 : 60)) {
         // Turning happens only at every 1.8 m of flight, never per frame: the same shot flies the same path on every computer.
@@ -54,6 +56,7 @@ export class Bullets {
           L = Math.min(L, b.next - b.s); }
         const w = world.ray(b.p, b.d, L), max = w ? w.t : L, t = rays(b.p, b.d, max, b), pr = portalRay(world.portals, b.p, b.d, w ? w.t + .05 : L);
         if (pr && (!t || pr.t < t.t)) { b.p.addScaledVector(b.d, pr.t); b.s += pr.t; left -= pr.t; this.mark(b); hit('portalOut', { p: b.p.clone(), P: pr.P, b }); const P = pr.P; b.p.applyMatrix4(P.M).addScaledVector(P.link.n, .02); b.d.applyQuaternion(P.Q); b.off.applyQuaternion(P.Q); b.up.applyQuaternion(P.Q); b.holes++; if (b.holes > 12) b.live = false; this.mark(b, true); hit('portal', { p: b.p.clone(), P: P.link, b }); continue; }
+        if (t && S.pierce && !b.dry && (b.thru ||= new Set()).size < S.pierce) { b.thru.add(t.id); b.s += t.t; b.p.addScaledVector(b.d, t.t); left -= t.t; this.mark(b); hit('target', { ...t, p: b.p.clone(), d: b.d.clone(), b }); continue; }
         if (t) { b.live = false; b.s += t.t; b.p.addScaledVector(b.d, t.t); hit('target', { ...t, p: b.p.clone(), d: b.d.clone(), b }); continue; }
         if (w) {
           b.s += w.t; b.p.addScaledVector(b.d, w.t); left -= w.t; const info = { p: b.p.clone(), n: w.n, d: b.d.clone(), box: w.box, b };

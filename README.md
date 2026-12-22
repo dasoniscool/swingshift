@@ -10,6 +10,8 @@ Every push to `main` rebuilds that page (.github/workflows/play.yml). From a cop
 
 ## Multiplayer
 - `src/cards.js` power cards: one line each, everything is computed from the list a player owns. Its cartoon is in `src/carddemo.js`.
+- `src/cards2.js` the second hundred cards. A card with `arm` (`gun`, `ak`, `rpg`) is only offered while you hold that weapon and sleeps without it; taking a weapon card gives up the old weapon for good. What they do: `src/powers.js` (when something happens, who it hits, the E key, status effects). What they look like: `src/spellbook.js` (one entry per effect), drawn by `src/spells.js` (lightning, domes, floor rings, beams, icons, small models). Cartoons: `src/carddemo2.js`.
+- Checks for them: `node tools/powertest.mjs <folder>` sets off all hundred in the sandbox and measures each, `powerduo.mjs` between two players, `spellperf.mjs` looks for stutter, `spelllook.mjs <folder>` takes pictures.
 - `src/match.js` round rules (host runs them). `src/online.js` packets, bodies, damage, effects. `src/mpui.js` screens. `src/net.js` connections.
 - No game server: browsers connect directly (WebRTC). Two free public MQTT brokers only introduce them, encrypted with a key made from the room code. If two guests cannot reach each other, the host passes their packets on.
 - The shooter decides hits, the victim keeps their own health, the host keeps the score. That is fast but trusts friends: it does not stop cheaters.
@@ -28,7 +30,7 @@ Main menu > Prop Hunt for solo rounds against computer players, or pick Game: Pr
 - Checks: `node tools/hunttest.mjs`, `huntsim.mjs` (whole rounds, bots only), `huntduo.mjs` (three online players), `huntperf.mjs`, `huntlook.mjs <folder> a|b` (pictures).
 
 ## Power TV (sandbox)
-- `src/lab.js`: the giant screen, its buttons and the targets that shoot back. It borrows the effect code from `src/online.js`, so a new card in `src/cards.js` shows up and works here by itself (the grid holds 32; change the layout numbers at the top for more).
+- `src/lab.js`: the giant screen, its buttons and the targets that shoot back. It borrows the effect code from `src/online.js`, so a new card in `src/cards.js` shows up and works here by itself (three pages: classic, new, weapon; the layout numbers are at the top).
 - `node tools/labtest.mjs` shoots every card on and off and checks what each one does. `node tools/perf.mjs` prints the cost of a frame (`GAME_ROOT=<folder>` measures another copy).
 
 ## Size, gore, sword, cinematic
