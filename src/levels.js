@@ -1,0 +1,310 @@
+// Level data. x = sideways, y = up, d = distance from the start (d grows forward, i.e. world z = -d). Units: metres.
+class Level {
+  constructor(id, name, o) {
+    Object.assign(this, { id, name, boxes: [], lights: [], anchors: [], pads: [], lasers: [], checks: [], targets: [], signs: [], props: [], goal: null, start: [0, 0, 0], yaw: 0, killY: -9, fog: [0x26323f, .0085], medals: [30, 45, 70] }, o);
+  }
+  b(x0, x1, y0, y1, d0, d1, c = 'wall', o = {}) { const b = { pos: [(x0 + x1) / 2, (y0 + y1) / 2, -(d0 + d1) / 2], size: [x1 - x0, y1 - y0, d1 - d0], c, ...o }; this.boxes.push(b); return b; }
+  cube(x, y, d, s, c = 'blue', ry = 0) { this.boxes.push({ pos: [x, y + s / 2, -d], size: [s, s, s], c, rot: ry ? [0, ry, 0] : null }); }
+  ramp(x0, x1, d0, y0, d1, y1, c = 'floor', t = 1.5) {
+    const a = Math.atan2(y1 - y0, d1 - d0), L = Math.hypot(d1 - d0, y1 - y0);
+    this.boxes.push({ pos: [(x0 + x1) / 2, (y0 + y1) / 2 - Math.cos(a) * t / 2, -(d0 + d1) / 2 - Math.sin(a) * t / 2], size: [x1 - x0, t, L], rot: [a, 0, 0], c });
+  }
+  // closed shell, walls 1 m thick; skip lists sides to leave open: L R F(start side) B(far side) T D
+  room(x0, x1, y0, y1, d0, d1, o = {}) {
+    const s = o.skip || '', w = o.c || 'wall', e = { shell: true, noHook: o.noHook };
+    if (!s.includes('L')) this.b(x0 - 1, x0, y0, y1, d0 - 1, d1 + 1, w, e); if (!s.includes('R')) this.b(x1, x1 + 1, y0, y1, d0 - 1, d1 + 1, w, e);
+    if (!s.includes('F')) this.b(x0, x1, y0, y1, d0 - 1, d0, w, e); if (!s.includes('B')) this.b(x0, x1, y0, y1, d1, d1 + 1, w, e);
+    if (!s.includes('T')) this.b(x0 - 1, x1 + 1, y1, y1 + 1, d0 - 1, d1 + 1, o.top || 'dark', e); if (!s.includes('D')) this.b(x0 - 1, x1 + 1, y0 - 1, y0, d0 - 1, d1 + 1, o.floor || 'void', { shell: true, noHook: true });
+  }
+  // wall across the way with a rectangular hole (optionally glazed)
+  gate(d, x0, x1, y0, y1, hx0, hx1, hy0, hy1, o = {}) {
+    const t = o.t || 1, c = o.c || 'wall', e = { noHook: o.noHook };
+    if (hx0 > x0) this.b(x0, hx0, y0, y1, d, d + t, c, e); if (hx1 < x1) this.b(hx1, x1, y0, y1, d, d + t, c, e);
+    if (hy0 > y0) this.b(hx0, hx1, y0, hy0, d, d + t, c, e); if (hy1 < y1) this.b(hx0, hx1, hy1, y1, d, d + t, c, e);
+    const f = .09, k = o.frame || 'trimR'; // bright frame
+    for (const dd of [d - .05]) { this.b(hx0 - f, hx1 + f, hy1, hy1 + f, dd, d + t + .05, k, { ghost: true }); if (hy0 > -13) this.b(hx0 - f, hx1 + f, hy0 - f, hy0 - .005, dd, d + t + .05, k, { ghost: true }); this.b(hx0 - f, hx0, hy0, hy1, dd, d + t + .05, k, { ghost: true }); this.b(hx1, hx1 + f, hy0, hy1, dd, d + t + .05, k, { ghost: true }); }
+    if (o.glass) this.b(hx0, hx1, hy0, hy1, d + t / 2 - .06, d + t / 2 + .06, 'glass', { glass: true });
+  }
+  light(x, y, d, w = 2.4, l = 1.2, p = 1, col = [1, .97, .9]) { this.lights.push({ pos: [x, y, -d], size: [w, l], p, col }); }
+  lights2(x, y, d0, d1, step, w, l, p, col) { for (let d = d0; d <= d1; d += step) for (const xx of [].concat(x)) this.light(xx, y, d, w, l, p, col); }
+  anchor(x, y, d, chain = 0) { this.anchors.push([x, y, -d]); if (chain) this.props.push({ m: 'chain', pos: [x, y + .8, -d], len: chain }); }
+  target(path, speed = 2.5, o = {}) { this.targets.push({ path: path.map(([x, y, d]) => [x, y, -d]), speed, ...o }); }
+  pad(x, y, d, v) { this.pads.push({ pos: [x, y, -d], v: [v[0], v[1], -v[2]] }); }
+  laser(a, b, o = {}) { this.lasers.push({ a: [a[0], a[1], -a[2]], b: [b[0], b[1], -b[2]], ...o }); }
+  check(x, y, d, w = 14, yaw = 0, l = 3) { this.checks.push({ pos: [x, y, -d], size: [w, 6, l], yaw }); }
+  sign(t, x, y, d, h = 1, o = {}) { this.signs.push({ t, pos: [x, y, -d], h, ry: 0, ...o }); }
+  prop(m, x, y, d, ry = 0, s = 1) { this.props.push({ m, pos: [x, y, -d], ry, s }); }
+  end(x, y, d) { this.goal = [x, y, -d]; }
+  pile(x, y, d, c = 'red', s = 1.5) { this.cube(x, y, d, s, c, .1); this.cube(x + s * 1.12, y, d + .2, s, c, -.12); this.cube(x + s * .5, y + s, d + .1, s, c, .25); }
+}
+
+function first() {
+  const L = new Level('first', 'First Shift', { blurb: 'Learn the ropes. Literally.', medals: [16, 24, 45], start: [0, 0, 0] });
+  L.room(-7, 7, -14, 14, -3, 84, { skip: 'B' });
+  L.b(-7, 7, -14, 0, -3, 22, 'floor');
+  L.b(-7, 7, 0, 1.4, 11, 13, 'blue'); L.sign('SPACE  JUMP', 0, .72, 10.97, .55); L.sign('SWINGSHIFT TEST LAB', -6.97, 4.6, 6, .9, { ry: Math.PI / 2 }); L.sign('W A S D  +  MOUSE', 6.97, 4.6, 6, .9, { ry: -Math.PI / 2 });
+  L.pile(4.2, 0, 4, 'red', 1.3); L.prop('Bolt', -4.6, 0, 3.5, 2.6); L.prop('Cone', -5.6, 0, 20.4); L.prop('Cone', 5.6, 0, 20.4);
+  L.b(-7, 7, -14, 0, 28, 46, 'floor'); L.check(0, 0, 30);
+  L.b(-7, 7, 1.2, 14, 36, 37.5, 'wall'); L.b(-7, 7, 1.12, 1.2, 35.95, 37.55, 'trimR', { ghost: true }); L.sign('HOLD  SHIFT  TO SLIDE', 0, 3.1, 35.97, .95);
+  L.b(-7.02, -6.85, -2, 6, 46, 60, 'orange', { decal: true }); L.sign('JUMP ON, HOLD  W', -6.82, 3, 52.5, .8, { ry: Math.PI / 2 }); L.sign('WALL RUN', 0, .03, 43.4, .9, { rx: -Math.PI / 2 });
+  L.b(-7, 7, -14, 0, 60, 74, 'floor'); L.check(0, 0, 61.8);
+  L.b(-7, -2, 0, 14, 66, 74, 'check'); L.b(2, 7, 0, 14, 66, 74, 'check'); L.b(-7, 7, -14, 5.5, 74, 92, 'floor'); L.sign('WALL JUMP UP', 0, 2.2, 73.97, .5); L.sign('< SPACE >', 0, 1.4, 73.97, .42);
+  L.check(0, 5.5, 77);
+  L.gate(84, -16, 16, -14, 30, -6, 6, 5.5, 11, { frame: 'trimC' });
+  L.room(-16, 16, -14, 30, 85, 152, { skip: 'F' }); L.b(-16, -7, -14, 5.5, 85, 92, 'floor'); L.b(7, 16, -14, 5.5, 85, 92, 'floor');
+  L.sign('HOLD LEFT CLICK  =  GRAPPLE', 0, 12.2, 83.94, .62); L.sign('LEFT CLICK  GRAPPLE  /  RIGHT CLICK  REEL IN', 0, 5.53, 89.8, .62, { rx: -Math.PI / 2 });
+  L.anchor(0, 20, 104, 9); L.anchor(0, 20, 125, 9);
+  L.b(-16, 16, -14, 5.5, 139, 152, 'floor'); L.end(0, 5.5, 147); L.check(0, 5.5, 87, 30);
+  L.b(-16, -11, -14, 9, 112, 118, 'blue'); L.b(11, 16, -14, 3, 104, 110, 'red'); L.pile(10, 5.5, 148, 'blue', 1.8); L.pile(-12, 5.5, 149, 'red', 1.5); L.prop('Bolt', 3.2, 5.5, 148, -2.5); L.prop('Barrel', -13.5, 5.5, 87); L.prop('Barrel', -12.4, 5.5, 87.6);
+  L.lights2(0, 13.9, 3, 80, 11, 3, 1.3, 1.1); L.light(0, 13.9, 70, 1.4, 5, 1.2); L.lights2([-8, 8], 29.9, 91, 148, 14, 4, 2.4, 3.2);
+  L.light(0, 10.9, 84.5, 5, .6, .4); L.target([[-4, 0, 32], [4, 0, 32]], 2.4); L.target([[4.5, 0, 63], [4.5, 0, 65]], .8); L.target([[-13, 5.5, 142], [-7, 5.5, 142]], 2); L.target([[-13.5, 9, 114], [-13.5, 9, 116]], .8); L.target([[13.5, 3, 106], [13.5, 3, 108]], .8);
+  return L;
+}
+
+function warehouse() {
+  const L = new Level('warehouse', 'Fragile Goods', { blurb: 'Slide fast. Break windows.', medals: [17, 26, 48], start: [0, 9, 0], killY: -10.5 });
+  L.room(-12, 12, -14, 19, -3, 42, { skip: 'B' });
+  L.b(-12, 12, -14, 9, -3, 9, 'floor'); L.ramp(-12, 12, 9, 9, 33, 0); L.b(-12, 12, -14, -1.4, 9, 33, 'wall'); L.b(-12, 12, -14, 0, 33, 42, 'floor');
+  L.sign('HOLD SHIFT ON THE WAY DOWN', 0, 9.03, 6.4, .8, { rx: -Math.PI / 2 });
+  L.b(-8, -5.5, 0, 9, 18, 20.5, 'red'); L.b(4.5, 7, 0, 8, 22, 24.5, 'blue'); L.b(-1.2, 1.2, 0, 6.5, 26.5, 28.5, 'red'); L.pile(8.5, 9, 3, 'blue', 1.6); L.pile(-10.5, 0, 38, 'red', 1.7); L.prop('Bolt', -8, 9, 5, 2.4); L.prop('Barrel', 9, 0, 40.3); L.prop('Barrel', 10.2, 0, 39.6);
+  L.gate(42, -18, 18, -14, 20, -5, 5, 0, 3.4, { glass: true });
+  L.room(-18, 18, -14, 20, 43, 102, { skip: 'FB' });
+  L.b(-18, 18, -14, -3, 53, 64, 'floor'); L.check(0, -3, 55, 34);
+  L.b(-18, -10, -3, .4, 59, 64, 'check'); L.b(10, 18, -3, .4, 59, 64, 'check'); L.b(-18, -14, .4, 3.8, 60, 64, 'check'); L.b(14, 18, .4, 3.8, 60, 64, 'check'); L.pile(-4, -3, 62, 'red', 1.5); L.prop('Cone', 2, -3, 63.2); L.prop('Cone', 6, -3, 63.2);
+  L.anchor(0, 16, 76, 3.2); L.b(-1.5, 1.5, -14, 1, 77, 80, 'blue'); L.b(-16, -15, -4, 9, 66, 88, 'orange'); L.b(15, 16, -4, 9, 66, 88, 'orange');
+  L.b(-18, 18, -14, 2, 91, 102, 'floor'); L.check(0, 2, 93, 34); L.pile(12, 2, 98, 'blue', 1.8); L.prop('Barrel', -13, 2, 100);
+  L.gate(102, -18, 18, -14, 22, -4, 4, 2, 5.6, { glass: true });
+  L.room(-11, 11, -14, 24, 103, 166, { skip: 'F' }); L.b(-11, 11, -14, 2, 103, 109, 'floor');
+  L.b(-5, -4, -4, 10, 111, 124, 'orange'); L.b(2.6, 3.6, -4, 11, 122, 137, 'orange'); L.sign('KEEP YOUR SPEED', 0, 2.03, 106.5, .8, { rx: -Math.PI / 2 });
+  L.b(-11, 11, -14, 2, 139, 152, 'floor'); L.check(0, 2, 140.6, 22); L.pad(0, 2, 146, [0, 25, 8.5]); L.pile(-9.5, 2, 147, 'red', 1.5); L.prop('Bolt', 6, 2, 147, -2.8);
+  L.b(-11, 11, -14, 11, 152, 166, 'floor'); L.end(0, 11, 161); L.pile(6.5, 11, 163, 'blue', 1.6);
+  L.lights2([-6, 6], 18.9, 2, 38, 12, 2.6, 1.4, 1.7); L.target([[8, 0, 35], [-6, 0, 36]], 2.6); L.target([[-13.4, .4, 61.8], [-11.5, .4, 61.8]], 1.6); L.target([[12, .4, 59.6], [12, .4, 63]], 1.4); L.target([[-12, 2, 95], [-5, 2, 97]], 2.4); L.target([[8, 2, 141], [8, 2, 149]], 2.2); L.target([[-6, 11, 157], [-6, 11, 164]], 1.8); L.lights2([-9, 0, 9], 19.9, 50, 98, 16, 2.8, 1.5, 1.9); L.lights2([-5, 5], 23.9, 110, 160, 12.5, 2.4, 1.4, 2.1);
+  return L;
+}
+
+function shaft() {
+  const L = new Level('shaft', 'The Shaft', { blurb: 'Only orange rings hold a hook in here. Go up.', medals: [22, 36, 70], start: [0, 0, -9], killY: -30, fog: [0x232c3a, .009] });
+  L.room(-12, 12, 0, 66, -12, 12, { c: 'plate', noHook: true, floor: 'floor' });
+  const n = { noHook: true };
+  L.b(0, 8, 0, 9, 4, 12, 'check', n); L.sign('WALL JUMP', 10, 1.5, 11.97, .6); L.sign('^', 10, 3.2, 11.97, 1.6);
+  L.b(8.0, 8.06, 0, 8.7, 4, 12, 'orange', { decal: true }); L.b(11.9, 12, 0, 12, 4, 12, 'orange', { decal: true });
+  L.check(4, 9, 8, 7.6, Math.PI / 2, 7.6); L.pad(2, 9, 7, [-8, 25, -1.5]);
+  L.b(-12, -5.5, 17, 18, -2, 8, 'floor', n); L.check(-9, 18, 3, 6, -Math.PI / 2, 9.6);
+  L.anchor(1, 34, -3, 0); L.b(-12, 12, 35.2, 35.7, -3.4, -2.6, 'dark', n);
+  L.b(6, 12, 23, 24, -12, -4, 'floor', n); L.check(9, 24, -8, 6, Math.PI / 2, 7.6);
+  L.b(-6, 5, 21.5, 30, -12.02, -11.88, 'orange', { decal: true });
+  L.b(-12, -7, 24, 25, -12, -5, 'floor', n); L.check(-9.5, 25, -8.5, 5, -Math.PI / 2 - .5, 6.6);
+  L.anchor(-3, 41, -4, 0); L.b(-12, 12, 42.2, 42.7, -4.4, -3.6, 'dark', n); L.anchor(2, 57, -3, 0); L.b(-12, 12, 58.2, 58.7, -3.4, -2.6, 'dark', n);
+  L.b(-12, 12, 49, 50, 3, 12, 'floor', n); L.end(0, 50, 9);
+  L.pile(-10.5, 0, 9, 'red', 1.8); L.cube(-10, 0, 3, 1.5, 'blue', .2); L.prop('Bolt', 4, 0, 1, 2.9); L.prop('Desk', -10.6, 0, -6, Math.PI / 2); L.prop('Monitor', -10.6, .9, -6, Math.PI / 2); L.pile(8.5, 50, 10, 'blue', 1.5);
+  L.prop('FanFrame', 0, 13, 11.85, 0, 1); L.prop('Fan', 0, 13, 11.9, 0, 1); L.prop('FanFrame', 11.85, 40, 0, Math.PI / 2, 1.3); L.prop('Fan', 11.9, 40, 0, Math.PI / 2, 1.3);
+  for (const [x, y, d] of [[-4, 65.9, -6], [4, 65.9, 6], [4, 65.9, -6], [-4, 65.9, 6]]) L.light(x, y, d, 3, 1.6, 5);
+  L.light(-9, 16.9, 3, 3, 3, 1.1, [.6, .85, 1]); L.target([[-6, 0, -6], [6, 0, -5]], 2.4); L.target([[6, 9, 6], [6, 9, 10]], 1.4); L.target([[-10, 50, 8], [-5, 50, 10]], 1.8); L.light(9, 22.9, -8, 3, 3, 1.1, [1, .75, .5]); L.light(-9.5, 23.9, -8.5, 2.6, 2.6, 1, [.6, .85, 1]); L.light(0, 35.1, -3, 7, .5, 2.2); L.light(0, 42.1, -4, 7, .5, 2.2); L.light(0, 48.9, 7.5, 6, 2, 1.8);
+  return L;
+}
+
+function overtime() {
+  const L = new Level('overtime', 'Overtime', { blurb: 'Everything at once. Do not touch the red lines.', medals: [26, 40, 75], start: [0, 10, 0], killY: -10, fog: [0x2a2c3c, .0075] });
+  L.room(-10, 10, -14, 22, -3, 76, { skip: 'B' });
+  L.b(-10, 10, -14, 10, -3, 12, 'floor'); L.ramp(-10, 10, 12, 10, 44, 0); L.b(-10, 10, -14, -1.4, 12, 44, 'wall'); L.b(-10, 10, -14, 0, 44, 51, 'floor');
+  L.laser([-10, 7.35, 25], [10, 7.35, 25]); L.laser([-10, 4.2, 35], [10, 4.2, 35]); L.pile(-8, 10, 6, 'red', 1.5); L.prop('Bolt', 6, 10, 5, -2.4);
+  L.sign('STAY LOW', 0, 10.03, 9, 1.1, { rx: -Math.PI / 2 });
+  L.b(-6, -5, -4, 8, 53, 66, 'orange'); L.b(5, 6, -4, 8, 53, 66, 'orange'); L.b(-10, 10, -14, 0, 67, 76, 'floor'); L.check(0, 0, 68.6, 20);
+  L.gate(76, -16, 16, -14, 30, -4, 4, 0, 4.5, { glass: true });
+  L.room(-16, 16, -14, 30, 77, 152, { skip: 'FB' }); L.b(-16, 16, -14, 0, 77, 81, 'floor');
+  L.anchor(-3, 16, 93, 13); L.anchor(4, 17, 110, 12); L.anchor(-2, 16, 127, 13);
+  L.laser([-16, -4, 101], [16, -4, 101], { move: [0, 2.5, 0], sp: 1.2 }); L.laser([-16, -4, 118], [16, -4, 118], { move: [0, 2.5, 0], sp: 1.5 });
+  L.b(-16, -12, -14, 7, 96, 102, 'blue'); L.b(12, 16, -14, 10, 112, 118, 'red'); L.b(-16, 16, -14, 2, 139, 152, 'floor'); L.check(0, 2, 141, 32); L.pile(-12, 2, 148, 'blue', 1.8); L.pile(10, 2, 149, 'red', 1.6);
+  L.gate(152, -16, 16, -14, 30, -7, 7, 2, 9, { frame: 'trimC' });
+  L.room(-9, 9, -14, 26, 153, 222, { skip: 'FB' }); L.b(-9, 9, -14, 2, 153, 156, 'floor');
+  L.b(-5, -4, -4, 10, 158, 170, 'orange'); L.b(2.6, 3.6, -4, 10, 168, 181, 'orange'); L.b(-5, -4, -4, 10, 179, 192, 'orange');
+  L.laser([-9, -1.5, 175], [2.6, -1.5, 175]); L.laser([3.6, 0, 160], [9, 0, 160]);
+  L.b(-9, 9, -14, 1, 194, 208, 'floor'); L.check(0, 1, 195.6, 18); L.pad(0, 1, 202, [0, 27, 7.5]); L.b(-9, 9, -14, 12, 208, 222, 'floor'); L.check(0, 12, 211, 18); L.prop('Bolt', -5, 12, 214, 2.6); L.prop('Barrel', 7, 1, 204);
+  L.gate(222, -18, 18, -14, 40, -7, 7, 12, 19, { frame: 'trimC' });
+  L.room(-18, 18, -14, 40, 223, 292, { skip: 'F' }); L.b(-18, 18, -14, 12, 223, 226, 'floor');
+  L.anchor(0, 32, 243, 7); L.anchor(0, 30, 259, 9); L.gate(271, -18, 18, -14, 40, -7, 7, 9, 22, { glass: true, frame: 'trimC' });
+  L.b(-18, 18, -14, 9, 272, 292, 'floor'); L.end(0, 9, 284); L.pile(8, 9, 288, 'blue', 2); L.pile(-11, 9, 287, 'red', 2);
+  L.lights2([-5, 5], 21.9, 3, 72, 13.5, 2.4, 1.4, 1.9); L.target([[-7, 0, 47], [7, 0, 48]], 3); L.target([[7, 0, 69], [7, 0, 74]], 2); L.target([[-14, 7, 97.5], [-14, 7, 100.5]], 1); L.target([[14, 10, 113.5], [14, 10, 116.5]], 1); L.target([[-8, 2, 142], [8, 2, 144]], 3); L.target([[-6, 1, 196], [-6, 1, 205]], 2.4); L.target([[6, 12, 211], [6, 12, 220]], 2.4); L.target([[-12, 9, 276], [12, 9, 278]], 3.6); L.lights2([-8, 8], 29.9, 84, 148, 16, 4, 2, 3.2); L.lights2(0, 25.9, 158, 218, 12, 4, 1.6, 2.6, [1, .9, .8]); L.lights2([-9, 9], 39.9, 230, 288, 14.5, 4.5, 2.4, 5);
+  return L;
+}
+
+function sandbox() {
+  // nine connected zones on a 250 m square, every one with its own ceiling
+  const L = new Level('sandbox', 'Break Room', { blurb: 'Huge playground. Nine rooms, moving targets, no timer.', sandbox: true, start: [0, 0, -34], killY: -30, fog: [0x26323f, .0042] }); L.tv = { pos: [0, 22, 41.9], tilt: -.16 };
+  const A = 125, B = 45, X = [[-A, -B], [-B, B], [B, A]], H = [[16, 12, 9], [90, 58, 42], [50, 34, 24]]; // H[row][col]: row 0 is behind the start
+  X.forEach(([d0, d1], r) => X.forEach(([x0, x1], c) => {
+    const h = H[r][c]; L.b(x0, x1, h, h + 1, d0, d1, r === 0 && c === 2 ? 'wall' : 'dark', { shell: true });
+    const sx = Math.min(24, Math.max(13, h * .75)), nx = Math.max(2, Math.round((x1 - x0) / sx)), nd = Math.max(2, Math.round((d1 - d0) / sx)), col = [[[1, .9, .76], [1, .97, .9], [.72, .88, 1]], [[1, .95, .88], [1, .98, .94], [1, .9, .78]], [[.8, .92, 1], [1, .97, .9], [1, .86, .8]]][r][c];
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nd; j++) L.light(x0 + (i + .5) * (x1 - x0) / nx, h - .1, d0 + (j + .5) * (d1 - d0) / nd, Math.min(6, 1.6 + h * .06), Math.min(3.4, .9 + h * .035), .32 + 3.1 * (h / 36) ** 2 * (sx / 21) ** 2 * (h > 45 ? .8 : 1), col);
+  }));
+  L.b(-A - 1, A + 1, -1, 0, -A - 1, A + 1, 'floor', { shell: true });
+  L.b(-A - 1, -A, 0, 91, -A - 1, A + 1, 'wall', { shell: true }); L.b(A, A + 1, 0, 43, -A - 1, A + 1, 'wall', { shell: true }); L.b(-A, A, 0, 17, -A - 1, -A, 'wall', { shell: true }); L.b(-A, A, 0, 51, A, A + 1, 'wall', { shell: true });
+  // dividing walls with doorways: [from, to, height] along the wall
+  const wallD = (d, spans) => spans.forEach(([x0, x1, top, hx0, hx1, hy1, o]) => L.gate(d - .5, x0, x1, 0, top, hx0, hx1, 0, hy1, { frame: 'trimC', ...o }));
+  const wallX = (x, spans) => spans.forEach(([d0, d1, top, a, b, hy, y0 = 0]) => { L.b(x - .5, x + .5, 0, top, d0, a, 'wall'); L.b(x - .5, x + .5, 0, top, b, d1, 'wall'); L.b(x - .5, x + .5, hy, top, a, b, 'wall'); if (y0) L.b(x - .5, x + .5, 0, y0, a, b, 'wall'); const f = .12, e = { ghost: true }; L.b(x - .56, x + .56, hy, hy + f, a - f, b + f, 'trimR', e); L.b(x - .56, x + .56, y0, hy, a - f, a, 'trimR', e); L.b(x - .56, x + .56, y0, hy, b, b + f, 'trimR', e); });
+  wallD(-B, [[-A, -B, 91, -98, -72, 9], [-B, B, 59, -16, 16, 9.5], [B, A, 43, 72, 98, 7]]); wallD(B, [[-A, -B, 91, -100, -70, 26], [-B, B, 59, -20, 20, 22], [B, A, 43, 70, 100, 16]]);
+  wallX(-B, [[-A, -B, 17, -98, -74, 9], [-B, B, 91, -16, 16, 30], [B, A, 51, 72, 98, 22]]); wallX(B, [[-A, -B, 13, -98, -74, 6.5], [-B, B, 59, -18, 18, 26], [B, A, 35, 72, 98, 15]]);
+
+  // ── atrium (centre, 58 m)
+  for (const [x, d, h] of [[-30, -28, 14], [30, -28, 18], [-30, 28, 22], [30, 28, 12]]) L.b(x - 4, x + 4, 0, h, d - 4, d + 4, 'check');
+  for (const [x, d, y] of [[0, 0, 30], [-20, 0, 26], [20, 0, 26], [0, 22, 28], [0, -20, 28], [-38, 0, 36], [38, 0, 34], [-16, 36, 32], [16, 36, 32], [0, 0, 48]]) L.anchor(x, y, d, 57.2 - y);
+  L.ramp(-4, 4, -20, 0, -6, 6); L.b(-4, 4, 0, 6, -6, 6, 'blue'); L.ramp(-4, 4, 6, 6, 20, 0); L.b(12, 13, 2, 13, -14, 14, 'orange'); L.b(18.5, 19.5, 0, 13, -14, 14, 'orange'); L.b(-14, -13, 0, 11, -14, 10, 'orange');
+  L.b(-26, 26, 23, 24, 26, 30, 'white'); L.b(-36, -32, 34, 35, -20, 20, 'white'); L.b(32, 36, 40, 41, -20, 20, 'white');
+  L.pad(-14, 0, -28, [0, 28, 0]); L.pad(14, 0, 30, [0, 34, 0]); L.pad(38, 0, -38, [-9, 33, 8]);
+  L.pile(-7, 0, -35, 'red', 1.8); L.pile(6, 0, -37, 'blue', 1.6); L.pile(-24, 0, 8, 'blue', 2.2); L.pile(25, 0, -8, 'red', 2.2); L.pile(4, 0, 38, 'red', 1.7);
+  // ── canyon (ahead, 34 m): a split level run with wall panels over a glass bridge
+  L.b(-45, -20, 0, 9, 56, 125, 'check'); L.b(20, 45, 0, 9, 56, 125, 'check'); L.ramp(-45, -36, 46, 0, 56, 9); L.ramp(36, 45, 46, 0, 56, 9); L.b(-20, 20, 8.4, 9, 84, 89, 'blue'); L.b(-20, 20, 8.4, 9, 112, 125, 'white');
+  L.b(-9, -8, 1, 15, 60, 80, 'orange'); L.b(8, 9, 1, 15, 60, 80, 'orange'); L.b(-9, -8, 1, 18, 92, 110, 'orange'); L.b(8, 9, 1, 18, 92, 110, 'orange');
+  for (const [x, d] of [[0, 62], [0, 98], [-28, 80], [28, 80], [-28, 108], [28, 108]]) L.anchor(x, 24, d, 9.2);
+  L.b(-44, -36, 9, 15, 100, 124, 'red'); L.b(34, 44, 9, 19, 96, 106, 'blue'); L.pile(30, 9, 118, 'red', 2); L.pile(-28, 9, 64, 'blue', 2); L.pad(0, 0, 118 - 12, [0, 24, -4]);
+  // ── offices (behind, 12 m): low cover, doorways and windows
+  for (const [x, d] of [[-30, -60], [-10, -60], [10, -60], [30, -60], [-30, -108], [-10, -108], [10, -108], [30, -108]]) L.b(x - 1, x + 1, 0, 12, d - 1, d + 1, 'white');
+  L.gate(-76, -45, -10, 0, 12, -34, -20, 1, 6, { glass: true, t: .8 }); L.gate(-76, 10, 45, 0, 12, 20, 34, 1, 6, { glass: true, t: .8 }); L.gate(-94, -45, -10, 0, 12, -32, -22, 0, 5, { t: .8 }); L.gate(-94, 10, 45, 0, 12, 22, 32, 0, 5, { t: .8 }); L.b(-10, -9.2, 0, 12, -94, -76, 'wall'); L.b(9.2, 10, 0, 12, -94, -76, 'wall');
+  L.b(-9, 9, 0, 1.2, -86, -84.5, 'blue'); L.b(-9, 9, 1.25, 12, -80, -79, 'wall');
+  for (const [x, d, r] of [[-28, -84, 0], [-18, -88, 1.57], [26, -84, 3.14], [18, -88, -1.57], [-24, -116, 0], [24, -116, 0]]) { L.prop('Desk', x, 0, d, r); L.prop('Monitor', x, .9, d, r); }
+  L.pile(0, 0, -112, 'red', 1.7); L.pile(-40, 0, -56, 'blue', 1.8); L.pile(38, 0, -120, 'red', 2);
+  // ── tower (left, 90 m): keep climbing
+  L.b(-93, -77, 0, 30, -8, 8, 'check'); L.b(-91, -79, 30, 58, -6, 6, 'white'); L.b(-88, -82, 58, 72, -3, 3, 'red');
+  let k = 0; for (const y of [6, 13, 20, 27, 34, 41, 48, 55, 62, 69]) { const a = k++ * Math.PI / 2.6, x = -85 + Math.cos(a) * 26, d = Math.sin(a) * 28; L.b(x - 5, x + 5, y - .8, y, d - 5, d + 5, k % 3 ? 'white' : 'blue'); }
+  for (const [x, y, d] of [[-60, 26, 24], [-108, 26, -24], [-62, 48, -26], [-108, 48, 26], [-60, 68, 24], [-108, 70, -20], [-85, 82, 14], [-85, 82, -14]]) L.anchor(x, y, d, 89.2 - y);
+  L.b(-124.9, -124, 4, 26, -36, 10, 'orange'); L.b(-124.9, -124, 34, 54, -10, 36, 'orange'); L.pad(-108, 0, 0, [0, 38, 0]); L.pad(-62, 0, -30, [0, 34, 0]);
+  // ── slope hall (right, 42 m): long slides
+  L.b(97, 125, 0, 24, -45, 45, 'check'); L.ramp(56, 97, 10, 0, 10.001, 0, 'floor', .01); L.boxes.pop();
+  const slope = (d0, d1, h, c) => { const a = Math.atan2(h, 37), W = Math.hypot(37, h), t = 1.4; L.boxes.push({ pos: [78.5 - Math.sin(a) * t / 2, h / 2 - Math.cos(a) * t / 2, -(d0 + d1) / 2], size: [W, t, d1 - d0], rot: [0, 0, a], c }); };
+  slope(-40, -24, 24, 'floor'); slope(24, 40, 24, 'floor'); slope(-8, 8, 24, 'blue'); L.b(88, 97, 0, 16, 8, 24, 'red'); L.b(88, 97, 0, 10, -24, -8, 'blue');
+  for (const [x, d] of [[66, 0], [84, -16], [84, 18], [110, 0], [110, 34], [110, -34]]) L.anchor(x, 36, d, 5.2); L.pad(66, 0, 16, [13, 31, 0]); L.pad(66, 0, -18, [13, 31, 0]); L.pile(116, 24, 20, 'red', 2.2); L.pile(114, 24, -20, 'blue', 2.2);
+  // ── pillar forest (ahead left, 50 m)
+  [[-112, 58, 12], [-94, 60, 20], [-76, 57, 9], [-58, 62, 26], [-110, 78, 28], [-90, 80, 14], [-70, 80, 22], [-56, 86, 12], [-114, 98, 18], [-96, 100, 34], [-78, 98, 16], [-60, 104, 30], [-108, 116, 24], [-86, 117, 11], [-66, 118, 20]].forEach(([x, d, h], i) => L.b(x - 3, x + 3, 0, h, d - 3, d + 3, ['check', 'blue', 'white', 'red'][i % 4]));
+  for (const [x, d] of [[-102, 69], [-83, 69], [-64, 72], [-102, 90], [-84, 90], [-66, 94], [-98, 110], [-74, 110]]) L.anchor(x, 40, d, 9.2);
+  // ── arena (ahead right, 24 m): stacked cover for target practice
+  L.b(58, 74, 0, 4, 58, 70, 'check'); L.ramp(74, 82, 58, 0, 70, 4); L.b(74, 82, 0, 4, 70, 78, 'check'); L.b(92, 108, 0, 7, 54, 66, 'blue'); L.b(88, 92, 0, 3.5, 56, 64, 'blue'); L.b(60, 72, 0, 7, 96, 110, 'red'); L.b(72, 76, 0, 3.5, 99, 107, 'red'); L.b(94, 118, 0, 3, 88, 92, 'check'); L.b(100, 118, 0, 10, 108, 122, 'white'); L.ramp(94, 100, 108, 0, 122, 10); L.b(82, 86, 0, 24, 84, 88, 'white');
+  for (const [x, d] of [[66, 84], [100, 78], [84, 110], [110, 98]]) L.anchor(x, 17, d, 6.2); L.pile(78, 0, 116, 'blue', 2); L.pile(112, 0, 76, 'red', 2); L.prop('Barrel', 90, 0, 98); L.prop('Barrel', 91.1, 0, 98.6); L.prop('Barrel', 80, 0, 92);
+  // ── tunnels (behind right, 9 m): long low corridors for wall running at speed
+  for (const x of [58, 71, 84, 97, 110]) for (const [d0, d1] of [[-122, -102], [-70, -50]]) L.b(x, x + 1, 0, 9, d0, d1, 'orange'); L.b(58, 111, 0, 1.3, -88, -86.5, 'red'); L.b(58, 80, 1.25, 9, -80, -79, 'wall'); L.b(90, 111, 1.25, 9, -94, -93, 'wall');
+  // ── store room (behind left, 16 m): shelving
+  for (const x of [-114, -100, -70, -56]) for (const [d0, d1] of [[-118, -96], [-76, -54]]) { for (const y of [4, 8, 12]) L.b(x - 2, x + 2, y - .35, y, d0, d1, 'white'); for (const d of [d0, d1 - .6]) for (const s of [-2, 1.6]) L.b(x + s, x + s + .4, 0, 12, d, d + .6, 'dark'); L.pile(x - .7, 4, (d0 + d1) / 2, 'red', 1.2); L.cube(x, 8, d0 + 5, 1.6, 'blue', .2); L.prop('Barrel', x, 0, d0 + 8); }
+  L.pad(-85, 0, -86, [0, 21, 0]); L.anchor(-85, 13, -104, 2.2); L.anchor(-85, 13, -66, 2.2);
+  // locals
+  for (const [x, y, d, r] of [[3, 0, -29, Math.PI], [-30, 14, -28, 1], [30, 12, 28, -1], [-85, 72, 0, 0], [110, 24, 6, 2], [0, 9, 87, 0], [-40, 0, -100, 1], [64, 7, 103, 2]]) L.prop('Bolt', x, y, d, r);
+  // targets: [waypoints], speed
+  const T = (p, s = 2.6, o) => L.target(p, s, o);
+  T([[-9, 0, -8], [-9, 0, 12]], 3); T([[8, 0, -22], [8, 0, -8]], 2.4); T([[-3, 6, 0], [3, 6, 0]], 1.6); T([[-32, 14, -30], [-28, 14, -26]], 1.2); T([[28, 18, -30], [32, 18, -26]], 1.2); T([[27, 0, 6], [27, 0, 18]], 3.4); T([[-20, 24, 28], [20, 24, 28]], 4); T([[-24, 0, 36], [-8, 0, 40]], 2.6);
+  T([[-3, 0, 60], [3, 0, 80]], 3.4); T([[-16, 9, 86.5], [16, 9, 86.5]], 4.2); T([[-30, 9, 72], [-30, 9, 96]], 3); T([[30, 9, 62], [24, 9, 92]], 3.2); T([[-40, 15, 104], [-40, 15, 120]], 2); T([[-14, 9, 118], [14, 9, 118]], 3);
+  T([[-6, 0, -66], [6, 0, -66]], 2.6); T([[-38, 0, -84], [-20, 0, -81]], 2); T([[36, 0, -88], [16, 0, -81]], 2.4); T([[-20, 0, -102], [20, 0, -102]], 4); T([[-36, 0, -118], [-8, 0, -118]], 3);
+  T([[-90, 30, 7], [-80, 30, 7]], 1.6); T([[-62, 0, 14], [-62, 0, 34]], 3); T([[-105, 0, 14], [-72, 0, 20]], 3.6); T([[-89.5, 58, 4.5], [-80.5, 58, 4.5]], 1.4);
+  T([[104, 24, -30], [104, 24, 30]], 4.4); T([[92, 16, 12], [92, 16, 21]], 1.8); T([[56, 0, -34], [56, 0, 34]], 4); T([[118, 24, 8], [100, 24, 12]], 2.6);
+  T([[-104, 0, 68], [-66, 0, 70]], 3.6); T([[-84, 0, 90], [-64, 0, 96]], 2.8); T([[-94, 20, 60]], 0); T([[-70, 22, 80]], 0); T([[-90, 14, 80]], 0); T([[-78, 16, 98]], 0);
+  T([[60, 4, 60], [72, 4, 68]], 2.4); T([[94, 7, 56], [106, 7, 64]], 2.8); T([[62, 7, 98], [70, 7, 108]], 2.2); T([[96, 3, 90], [116, 3, 90]], 3.4); T([[102, 10, 110], [116, 10, 120]], 2.6); T([[80, 0, 94], [92, 0, 106]], 4); T([[104, 0, 72], [84, 0, 76]], 3); T([[56, 0, 78], [56, 0, 92]], 2.6);
+  T([[65, 0, -118], [65, 0, -104]], 3); T([[104, 0, -98], [66, 0, -98]], 4.4); T([[91, 0, -68], [91, 0, -54]], 3); T([[-85, 0, -118], [-85, 0, -98]], 3); T([[-114, 4, -62], [-114, 4, -56]], 1.2); T([[-92, 0, -72], [-78, 0, -56]], 2.8); T([[-56, 12, -116], [-56, 12, -98]], 2.2);
+  return L;
+}
+
+function range() {
+  // the Test Lab: a flat hall with a lid on it. Power TV and Dummy TV on the wall you face first, room for dummies behind you
+  const L = new Level('range', 'Test Lab', { blurb: 'Flat hall to try things. Power TV and shooter dummies on demand.', sandbox: true, start: [0, 0, 5], yaw: Math.PI, pitch: .16, killY: -30, fog: [0x26323f, .0045] }), H = 30;
+  L.room(-46, 46, 0, H, -46, 66, { floor: 'floor' }); L.boxes[L.boxes.length - 1].noHook = false;
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 6; j++) L.light(-36.8 + i * 18.4, H - .1, -36.7 + j * 18.7, 3.6, 2.1, 2.3, (i + j) % 2 ? [1, .97, .9] : [.88, .95, 1]);
+  L.tv = { pos: [16, 14.6, 45.2], tilt: -.05 }; L.dummies = { pos: [-26, 10.6, 45.2], tilt: -.05 };
+  for (let i = 0; i < 12; i++) L.targets.push({ path: [[0, 0, -20]], speed: 0, slot: true });
+  // along the sides: glass to break, cover, a wall to run on
+  for (const [i, d] of [6, 14, 22].entries()) { L.b(-40, -36, 0, 3.4, d, d + .12, 'glass', { glass: true }); L.b(-40.3, -40, 0, 3.6, d - .15, d + .27, i % 2 ? 'blue' : 'red'); L.b(-36, -35.7, 0, 3.6, d - .15, d + .27, i % 2 ? 'blue' : 'red'); }
+  L.b(36, 41, 0, 1.3, 4, 5, 'blue'); L.b(36, 37, 0, 2.6, 16, 21, 'red'); L.b(43.5, 44.5, 1.5, 12, 28, 58, 'orange'); L.pile(-39, 0, 52, 'blue', 1.7); L.prop('Barrel', 33, 0, 9); L.prop('Cone', -32, 0, 30);
+  for (const x of [-24, 0, 24]) for (const d of [10, 40]) L.anchor(x, 22, d, H - .8 - 22);
+  return L;
+}
+
+function arena() {
+  // multiplayer map 1: a 110 m hall, the same from all four sides so nobody gets the good corner
+  const L = new Level('arena', 'Arena', { hidden: true, sandbox: true, start: [0, 0, -46], killY: -30, fog: [0x26323f, .0048] }), A = 55, H = 42;
+  L.room(-A, A, 0, H, -A, A, { floor: 'floor' }); L.boxes[L.boxes.length - 1].noHook = false;
+  for (let i = -2; i < 3; i++) for (let j = -2; j < 3; j++) L.light(i * 21.5, H - .1, j * 21.5, 4.2, 2.4, 4.6, (i + j) % 2 ? [1, .97, .9] : [.88, .95, 1]);
+  const rampX = (d0, d1, x0, y0, x1, y1, c = 'floor', t = 1.2) => { const a = Math.atan2(y1 - y0, x1 - x0), W = Math.hypot(x1 - x0, y1 - y0); L.boxes.push({ pos: [(x0 + x1) / 2 + Math.sin(a) * t / 2, (y0 + y1) / 2 - Math.cos(a) * t / 2, -(d0 + d1) / 2], size: [W, t, d1 - d0], rot: [0, 0, a], c }); };
+  // tower in the middle with a ring to stand on, a roof and four ways up
+  L.b(-5, 5, 0, 17, -5, 5, 'check'); L.b(-2, 2, 17, 26, -2, 2, 'white'); L.b(-6.5, 6.5, 26, 27, -6.5, 6.5, 'red');
+  L.b(-12, 12, 7.2, 8, 5, 12, 'white'); L.b(-12, 12, 7.2, 8, -12, -5, 'white'); L.b(5, 12, 7.2, 8, -5, 5, 'white'); L.b(-12, -5, 7.2, 8, -5, 5, 'white');
+  L.ramp(-3.5, 3.5, -30, 0, -12, 8); L.ramp(-3.5, 3.5, 12, 8, 30, 0);
+  for (const s of [-1, 1]) for (const [x, d] of [[11, 11], [-11, 11]]) L.b(x * s - .6, x * s + .6, 0, 7.2, d * s - .6, d * s + .6, 'dark');
+  for (const s of [-1, 1]) { L.b(s > 0 ? 8.5 : -9.5, s > 0 ? 9.5 : -8.5, 8, 9.3, -3, 3, 'blue'); L.b(-3, 3, 8, 9.3, s > 0 ? 8.5 : -9.5, s > 0 ? 9.5 : -8.5, 'blue'); }
+  for (const sx of [-1, 1]) for (const sd of [-1, 1]) {
+    const X = (a, b) => sx > 0 ? [a, b] : [-b, -a], D = (a, b) => sd > 0 ? [a, b] : [-b, -a], B = (x0, x1, y0, y1, d0, d1, c, o) => L.b(...X(x0, x1), y0, y1, ...D(d0, d1), c, o), odd = sx * sd > 0;
+    // corner fort: big step, ramp, a wall to hide behind and a lookout
+    B(36, 55, 0, 7, 36, 55, odd ? 'blue' : 'red'); B(29, 36, 0, 3.4, 44, 55, odd ? 'blue' : 'red'); B(48, 55, 7, 16, 48, 55, 'check'); B(38, 44, 7, 8.4, 38, 39, 'white'); if (sd > 0) L.ramp(...X(44, 52), 18, 0, 36, 7); else L.ramp(...X(44, 52), -36, 7, -18, 0);
+    // giant pillar to the ceiling, slim columns, a wall-run board beside the pillar
+    B(20, 26, 0, H, 20, 26, 'check'); B(33, 35, 0, H, 9, 11, 'white'); B(9, 11, 0, H, 33, 35, 'white'); if (odd) B(15, 16, 1.5, 15, 24, 40, 'orange'); else B(24, 40, 1.5, 15, 15, 16, 'orange');
+    // floating islands
+    B(12, 20, 15.2, 16, 34, 42, 'white'); B(34, 42, 21.2, 22, 12, 20, 'white'); B(10, 16, 28.2, 29, 10, 16, odd ? 'red' : 'blue');
+    L.anchor(sx * 14, 34, sd * 26, H - .8 - 34); L.anchor(sx * 38, 33, sd * 32, H - .8 - 33); L.anchor(sx * 30, 27, sd * 4, H - .8 - 27);
+    L.pile(sx * 29 - (sx < 0 ? 1.7 : 0), 0, sd * 29 - .1, odd ? 'red' : 'blue', 1.7); L.prop('Barrel', sx * 16, 0, sd * 11.5); L.prop('Cone', sx * 6, 0, sd * 47);
+  }
+  for (const s of [-1, 1]) {
+    // balconies high on two walls, a lift to each; low cover and a trampoline on the other two
+    L.b(...(s > 0 ? [47, 55] : [-55, -47]), 17.2, 18, -28, 28, 'white'); L.b(...(s > 0 ? [47, 47.5] : [-47.5, -47]), 18, 19.1, -10, 10, 'blue'); L.pad(s * 41.5, 0, 0, [s * 5.5, 33, 0]); L.pad(0, 0, s * 50, [0, 33, -s * 18.8]);
+    L.b(-9, 9, 0, 1.5, s * 40 - .7, s * 40 + .7, 'blue'); L.b(-14, -13, 0, 2.6, s * 20 - 3, s * 20 + 3, 'red'); L.b(13, 14, 0, 2.6, s * 20 - 3, s * 20 + 3, 'red'); L.b(s * 26 - .7, s * 26 + .7, 0, 1.5, -4, 4, 'red');
+    L.b(-16, 16, 23.2, 24, ...(s > 0 ? [47, 55] : [-55, -47]), 'white'); L.anchor(0, 33, s * 38, H - .8 - 33); L.sign('SWINGSHIFT', 0, 31, s > 0 ? 54.97 : -54.97, 3.4, s > 0 ? {} : { ry: Math.PI });
+  }
+  L.anchor(0, 36, 0, 0); L.prop('Bolt', 0, 27, 0, .6, 1.6);
+  // spawns: four forts, four sides. Always looking at the middle.
+  L.spawns = [[44, 7, 44], [0, 0, 45.5], [-44, 7, 44], [-51, 0, 4], [-44, 7, -44], [0, 0, -45.5], [44, 7, -44], [51, 0, -4]].map(([x, y, d]) => ({ p: [x, y, -d], yaw: Math.atan2(x, -d) }));
+  return L;
+}
+
+// Duel maps: about 65 m across, the same for both sides when you turn it half way round. T(…) places a box and its twin.
+const duel = (id, name, blurb, X, Z, H, o) => {
+  const L = new Level(id, name, { blurb, sandbox: true, start: [0, 0, -Z + 3], killY: -30, fog: [0x26323f, .0062], ...o }); L.room(-X, X, 0, H, -Z, Z, { floor: 'floor' }); L.boxes[L.boxes.length - 1].noHook = false;
+  const T = (x0, x1, y0, y1, d0, d1, c, e = {}) => { L.b(x0, x1, y0, y1, d0, d1, c, { ...e }); L.b(-x1, -x0, y0, y1, -d1, -d0, c, { ...e }); }, ramp = (x0, x1, d0, y0, d1, y1, c, t) => { L.ramp(x0, x1, d0, y0, d1, y1, c, t); L.ramp(-x1, -x0, -d1, y1, -d0, y0, c, t); };
+  const hang = (x, y, d) => { for (const s of [1, -1]) L.anchor(x * s, y, d * s, H - .8 - y); }, lift = (x, y, d, v) => { for (const s of [1, -1]) L.pad(x * s, y, d * s, [v[0] * s, v[1], v[2] * s]); }, prop = (m, x, y, d, r = 0, z) => { L.prop(m, x, y, d, r, z); L.prop(m, -x, y, -d, r + Math.PI, z); }, cube = (x, y, d, s, c, r) => { L.cube(x, y, d, s, c, r); L.cube(-x, y, -d, s, c, r); };
+  return { L, T, ramp, hang, lift, prop, cube, spawns: S => { L.spawns = [...S, ...S.map(([x, y, d]) => [-x, y, -d])].map(([x, y, d]) => ({ p: [x, y, -d], yaw: Math.atan2(x, -d) })); } };
+};
+function foundry() {
+  const { L, T, ramp, hang, lift, prop, cube, spawns } = duel('foundry', 'Foundry', 'Duel map. A raised deck, two sheds, two strongholds.', 32, 32, 26, { ring: 47, fly: [25, 15, 25] });
+  for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) L.light(i * 21, 25.9, j * 21, 4, 2.3, 3.9, (i + j) % 2 ? [1, .95, .86] : [.88, .95, 1]);
+  // the deck: walk under it, stand on it, or take the cap on top of the furnace
+  L.b(-8, 8, 4.2, 5, -8, 8, 'white'); L.b(-2.5, 2.5, 0, 4.2, -2.5, 2.5, 'check'); L.b(-2.5, 2.5, 5, 10.4, -2.5, 2.5, 'check'); L.b(-3.6, 3.6, 10.4, 11, -3.6, 3.6, 'red'); for (const x of [-7.4, 7.4]) for (const d of [-7.4, 7.4]) L.b(x - .4, x + .4, 0, 4.2, d - .4, d + .4, 'dark');
+  ramp(-6, -2, -21, 0, -8, 5, 'floor', 1); T(7.4, 8, 5, 6.2, -4, 5, 'blue'); T(1, 5, 5, 6.2, 7.4, 8, 'blue');
+  // stronghold: a solid block with a step up, a wall to shoot over and a tall corner
+  T(17, 32, 0, 4, 18, 32, 'blue'); T(13, 17, 0, 2, 25, 32, 'red'); T(19, 25, 4, 5.5, 18, 18.8, 'white'); T(27, 32, 4, 9.2, 27, 32, 'check');
+  // shed: two doors and a window, and the roof is a way round
+  T(-32, -17, 5, 5.8, 17, 32, 'white'); T(-18, -17, 0, 5, 18, 22, 'wall'); T(-18, -17, 3.4, 5, 22, 26, 'wall'); T(-18, -17, 0, 5, 26, 32, 'wall'); T(-32, -28, 0, 5, 17, 18, 'wall'); T(-28, -22, 0, 1.1, 17, 18, 'wall'); T(-28, -22, 3.6, 5, 17, 18, 'wall'); T(-22, -17, 0, 5, 17, 18, 'wall'); T(-28, -22, 1.1, 3.6, 17.44, 17.56, 'glass', { glass: true }); T(-26.5, -23, 0, 1.3, 23.5, 24.5, 'red');
+  // walkways high on two walls, a lift to each, and boards to run along
+  T(27, 32, 9.2, 10, -14, 21, 'white'); T(27, 27.5, 10, 11.1, -4, 5, 'blue'); lift(23.2, 0, -9, [4.4, 25.6, 0]); T(-14, -13, 1.4, 11, 8, 21, 'orange'); T(-32, -31.4, 6.4, 13, -13, 12, 'orange', { decal: true });
+  T(-14, -8, 12.2, 13, -19, -13, 'red'); T(11, 13, 0, 26, -22, -20, 'white'); T(15, 21, 0, 1.4, -4, -3.2, 'red'); T(-5, 5, 0, 1.4, 25, 25.8, 'blue'); T(-1.2, 1.2, 0, 2.7, 15, 16, 'check');
+  hang(8, 20, 17); hang(20, 19, -10); L.anchor(0, 21, 0, 4.2); cube(21.5, 0, 9, 1.7, 'red', .2); cube(23.4, 0, 9.5, 1.7, 'red', -.15); cube(22.4, 1.7, 9.2, 1.6, 'blue', .4); prop('Barrel', -20, 0, 29.5); prop('Barrel', -21, 0, 30.4); prop('Cone', 9, 0, 28); prop('Barrel', 5.4, 0, 5.6);
+  for (const s of [1, -1]) { L.light(-24.5 * s, 4.98, 25 * s, 2.6, 1.4, 1.5, [1, .9, .74]); L.light(0, 4.18, 5.2 * s, 3, .8, .8, [.8, .92, 1]); }
+  L.sign('FOUNDRY', 0, 17, 31.97, 2.6); L.sign('FOUNDRY', 0, 17, -31.97, 2.6, { ry: Math.PI });
+  spawns([[22, 4, 25], [-25, 0, 28], [-29.5, 0, 2], [-9, 0, 27.5]]); L.target([[-6, 5, 4], [-6, 5, -4]], 2.4); L.target([[24, 4, 22], [24, 4, 28]], 2); L.target([[29.5, 10, -10], [29.5, 10, 14]], 2.8); L.target([[-24, 5.8, 20], [-24, 5.8, 29]], 2.4); L.target([[-12, 0, -26], [4, 0, -28]], 3); return L;
+}
+function canal() {
+  const { L, T, ramp, hang, lift, prop, cube, spawns } = duel('canal', 'Canal', 'Duel map. Two banks, a bridge, and a low road under both.', 24, 40, 27, { start: [0, 4, -37], ring: 50, fly: [17, 16, 32] });
+  for (let i = -1; i < 2; i += 2) for (let j = -2; j < 3; j++) L.light(i * 12, 26.9, j * 16, 3.8, 2.2, 3.7, j % 2 ? [.84, .93, 1] : [1, .96, .88]);
+  // banks 4 m above the canal floor, each with a passage that comes up in the middle of the bank
+  T(-24, -2.5, 0, 4, 14, 40, 'floor'); T(2.5, 24, 0, 4, 14, 40, 'floor'); T(-2.5, 2.5, 3.1, 4, 14, 22, 'floor'); ramp(-2.5, 2.5, 22, 0, 33, 4, 'floor', 1); T(-2.5, 2.5, 0, 4, 33, 40, 'floor'); T(-2.9, 2.9, 4, 4.9, 21.6, 22, 'blue');
+  ramp(17, 21, 3, 0, 14, 4, 'floor', 1); T(-24, 24, 3.86, 4.02, 13.9, 14.02, 'trimC', { ghost: true });
+  // the bridge, with a tower in its middle to fight around
+  L.b(-2.5, 2.5, 3.2, 4, -14, 14, 'white'); L.b(-6, 6, 3.2, 4, -5, 5, 'white'); L.b(-3.4, 3.4, 0, 3.2, -3.4, 3.4, 'check'); L.b(-2, 2, 4, 9.4, -2, 2, 'check'); L.b(-3.2, 3.2, 9.4, 10, -3.2, 3.2, 'red'); T(5.4, 6, 4, 5.2, -2.5, 3.5, 'blue');
+  // house on one side of each bank, crates on the other
+  T(-23, -11, 8.6, 9.4, 20, 32, 'white'); T(-23, -22, 4, 8.6, 20, 32, 'wall'); T(-12, -11, 4, 8.6, 20, 24, 'wall'); T(-12, -11, 7.2, 8.6, 24, 28, 'wall'); T(-12, -11, 4, 8.6, 28, 32, 'wall'); T(-22, -20, 4, 8.6, 20, 21, 'wall'); T(-20, -14, 4, 5.1, 20, 21, 'wall'); T(-20, -14, 7.4, 8.6, 20, 21, 'wall'); T(-14, -12, 4, 8.6, 20, 21, 'wall'); T(-20, -14, 5.1, 7.4, 20.44, 20.56, 'glass', { glass: true }); T(-22, -18, 4, 8.6, 31, 32, 'wall'); T(-18, -15, 7.2, 8.6, 31, 32, 'wall'); T(-15, -12, 4, 8.6, 31, 32, 'wall');
+  T(8, 13, 4, 6.4, 19, 24, 'red'); T(13, 18, 4, 8.4, 20.5, 25, 'blue'); T(7, 16, 4, 5.3, 30.5, 31.3, 'blue'); T(-9, -5, 4, 5.4, 17, 17.8, 'red'); T(-8.4, -7.6, 4, 27, 29, 29.8, 'white');
+  // over the canal: long walkways, boards to run on, islands
+  T(19.5, 24, 10.2, 11, -12, 27, 'white'); T(19.5, 20, 11, 12.1, -4, 6, 'blue'); lift(15.6, 0, -6, [4.4, 27.2, 0]); T(10.6, 11.6, 1.2, 10.5, -11, 6, 'orange'); T(-15, -10, 14.2, 15, -13, -7, 'red'); T(-17.5, -14, 0, 1.4, 2, 2.8, 'red'); T(-9.4, -8.2, 0, 2.6, -9, -5, 'blue');
+  hang(0, 20, 20); hang(13, 19, 3); hang(-13, 20, 33); cube(14, 0, 10.6, 1.7, 'blue', .2); cube(12.2, 0, 11.2, 1.5, 'red', -.2); cube(-20.6, 4, 36, 1.8, 'red', .15); prop('Barrel', -13.4, 4, 29.6); prop('Barrel', -13.6, 4, 26.6 + 3.9); prop('Cone', 9.4, 4, 27); prop('Cone', -4.6, 0, 11.5);
+  for (const s of [1, -1]) { L.light(-17 * s, 8.58, 26 * s, 2.4, 1.4, 1.4, [1, .9, .74]); L.light(0, 3.08, 18 * s, 1, 2.6, .7, [.8, .92, 1]); }
+  L.sign('CANAL', 0, 17, 39.97, 2.8); L.sign('CANAL', 0, 17, -39.97, 2.8, { ry: Math.PI });
+  spawns([[5, 4, 37], [-17, 4, 26], [21, 4, 16.5], [-20.5, 0, 6.5]]); L.target([[-10, 0, -10], [-10, 0, 9]], 2.6); L.target([[5, 4, 26], [5, 4, 20]], 2); L.target([[0, 10, -1.4], [0, 10, 1.4]], .8); L.target([[21.7, 11, -8], [21.7, 11, 22]], 3); L.target([[-17, 4, 23], [-17, 4, 29]], 2); L.target([[-14, 4, -36], [8, 4, -37]], 3); return L;
+}
+
+function menu() {
+  const L = new Level('menu', 'menu', { start: [0, 0, 0], hidden: true, fog: [0x26323f, .012] });
+  L.room(-11, 11, 0, 9.5, -3, 14, { skip: 'B', floor: 'floor', top: 'white' });
+  L.gate(14, -11, 11, 0, 9.5, -3.2, 3.2, 3.2, 6.3, { frame: 'trimC' });
+  L.room(-7, 7, 0, 9.5, 15, 26, { skip: 'F', floor: 'floor' });
+  L.cube(-6.4, 0, 9.6, 1.9, 'blue', .12); L.cube(-4.2, 0, 9.1, 1.9, 'blue', -.2); L.cube(-5.5, 1.9, 9.4, 1.9, 'blue', .3);
+  L.cube(3, 0, 20, 2, 'red', .3); L.anchor(0, 5.7, 20.5, 3);
+  L.prop('Bolt', .9, 0, 7, Math.PI, 1.5); L.prop('Desk', 5.4, 0, 6.6, -.22, 1.25); L.prop('Monitor', 5.2, 1.13, 6.7, -.22, 1.25); L.prop('Keyboard', 5.1, 1.13, 5.95, -.22, 1.2);
+  L.prop('Cone', -8.7, 0, 11.5); L.prop('Barrel', 9.4, 0, 12.4); 
+  L.lights2([-4.5, 4.5], 9.4, 2, 12, 7, 2.6, 1.3, .3); L.lights2([-2.2, 2.2], 9.4, 19, 24, 5, 1.6, 1, .3);
+  return L;
+}
+// Coordinates are rounded because Math.sin and friends differ in the last digit between Node and browsers, which would invalidate the pre-baked lightmaps.
+const r5 = a => a.map(n => typeof n === 'number' ? Math.round(n * 1e5) / 1e5 + 0 : n), tidy = f => () => { const L = f(); for (const b of L.boxes) { b.pos = r5(b.pos); b.size = r5(b.size); if (b.rot) b.rot = r5(b.rot); } for (const l of L.lights) { l.pos = r5(l.pos); l.size = r5(l.size); l.p = r5([l.p])[0]; } return L; };
+export const makers = Object.fromEntries(Object.entries({ first, warehouse, shaft, overtime, sandbox, range, arena, foundry, canal, menu }).map(([k, f]) => [k, tidy(f)]));
+export const order = ['first', 'warehouse', 'shaft', 'overtime', 'sandbox', 'range', 'foundry', 'canal'], MAPS = ['arena', 'foundry', 'canal']; // MAPS: what a multiplayer room can choose from

@@ -1,0 +1,89 @@
+// Everything you see of a rocket: the body and its jet, the smoke it leaves, the fireball, embers and the burn on the wall.
+// The flight itself is an ordinary bullet (gun.js), so every power card works on rockets too.
+import * as T from 'three';
+import { Targets } from './targets.js';
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), R = (a = 1) => (Math.random() * 2 - 1) * a, UP = V(0, 1, 0), FWD = V(0, 0, -1), ORG = V(), v1 = V(), v2 = V(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), m1 = new T.Matrix4(), cl = T.MathUtils.clamp;
+let NOISE; const noise = () => { if (NOISE) return NOISE; // soft cloud pattern that tiles
+  const N = 128, d = new Uint8Array(N * N * 4), f = new Float32Array(N * N); let amp = .5; for (const P of [4, 8, 16, 32]) { const g = Array.from({ length: P * P }, Math.random), s = N / P, S = t => t * t * (3 - 2 * t); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const X = x / s, Y = y / s, i = Math.floor(X), j = Math.floor(Y), u = S(X - i), w = S(Y - j), G = (a, b) => g[(b % P) * P + a % P]; f[y * N + x] += amp * ((G(i, j) * (1 - u) + G(i + 1, j) * u) * (1 - w) + (G(i, j + 1) * (1 - u) + G(i + 1, j + 1) * u) * w); } amp *= .5; }
+  for (let i = 0; i < N * N; i++) d.fill(cl((f[i] - .2) / .56, 0, 1) * 255, i * 4, i * 4 + 4); NOISE = new T.DataTexture(d, N, N); NOISE.wrapS = NOISE.wrapT = T.RepeatWrapping; NOISE.minFilter = NOISE.magFilter = T.LinearFilter; NOISE.needsUpdate = true; return NOISE; };
+const RAMP = 'vec3 fire(float h){ return mix(mix(vec3(.42,.035,.005),vec3(1.75,.40,.045),smoothstep(0.,.5,h)),vec3(3.0,1.75,.62),smoothstep(.55,1.35,h)); }';
+const quads = (n, attrs) => { const g = new T.InstancedBufferGeometry(), A = {}; g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const [k, s] of Object.entries(attrs)) { A[k] = new T.InstancedBufferAttribute(new Float32Array(n * s), s); A[k].setUsage(T.DynamicDrawUsage); g.setAttribute(k, A[k]); } g.instanceCount = 0; return [g, A]; };
+const send = (g, A, n) => { g.instanceCount = n; for (const a of Object.values(A)) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } };
+
+// Puffs are fire and smoke in one: they start hot and glowing, cool into grey smoke and fray away from the edges.
+export class Puffs {
+  constructor(scene, n, near = 1) {
+    this.n = n; this.L = []; const [g, A] = quads(n, { a: 3, b: 4, c: 4, pl: 4 }); this.A = A;
+    this.mesh = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { map: { value: noise() }, near: { value: near } },
+      vertexShader: `attribute vec3 a; attribute vec4 b,c,pl; varying float hp; uniform float near; varying vec2 u,r; varying vec4 vb,vc; varying float f;
+      void main(){ r=position.xy; float k=cos(b.y), s=sin(b.y); u=mat2(k,-s,s,k)*r; vb=b; vc=c; vec4 p=viewMatrix*vec4(a,1.); float L=length(p.xyz); f=smoothstep(.25*near,1.7*near,L); p.xy+=r*b.x; vec3 w=a+(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*r.x+vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*r.y)*b.x; hp=(dot(w,pl.xyz)-pl.w)/(.12+b.x*.45); p.xyz*=1.-min(.45,b.x*.55/max(L,.01)); gl_Position=projectionMatrix*p; }`, // nudged toward the eye so it does not get sliced by the wall it sits on
+      fragmentShader: `varying vec2 u,r; varying vec4 vb,vc; varying float f,hp; uniform sampler2D map; ${RAMP}
+      void main(){ float age=vb.w, l=length(u); if(l>1.) discard; vec2 q=u*.30+vb.z*vec2(7.3,3.1); float n=texture2D(map,q+vec2(0.,age*.10)).r*.65+texture2D(map,q*2.3-vec2(age*.16,0.)).r*.35;
+        float body=smoothstep(1.,.12,l+(n-.5)*.85), e=age*age*.85, a=smoothstep(e,e+.42,body*(.45+n*.85))*vc.y*f*smoothstep(0.,1.,hp); if(a<.004) discard;
+        float h=vc.x*(1.-age*vc.z)*(n*.9+.75-l*.75), hot=smoothstep(.06,.42,h); float lit=.62+.38*clamp(r.y*.75+(n-.5)*1.3+.15,-1.,1.); vec3 smoke=vec3(vc.w)*lit*vec3(1.,.985,.97); smoke+=vec3(.55,.17,.04)*smoothstep(.0,.3,h)*(1.-hot);
+        gl_FragColor=vec4(mix(smoke,fire(h),hot)*a,a*(1.-hot*.22)); }` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; scene.add(this.mesh);
+  }
+  // heat: how hot it starts, cool: how fast it stops glowing, tone: brightness of the smoke
+  add(o) { if (this.L.length >= this.n) this.L.shift(); this.L.push({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, drag: 3, rise: 0, s0: .1, s1: .5, rot: Math.random() * 6.28, w: R(.8), seed: Math.random(), life: 1, t: 0, heat: 0, cool: 3, alpha: .5, tone: .5, ...o }); }
+  clear() { this.L.length = 0; this.mesh.geometry.instanceCount = 0; }
+  update(dt, eye) {
+    if (!this.L.length) { this.mesh.geometry.instanceCount = 0; return; } const { a, b, c, pl } = this.A;
+    this.L = this.L.filter(p => (p.t += dt) < p.life); for (const p of this.L) { const k = Math.exp(-p.drag * dt); p.vx *= k; p.vy = p.vy * k + p.rise * dt; p.vz *= k; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rot += p.w * dt; p.D = (p.x - eye.x) ** 2 + (p.y - eye.y) ** 2 + (p.z - eye.z) ** 2; }
+    this.L.sort((p, q) => q.D - p.D); let n = 0; for (const p of this.L) { const k = p.t / p.life, s = p.s0 + (p.s1 - p.s0) * (1 - (1 - k) ** 2.6); a.setXYZ(n, p.x, p.y, p.z); b.setXYZW(n, s, p.rot, p.seed, k); c.setXYZW(n, p.heat, p.alpha * Math.min(1, p.t * 30 + .25), p.cool, p.tone); const s4 = p.pl; s4 ? pl.setXYZW(n, s4.n.x, s4.n.y, s4.n.z, s4.d) : pl.setXYZW(n, 0, 0, 0, -9); n++; } send(this.mesh.geometry, this.A, n);
+  }
+}
+export class Rockets {
+  constructor(scene, models, G) {
+    this.G = G; this.scene = scene; this.t = 0; this.puffs = new Puffs(scene, 900); this.bits = []; const N = this.N = 40;
+    this.body = new T.InstancedMesh(Targets.geometry(models.Rocket), new T.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: .25, emissive: 0x2a1408 }), N); this.body.count = 0; this.body.frustumCulled = false; scene.add(this.body);
+    // jet: a strip along the flight path that always faces the camera (w.y < 1), and a round glow at the nozzle (w.y = 2)
+    const [g, A] = quads(N * 3, { a: 3, b: 3, w: 4 }); this.J = A; this.jet = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { map: { value: noise() }, t: { value: 0 } },
+      vertexShader: `attribute vec3 a,b; attribute vec4 w; varying vec2 u; varying vec4 vw; void main(){ vw=w; vec4 A=viewMatrix*vec4(a,1.); if(w.y>1.5){ u=position.xy; A.xy+=u*w.x; gl_Position=projectionMatrix*A; return; } vec4 B=viewMatrix*vec4(b,1.); u=vec2(position.x*.5+.5,position.y); vec3 d=normalize(B.xyz-A.xyz+vec3(1e-5)), p=mix(A.xyz,B.xyz,u.x), s=normalize(cross(d,normalize(p))+vec3(1e-5)); float face=abs(dot(d,normalize(p))); p+=s*u.y*w.x*(1.+face*.5); gl_Position=projectionMatrix*vec4(p,1.); }`,
+      fragmentShader: `varying vec2 u; varying vec4 vw; uniform sampler2D map; uniform float t; void main(){ if(vw.y>1.5){ float r=length(u); float g=pow(max(0.,1.-r),2.6); gl_FragColor=vec4(vec3(2.6,1.05,.34)*g*vw.z,1.); return; }
+        float x=clamp(u.x,0.,1.), y=min(abs(u.y),1.), n=texture2D(map,vec2(x*.55-t*5.+vw.w,u.y*.22+vw.w)).r; float wd=mix(.52,.95,smoothstep(0.,.16,x))*pow(1.-x,.75)*(.72+.5*n); float f=smoothstep(wd,wd*.25,y)*smoothstep(1.,.55,x+n*.3-.12); float core=smoothstep(wd*.55,0.,y)*pow(1.-x,1.6), dia=pow(.5+.5*cos(x*34.-t*9.),4.)*smoothstep(.42,.05,x)*smoothstep(.34,0.,y);
+        vec3 c=mix(vec3(2.4,.42,.05),vec3(4.4,2.1,.55),smoothstep(.1,.7,f*(1.-x))); c=mix(c,vec3(5.5,4.6,3.4),core); c+=vec3(1.6,2.4,4.)*dia; gl_FragColor=vec4(c*f*vw.z,1.); }` })); this.jet.frustumCulled = false; this.jet.renderOrder = 5; scene.add(this.jet);
+    // shock front: a thin bright shell racing ahead of the fire
+    this.shell = Array.from({ length: 6 }, () => { const m = new T.Mesh(new T.SphereGeometry(1, 40, 24), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'varying float f; void main(){ vec4 m=modelViewMatrix*vec4(position,1.); f=1.-abs(dot(normalize(normalMatrix*normal),normalize(-m.xyz))); gl_Position=projectionMatrix*m; }', fragmentShader: 'varying float f; uniform float k; void main(){ gl_FragColor=vec4(vec3(1.4,1.05,.75)*pow(f,5.)*k*k*1.3,1.); }' })); m.visible = false; m.frustumCulled = false; scene.add(m); return { m, t: 9 }; }); this.si = 0;
+    // burns
+    this.burn = Array.from({ length: 10 }, () => { const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { map: { value: noise() }, k: { value: 1 }, h: { value: 0 }, s: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){ u=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 u; uniform sampler2D map; uniform float k,h,s; ${RAMP} void main(){ float r=length(u), a=atan(u.y,u.x), n=texture2D(map,u*.55+s).r, ray=texture2D(map,vec2(a*.6366+s,s*3.)).r; float m=smoothstep(1.,.12,r*(1.25-ray*.55)+(n-.5)*.55); m*=smoothstep(1.,.8,r); float em=smoothstep(.62,.95,n+.25-r*.5)*h; gl_FragColor=vec4(vec3(.018,.016,.015)+fire(em*1.1)*em*.55,m*.86*k); }` })); m.visible = false; scene.add(m); return { m, t: 99 }; }); this.bi = 0;
+  }
+  warm(show) { for (const x of [...this.shell, ...this.burn]) show(x.m); this.puffs.add({ life: 1, heat: 1 }); this.puffs.update(.01, ORG); this.body.setMatrixAt(0, m1.identity()); this.body.count = 1; send(this.jet.geometry, this.J, 3); }
+  clear() { this.puffs.clear(); this.bits.length = 0; this.body.count = 0; this.jet.geometry.instanceCount = 0; for (const b of this.burn) { b.m.visible = false; b.t = 99; } for (const s of this.shell) { s.m.visible = false; s.t = 9; } }
+  launch(p, d, vel, rear) { // the pop at the muzzle, and the blast out of the back
+    const { fx, view } = this.G; view.flash(p, .9); fx.ring(p.clone().addScaledVector(d, .3), d, .62, 0xffc08a, .22, .30); fx.sparks(p, d, 14, 13, vel);
+    for (let i = 0; i < 9; i++) { const s = 2 + Math.random() * 7; this.puffs.add({ x: p.x, y: p.y, z: p.z, vx: d.x * s + R(1.7) + vel.x * .6, vy: d.y * s + R(1.7) + vel.y * .6, vz: d.z * s + R(1.7) + vel.z * .6, drag: 5, rise: .6, s0: .07, s1: .42 + Math.random() * .3, life: .5 + Math.random() * .5, heat: i < 5 ? 1.1 : 0, cool: 5, alpha: .34, tone: .62 }); }
+    if (rear) for (let i = 0; i < 14; i++) { const s = -(5 + Math.random() * 13); this.puffs.add({ x: rear.x, y: rear.y, z: rear.z, vx: d.x * s + R(2) + vel.x * .6, vy: d.y * s + R(2) + vel.y * .6, vz: d.z * s + R(2) + vel.z * .6, drag: 5.5, rise: .8, s0: .08, s1: .5 + Math.random() * .5, life: .6 + Math.random() * .6, heat: i < 7 ? 1.2 : 0, cool: 5, alpha: .38, tone: .62 }); }
+  }
+  burst(p, size, quiet) { if (!quiet) this.G.gore?.shock(p, size); // size = blast radius in metres
+    const { fx, view, W, C, cam } = this.G, k = size / 5, P = this.puffs, D = p.distanceTo(cam.position); let n = null, near = 1.1;
+    for (const d of [[0, -1, 0], [0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]) { const w = W.ray(p, v1.set(...d).clone(), near); if (w) { near = w.t; n = { n: w.n.clone(), p: w.p.clone(), box: w.box }; } } const up = n ? n.n : UP;
+    fx.glow.add({ x: p.x, y: p.y, z: p.z, size: 1.9 * k, grow: -15 * k, r: 3, gr: 2.1, b: 1.1, life: .10 }); view.flash(p, 3.6); const pl = n && { n: n.n, d: n.n.dot(n.p) };
+    const S = (o, d, sp) => P.add({ pl, x: p.x + d.x * .25 * k, y: p.y + d.y * .25 * k, z: p.z + d.z * .25 * k, vx: d.x * sp, vy: d.y * sp, vz: d.z * sp, ...o }), dir = b => { const d = V(R(), R(), R()).normalize(); return d.addScaledVector(up, b).normalize(); };
+    for (let i = 0; i < 26; i++) S({ drag: 5.2, rise: 2.2, s0: .5 * k, s1: (1.25 + Math.random() * .75) * k, life: .5 + Math.random() * .5, heat: 1.35, cool: 1.5, alpha: .92, tone: .34, w: R(1.6) }, dir(.55), (4 + Math.random() * 13) * k);
+    for (let i = 0; i < 12; i++) S({ drag: 2.6, rise: 1.5, s0: .5 * k, s1: (1.6 + Math.random() * .9) * k, life: 1.3 + Math.random() * 1.1, heat: .55, cool: 3.5, alpha: .5, tone: .40, w: R(.5) }, dir(.9), (2 + Math.random() * 5) * k);
+    if (n) for (let i = 0; i < 16; i++) { const d = dir(0); d.addScaledVector(up, -d.dot(up)).normalize().addScaledVector(up, .12); S({ drag: 3.4, rise: .25, s0: .22 * k, s1: (.8 + Math.random() * .5) * k, life: .7 + Math.random() * .5, heat: .2, cool: 6, alpha: .32, tone: .66 }, d, (9 + Math.random() * 8) * k); }
+    for (let i = 0; i < 11; i++) this.bits.push({ p: p.clone(), v: dir(.7).multiplyScalar((8 + Math.random() * 13) * k ** .5), t: 0, life: .7 + Math.random() * .7, s: 0 }); fx.sparks(p, up, 46, 17 * k ** .5); fx.sparks(p, up, 18, 7);
+    if (n) fx.ring(n.p, up, size * 1.05, 0xffd2a0, .36, .26); const s = this.shell[this.si = (this.si + 1) % 6]; s.t = 0; s.r = size * 1.3; s.m.position.copy(p); s.m.visible = true;
+    if (n && !n.box.tv && !quiet) { const b = this.burn[this.bi = (this.bi + 1) % 10]; b.t = 0; b.m.visible = true; b.m.position.copy(n.p).addScaledVector(n.n, .012 + .001 * this.bi); b.m.quaternion.setFromUnitVectors(v1.set(0, 0, 1), n.n).multiply(q1.setFromAxisAngle(v2.set(0, 0, 1), Math.random() * 6.28)); b.m.scale.setScalar(this.room(n, Math.min(size * .42, 2.3))); b.m.material.uniforms.s.value = Math.random(); }
+    this.G.au.playAt(quiet ? 'boom' : 'rocketBoom', 1, p, cam, 150); C.shake += cl(1.25 - D / (size * 6), 0, 1) * (quiet ? .2 : .85); C.punch += cl(1 - D / (size * 3), 0, 1) * 5;
+  }
+  room(n, want) { // a burn never hangs over the edge of the surface it is on
+    const b = n.box; if (!b.size) return want; v1.copy(n.p).sub(v2.set(...b.pos)); v2.copy(n.n); if (b.qi) { v1.applyQuaternion(b.qi); v2.applyQuaternion(b.qi); } let r = want; ['x', 'y', 'z'].forEach((k, i) => { if (Math.abs(v2[k]) < .5) r = Math.min(r, b.size[i] / 2 - Math.abs(v1[k]) + .02); }); return Math.max(r, .05);
+  }
+  update(dt, bullets, cam) {
+    this.t += dt; let n = 0, j = 0, best = null, bd = 1e9; const { a, b, w } = this.J, P = this.puffs, L = bullets.list.filter(x => x.spec.rocket && x.live), thin = Math.max(1, L.length / 4), quad = (A, B, x, y, z, s) => { a.setXYZ(j, A.x, A.y, A.z); b.setXYZ(j, B.x, B.y, B.z); w.setXYZW(j++, x, y, z, s); };
+    for (const x of L) { if (n >= this.N) break;
+      const h = bullets.at(x, V()), k = cl(x.t / .12, 0, 1), sc = (1 + .75 * k) * (x.big || 1) * (1 + (x.spec.rad - .13) * 2.4), wob = .05 * Math.exp(-x.t * 3); q1.setFromUnitVectors(FWD, x.d); q2.setFromAxisAngle(FWD, x.t * 7); q1.multiply(q2); q2.setFromEuler(new T.Euler(Math.sin(x.t * 31) * wob, Math.cos(x.t * 27) * wob, 0)); q1.multiply(q2); this.body.setMatrixAt(n++, m1.compose(h, q1, v2.setScalar(sc)));
+      const on = cl((x.t - .05) / .1, 0, 1), fl = .85 + .3 * Math.random(), noz = h.clone().addScaledVector(x.d, -.092 * sc), seed = x.seed ??= Math.random(); quad(noz, noz.clone().addScaledVector(x.d, -(.35 + 1.05 * on) * fl * sc * .8), .095 * sc * (1 + .2 * on), 0, .4 + .75 * on, seed); quad(noz, noz, .75 * sc * fl, 2, .28 * on, 0); quad(noz, noz, .24 * sc, 2, .9 * on, 0);
+      // smoke at even distances along the real path; a portal starts a new strip
+      if (!x.sm || x.smh !== x.holes) { x.sm = noz.clone(); x.smh = x.holes; } const D = v1.copy(noz).sub(x.sm).clone(), len = D.length(), st = .15 * thin; if (len > st && len < 30) { D.divideScalar(len); let m = 0; for (let s = st; s <= len; s += st) { const e = 1 - (len - s) / len; m++; P.add({ x: x.sm.x + D.x * s + R(.02), y: x.sm.y + D.y * s + R(.02), z: x.sm.z + D.z * s + R(.02), vx: -x.d.x * 2.4 + R(.45), vy: -x.d.y * 2.4 + R(.45), vz: -x.d.z * 2.4 + R(.45), drag: 2.6, rise: .35, s0: .10 * sc, s1: (.27 + Math.random() * .16) * sc, life: .55 + Math.random() * .60, t: (1 - e) * dt, heat: .75, cool: 14, alpha: .08 + .22 * Math.min(1, x.s / 10), tone: .74 }); } x.sm.addScaledVector(D, m * st); } else if (len >= 30) x.sm.copy(noz);
+      if (Math.random() < dt * 60) this.G.fx.glow.add({ x: noz.x, y: noz.y, z: noz.z, vx: -x.d.x * 8 + R(2), vy: -x.d.y * 8 + R(2), vz: -x.d.z * 8 + R(2), g: 6, drag: 1.5, size: .014, st: .03, r: 4, gr: 1.6, b: .4, life: .2 + Math.random() * .3 }); const d = h.distanceTo(cam.position); if (d < bd) { bd = d; best = x; this.bp = h; }
+    }
+    if (best) this.G.view.glow(this.bp, .45); this.G.au.fly?.(best ? this.bp : null, cam, best ? best.d.dot(v1.copy(cam.position).sub(this.bp).normalize()) : 0);
+    this.body.count = n; if (n) this.body.instanceMatrix.needsUpdate = true; this.jet.material.uniforms.t.value = this.t % 100; send(this.jet.geometry, this.J, j);
+    this.bits = this.bits.filter(e => (e.t += dt) < e.life); for (const e of this.bits) { e.v.y -= 17 * dt; const l = e.v.length() * dt, h = this.G.W.ray(e.p, v1.copy(e.v).normalize().clone(), l + .03); if (h) { e.v.addScaledVector(h.n, -1.5 * e.v.dot(h.n)).multiplyScalar(.6); } else e.p.addScaledVector(e.v, dt); const k = 1 - e.t / e.life; this.G.fx.glow.add({ x: e.p.x, y: e.p.y, z: e.p.z, size: .055 * k + .015, r: 5 * k + 1, gr: 2.2 * k + .2, b: .5 * k, life: .05 }); if ((e.s += l) > .13) { e.s = 0; P.add({ x: e.p.x, y: e.p.y, z: e.p.z, vy: .2, drag: 2, rise: .5, s0: .025, s1: .11, life: .40, heat: k * .8, cool: 5, alpha: .20 * k, tone: .5 }); } }
+    for (const s of this.shell) if (s.t < .26) { s.t += dt; const k = Math.min(s.t / .26, 1); s.m.scale.setScalar(s.r * (.12 + .88 * (1 - (1 - k) ** 2.4))); s.m.material.uniforms.k.value = 1 - k; s.m.visible = k < 1; }
+    for (const b of this.burn) if (b.t < 16) { b.t += dt; b.m.material.uniforms.k.value = cl((16 - b.t) / 3, 0, 1); b.m.material.uniforms.h.value = cl(1 - b.t / 1.5, 0, 1); if (b.t >= 16) b.m.visible = false; }
+    P.update(dt, cam.position);
+  }
+}

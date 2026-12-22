@@ -1,0 +1,36 @@
+# SWINGSHIFT
+**Play in the browser: https://dasoniscool.github.io/swingshift/** (computer with mouse and keyboard, Chrome or Edge)
+
+Every push to `main` rebuilds that page (.github/workflows/play.yml). From a copy of the code: `npm install`, `node tools/build.mjs`, then open `dist/Swingshift.html` (everything is inside that one file). Friends in one room need the same version.
+
+- `npm run build` bakes changed lightmaps and rebuilds both files: `dist/Swingshift.html` for everyone and `dist/Swingshift-ADMIN.html`, the same game with the sword. Anyone who gets the admin file has the sword. `npm run models` rebuilds the Blender models (tools/models/*.py).
+- `npm test` runs all offline tests at once. `npm run test:online` drives real headless Chrome windows over the internet: joining, relay, lag, and a whole two-player match (`node tools/duo.mjs <folder>` also saves screenshots; `DIST=1` tests the built file).
+- Dev copy: any static server in this folder (preview config "swingshift", port 3800). `?mute` silences it, `?dev` adds `__shot`, `__strip`, `__bodies`, `__gate`, `__reload` and `__tour` (src/shots.js).
+- Movement: top of `src/player.js`. Levels and the arena: `src/levels.js`. Pistol, AK, launcher logic and bullets: `src/gun.js`. How a rocket and its blast look: `src/rockets.js`. Weapon poses: `src/viewmodel.js`. Portals: `src/portals.js` (rules), `src/portalview.js` (picture).
+
+## Multiplayer
+- `src/cards.js` power cards: one line each, everything is computed from the list a player owns. Its cartoon is in `src/carddemo.js`.
+- `src/match.js` round rules (host runs them). `src/online.js` packets, bodies, damage, effects. `src/mpui.js` screens. `src/net.js` connections.
+- No game server: browsers connect directly (WebRTC). Two free public MQTT brokers only introduce them, encrypted with a key made from the room code. If two guests cannot reach each other, the host passes their packets on.
+- The shooter decides hits, the victim keeps their own health, the host keeps the score. That is fast but trusts friends: it does not stop cheaters.
+- When the packet format changes, bump `v2` in `ROOT` in net.js so old and new versions cannot meet.
+- Hotbar slot 4 is the sword, only in the admin build.
+- Weapon cards are tier 4 and sit at the end of `CARDS`. You hold one at a time and it replaces the pistol in slot 2 (`gun.kind`: gun, ak, rpg). A new one needs a model, a pose in viewmodel.js and avatar.js, an entry in `arms` (main.js), a model name in lab.js and a cartoon.
+- Rockets: `rocketBlast` in online.js. One shot never takes more than 85% of someone's full health, whatever cards are stacked.
+- Pictures for checking weapons: `node tools/aklook.mjs <folder>`, `node tools/rllook.mjs <folder>` (first person) and `node tools/armlook.mjs <folder> rpg` (world, other players, pick screen). `node tools/homing.mjs` measures how much Heat Seekers helps.
+
+## Prop Hunt
+Main menu > Prop Hunt for solo rounds against computer players, or pick Game: Prop Hunt in a multiplayer lobby. One minute to hide, five to seek, one bullet a second.
+- `src/prophunt.js` rules, camera, HUD; `src/huntnet.js` online part; `src/huntbots.js` + `src/nav.js` computer players; `src/kitchen.js` drawing and prop layout.
+- The kitchen and its 111 props are made by `tools/kitchen/*.py` (headless Blender). Props: `buildprops.py`, `bakeprops.py`. Room: `rebake.sh <temp folder>`. Results land in `public/kitchen`.
+- Checks: `node tools/hunttest.mjs`, `huntsim.mjs` (whole rounds, bots only), `huntduo.mjs` (three online players), `huntperf.mjs`, `huntlook.mjs <folder> a|b` (pictures).
+
+## Power TV (sandbox)
+- `src/lab.js`: the giant screen, its buttons and the targets that shoot back. It borrows the effect code from `src/online.js`, so a new card in `src/cards.js` shows up and works here by itself (the grid holds 32; change the layout numbers at the top for more).
+- `node tools/labtest.mjs` shoots every card on and off and checks what each one does. `node tools/perf.mjs` prints the cost of a frame (`GAME_ROOT=<folder>` measures another copy).
+
+## Size, gore, sword, cinematic
+- `src/size.js`: how much bigger than 1.8 m everyone is. Portals (`HW`, `HH` in portals.js) should grow with it. Then run `npm test`: the bot shows whether every level can still be finished.
+- `src/gore.js` bodies that come apart, blood and marks. `src/carve.js` cuts a body along any drawn line. `src/sword.js` draws the line and sends it. `src/cine.js` is the cinematic mode (switch in the options).
+- `src/dummies.js`: test range dummies, including the Slasher (`form`: arc, zigzag, wave, loop).
+- Tests: `goretest`, `swordtest`, `cinetest`, `rangetest` offline; `punchduo`, `swordduo`, `mapduo` online.

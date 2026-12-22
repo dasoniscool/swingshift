@@ -1,0 +1,99 @@
+// Collision world made of (optionally rotated) boxes. No rendering code: the headless bot uses this too.
+import { Vector3, Quaternion, Euler } from 'three';
+import { zone, funnel } from './portals.js';
+
+const _a = new Vector3(), _b = new Vector3(), _c = new Vector3(), _q = new Vector3();
+
+export class World {
+  constructor(level) {
+    this.level = level; this.portals = [];
+    this.solids = level.boxes.filter(b => !b.ghost).map(b => this.prep(b));
+    this.anchors = level.anchors.map(a => new Vector3(...a));
+  }
+  prep(b) {
+    b.c = new Vector3(...b.pos); b.h = new Vector3(...b.size).multiplyScalar(.5);
+    b.q = b.rot ? new Quaternion().setFromEuler(new Euler(...b.rot)) : null;
+    b.qi = b.q ? b.q.clone().invert() : null;
+    b.off = false;
+    const e = b.h.clone();
+    if (b.q) { // world-space extents of the rotated box
+      const x = _a.set(b.h.x, 0, 0).applyQuaternion(b.q), y = _b.set(0, b.h.y, 0).applyQuaternion(b.q), z = _c.set(0, 0, b.h.z).applyQuaternion(b.q);
+      e.set(Math.abs(x.x) + Math.abs(y.x) + Math.abs(z.x), Math.abs(x.y) + Math.abs(y.y) + Math.abs(z.y), Math.abs(x.z) + Math.abs(y.z) + Math.abs(z.z));
+    }
+    b.min = b.c.clone().sub(e); b.max = b.c.clone().add(e);
+    return b;
+  }
+  reset() { for (const b of this.solids) b.off = false; }
+
+  // Deepest contact between a vertical capsule and the world, or every contact through cb.
+  // feet = bottom of the capsule, r = radius, h = full height
+  contacts(feet, r, h, cb) {
+    const y0 = feet.y + r, y1 = feet.y + h - r; let P = null; for (const p of this.portals) if (zone(p, feet, r, h)) { P = p; break; }
+    if (P) funnel(P, feet, r, h, cb);
+    for (const b of this.solids) {
+      if (b.off || b.own && b.own === this.me || feet.x + r < b.min.x || feet.x - r > b.max.x || feet.z + r < b.min.z || feet.z - r > b.max.z || feet.y + h < b.min.y || feet.y > b.max.y) continue;
+      const c = this.capsuleBox(feet, y0, y1, r, b);
+      if (!c) continue;
+      if (P && (c.n.dot(P.n) > .5 || P.dist(_a.set(feet.x, c.y, feet.z).addScaledVector(c.n, c.depth - r)) < .006)) continue; // that part of the world is a hole now
+      cb(c, b);
+    }
+  }
+  capsuleBox(feet, y0, y1, r, b) {
+    let sy;
+    if (!b.q) sy = Math.min(Math.max(Math.min(Math.max(b.c.y, y0), y1), b.min.y), b.max.y), sy = Math.min(Math.max(sy, y0), y1);
+    else { // distance along the segment is convex: ternary search
+      let lo = y0, hi = y1;
+      for (let i = 0; i < 14; i++) {
+        const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3;
+        if (this.d2(feet.x, m1, feet.z, b) < this.d2(feet.x, m2, feet.z, b)) hi = m2; else lo = m1;
+      }
+      sy = (lo + hi) / 2;
+    }
+    const p = _q.set(feet.x, sy, feet.z).sub(b.c); if (b.qi) p.applyQuaternion(b.qi);
+    const cx = Math.min(Math.max(p.x, -b.h.x), b.h.x), cy = Math.min(Math.max(p.y, -b.h.y), b.h.y), cz = Math.min(Math.max(p.z, -b.h.z), b.h.z);
+    let nx = p.x - cx, ny = p.y - cy, nz = p.z - cz, d = Math.hypot(nx, ny, nz), depth;
+    if (d > r) return null;
+    if (d > 1e-6) { nx /= d; ny /= d; nz /= d; depth = r - d; }
+    else { // the segment itself is inside: leave through the nearest face
+      const half = (y1 - y0) / 2, px = b.h.x - Math.abs(p.x), pz = b.h.z - Math.abs(p.z);
+      const up = b.h.y - p.y, dn = b.h.y + p.y; nx = ny = nz = 0;
+      const m = Math.min(px, pz, up, dn);
+      if (m === px) nx = Math.sign(p.x) || 1; else if (m === pz) nz = Math.sign(p.z) || 1; else if (m === up) ny = 1; else ny = -1;
+      depth = m + r; if (ny && !b.q) depth = Math.min(m + r + half * 2, 2);
+    }
+    const n = new Vector3(nx, ny, nz); if (b.q) n.applyQuaternion(b.q);
+    return { n, depth, y: sy };
+  }
+  d2(x, y, z, b) {
+    const p = _q.set(x, y, z).sub(b.c); if (b.qi) p.applyQuaternion(b.qi);
+    const dx = Math.max(Math.abs(p.x) - b.h.x, 0), dy = Math.max(Math.abs(p.y) - b.h.y, 0), dz = Math.max(Math.abs(p.z) - b.h.z, 0);
+    return dx * dx + dy * dy + dz * dz;
+  }
+  free(feet, r, h) { let ok = true; this.contacts(feet, r, h, c => { if (c.depth > .02) ok = false; }); return ok; }
+
+  ray(o, d, max, { glass = true, skip = null, props = true } = {}) {
+    let best = null, t = max; const ix = 1 / (d.x || 1e-12), iy = 1 / (d.y || 1e-12), iz = 1 / (d.z || 1e-12);
+    for (const b of this.solids) {
+      if (b.off || b === skip || (!glass && b.glass) || (!props && b.prop)) continue;
+      const x1 = (b.min.x - o.x) * ix, x2 = (b.max.x - o.x) * ix, y1 = (b.min.y - o.y) * iy, y2 = (b.max.y - o.y) * iy, z1 = (b.min.z - o.z) * iz, z2 = (b.max.z - o.z) * iz; // cheap reject first
+      const far = Math.min(Math.max(x1, x2), Math.max(y1, y2), Math.max(z1, z2)); if (far < -1e-3 || Math.max(Math.min(x1, x2), Math.min(y1, y2), Math.min(z1, z2)) > Math.min(far, t) + 1e-3) continue;
+      let ox = o.x - b.c.x, oy = o.y - b.c.y, oz = o.z - b.c.z, dx = d.x, dy = d.y, dz = d.z;
+      if (b.qi) { _a.set(ox, oy, oz).applyQuaternion(b.qi); ox = _a.x; oy = _a.y; oz = _a.z; _a.set(dx, dy, dz).applyQuaternion(b.qi); dx = _a.x; dy = _a.y; dz = _a.z; }
+      let tn = -Infinity, tf = Infinity, ax = 0, s = 0;
+      const O = [ox, oy, oz], D = [dx, dy, dz], H = [b.h.x, b.h.y, b.h.z]; let miss = false;
+      for (let i = 0; i < 3; i++) {
+        if (Math.abs(D[i]) < 1e-9) { if (Math.abs(O[i]) > H[i]) { miss = true; break; } continue; }
+        let t1 = (-H[i] - O[i]) / D[i], t2 = (H[i] - O[i]) / D[i], sg = -1; if (t1 > t2) { [t1, t2] = [t2, t1]; sg = 1; }
+        if (t1 > tn) { tn = t1; ax = i; s = sg; } if (t2 < tf) tf = t2;
+        if (tn > tf) { miss = true; break; }
+      }
+      if (miss || tn < 0 || tn >= t) continue;
+      if (b.hit) { const h = b.hit(o, d, t); if (h && h.t < t) { t = h.t; best = { b, n: h.n }; } continue; } // props are tested to the triangle
+      t = tn; best = { b, ax, s };
+    }
+    if (!best) return null;
+    if (best.n) return { t, box: best.b, n: best.n, p: new Vector3().copy(d).multiplyScalar(t).add(o) };
+    const n = new Vector3(best.ax === 0 ? best.s : 0, best.ax === 1 ? best.s : 0, best.ax === 2 ? best.s : 0); if (best.b.q) n.applyQuaternion(best.b.q);
+    return { t, box: best.b, n, p: new Vector3().copy(d).multiplyScalar(t).add(o) };
+  }
+}

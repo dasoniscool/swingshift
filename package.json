@@ -1,0 +1,17 @@
+{
+ "name": "swingshift",
+ "private": true,
+ "type": "module",
+ "scripts": {
+  "build": "node tools/bakeall.mjs && node tools/build.mjs",
+  "models": "D:/Downloads/blender.exe -b --factory-startup -P tools/build_models.py",
+  "test": "node tools/testall.mjs",
+  "bake": "node tools/bakeall.mjs",
+  "test:online": "node tools/nettest.mjs && node tools/relaytest.mjs && node tools/lagtest.mjs && node tools/duo.mjs"
+ },
+ "dependencies": {
+  "@fontsource/righteous": "^5.3.1",
+  "esbuild": "^0.28.2",
+  "three": "^0.188.0"
+ }
+}

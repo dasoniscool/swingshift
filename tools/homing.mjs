@@ -1,0 +1,11 @@
+// How forgiving is Heat Seekers? Fires with the crosshair a few degrees off a target and reports how often it still hits.
+import { launch } from './chrome.mjs'; const B = await launch('640,360');
+try {
+  const pages = await Promise.all([['homing'], ['homing', 'homing']].flatMap(L => [12, 35].map(D => [L, D])).map(async ([L, D]) => { const p = await B.page('index.html?mute&dev', L.join('+')); await p.until(() => window.__game?.mode === 'menu', 40000); return [L, await p.ev(async (L, D) => {
+    document.body.requestPointerLock = () => Promise.resolve(); const g = __game; g.hold(true); await g.play('sandbox'); const P = g.P; g.bar().select(1); const lab = g.lab(), A = g.targets().list, T1 = A[0]; lab.cards = L; lab.apply(); g.step(.6); const out = {};
+    for (const run of [0, 9]) { const row = []; for (const deg of [0, 2, 4, 6, 9, 13, 20, 30]) { let n = 0; for (let i = 0; i < 4; i++) {
+      for (const t of A) { g.targets().spawn(t, true); if (t !== T1) { t.pos.set(40, 0, 40 + t.i); t.path = [t.pos.clone(), t.pos.clone()]; t.wait = 99; t.leg = 0; } } g.bullets().clear(); lab.fresh?.(); const dir = i % 2 ? 1 : -1;
+      T1.path = [T1.pos.clone().set(-9 - 14 * dir, 0, 8), T1.pos.clone().set(-9 + 14 * dir, 0, 8)]; T1.pos.set(-9, 0, 8); T1.hp = 100; T1.leg = run ? 1 : 0; T1.wait = run ? 0 : 99; T1.speed = run; T1.born = 1; if (!run) T1.path = [T1.pos.clone(), T1.pos.clone()];
+      P.pos.set(-9, 0, 8 + D); P.vel.set(0, 0, 0); P.onGround = true; g.step(.05); const e = g.cam.position, c = T1.pos.clone().setY(1.15).sub(e); P.yaw = Math.atan2(-c.x, -c.z) + deg * Math.PI / 180 * (i % 4 < 2 ? 1 : -1); P.pitch = Math.atan2(c.y, Math.hypot(c.x, c.z)); g.gun().mag = 12; g.gun().reload = null; g.gun().cd = 0; g.step(.034, { fire: true }); g.step(D / 62 + .12); if (T1.hp < 100 || T1.state !== 'live') n++; } row.push(Math.round(n / 4 * 100)); } out[D + ' m, ' + (run ? 'running' : 'standing')] = row; } return out; }, L, D)]; }));
+  console.log('hits in % when aiming this many degrees off:'.padEnd(46), [0, 2, 4, 6, 9, 13, 20, 30].map(x => String(x).padStart(4)).join('')); for (const [L, o] of pages) for (const k in o) console.log((L[0] === 'kick' ? 'no homing' : 'Heat Seekers x' + L.length).padEnd(18), k.padEnd(27), o[k].map(x => String(x).padStart(4)).join('')); if (B.errs.length) console.log(B.errs.slice(0, 4));
+} finally { await B.close(); }
