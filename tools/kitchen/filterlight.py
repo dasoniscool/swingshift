@@ -1,4 +1,4 @@
-# Cleans the raw light map from bakeroom.py (room) and writes public/kitchen/room.webp.   python filterlight.py <folder with lm.npz>
+# Cleans the raw light map from bakeroom.py (room) and writes public/kitchen/room.webp.   python filterlight.py <folder with lm.npz> [kitchen|street|garden]
 import numpy as np, sys, os, time
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
@@ -27,5 +27,5 @@ for _ in range(6): # grow the edges so smooth sampling never meets an empty texe
         for y, x in ((0,1),(0,-1),(1,0),(-1,0),(1,1),(1,-1),(-1,1),(-1,-1)): g = sh(g0,y,x); acc += sh(L,y,x)*g[...,None]; W += g
         new = ~g0 & (W > 0); L[new] = acc[new]/W[new][:,None]; return L, g0|new
     lm, good = strips(f, 1)
-out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/kitchen/room.webp')
-Image.fromarray((np.sqrt(np.clip(lm[::-1]/RANGE,0,1))*255+.5).astype('u1')).save(out, quality=94, method=4); print('light map', os.path.getsize(out)//1024, 'KB', round(time.time()-t0))
+out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/'+(sys.argv[2] if len(sys.argv) > 2 else 'kitchen')+'/room.webp')
+Image.fromarray((np.sqrt(np.clip(lm[::-1]/RANGE,0,1))*255+.5).astype('u1')).save(out, quality=int(os.environ.get('LQ',94)), method=4); print('light map', os.path.getsize(out)//1024, 'KB', round(time.time()-t0))

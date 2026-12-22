@@ -1,0 +1,10 @@
+# Preview pictures of a bare map.  blender -b tools/outside/<map>.blend -P tools/outside/shot.py -- <map> <folder> <view numbers>
+import bpy, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import olight; from mathutils import Vector
+a = sys.argv[sys.argv.index('--')+1:]; s = bpy.context.scene; olight.setup(s, a[0])
+V = dict(street=[((-18,2.6,9),(-4,3,-12),20),((-30,3,2),(30,2,-2),22),((12,14,34),(-6,0,8),20),((-2,55,72),(0,0,-4),20),((30,2.6,8.4),(46,3,-14),20),((36,2.6,33),(56,3,14),18),((1,2.4,-9),(1,2,-30),18),((-34,2.6,33),(-60,3,12),18),((-5.6,2.6,-12),(-8,2,-24),14),((14.5,2.6,-12.5),(6,2,-24),14),((-47,2.7,25),(-60,2,12),14),((-20,2.6,42),(20,3,38),20)],
+    garden=[((0,2.6,20),(0,3,-10),20),((0,46,58),(0,0,0),20),((-20,2.6,-6),(10,2,6),20),((24,2.6,-14),(-6,2,4),20),((-28,2.6,22),(0,2,0),20),((26,2.6,24),(0,2,0),20)])[a[0]]
+s.render.resolution_x, s.render.resolution_y = 960, 540; s.cycles.samples = 24; s.cycles.use_denoising = True; s.cycles.max_bounces = 4; s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.view_settings.exposure = -.7; s.render.image_settings.file_format = 'JPEG'; s.render.use_persistent_data = True
+cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); s.collection.objects.link(cam); s.camera = cam; cam.data.clip_end = 600
+im = bpy.data.images.load(os.path.dirname(os.path.abspath(__file__))+'/../../public/outside/signs.webp'); m = bpy.data.materials.get('sign')
+if m: t = m.node_tree; n = t.nodes.new('ShaderNodeTexImage'); n.image = im; u = t.nodes.new('ShaderNodeUVMap'); u.uv_map = 'T'; t.links.new(u.outputs[0], n.inputs[0]); t.links.new(n.outputs[0], t.nodes['Principled BSDF'].inputs['Base Color'])
+for k in (map(int, a[2:]) if len(a) > 2 else range(len(V))): p, t, f = V[k]; p, t = [Vector((q[0],-q[2],q[1])) for q in (p, t)]; cam.location = p; cam.rotation_euler = (t-p).to_track_quat('-Z','Y').to_euler(); cam.data.lens = f; s.render.filepath = '%s/%s%02d.jpg' % (a[1], a[0], k); bpy.ops.render.render(write_still=True)

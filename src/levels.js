@@ -248,6 +248,58 @@ function arena() {
   return L;
 }
 
+// Big arenas: like the first one, the same from all four sides. Everything below is written once, for one side, and turned three times:
+// a = left to right along that side, o = outwards from the middle.
+const huge = (id, name, A, H, n, o) => {
+  const L = new Level(id, name, { hidden: true, sandbox: true, start: [0, 0, -A + 9], killY: -30, fog: [0x26323f, .0048 * 55 / A], ring: Math.round(A * 1.42), fly: [A * .8, 24, A * .8], ...o }); L.room(-A, A, 0, H, -A, A, { floor: 'floor' }); L.boxes[L.boxes.length - 1].noHook = false;
+  const s = 2 * A / n, pw = 4.6 * (s / 21.5) ** 2 * (H / 42) ** .5; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) L.light((i - (n - 1) / 2) * s, H - .1, (j - (n - 1) / 2) * s, 4.6, 2.6, pw, (i + j) % 2 ? [1, .97, .9] : [.88, .95, 1]);
+  const rampX = (d0, d1, x0, y0, x1, y1, c = 'floor', t = 1.2) => { const a = Math.atan2(y1 - y0, x1 - x0), W = Math.hypot(x1 - x0, y1 - y0); L.boxes.push({ pos: [(x0 + x1) / 2 + Math.sin(a) * t / 2, (y0 + y1) / 2 - Math.cos(a) * t / 2, -(d0 + d1) / 2], size: [W, t, d1 - d0], rot: [0, 0, a], c }); };
+  const at = (k, a, o) => [[a, o], [o, -a], [-a, -o], [-o, a]][k];
+  const four = f => { for (let k = 0; k < 4; k++) f({ k, odd: k % 2, two: k % 2 ? 'blue' : 'red', eno: k % 2 ? 'red' : 'blue',
+    B: (a0, a1, y0, y1, o0, o1, c, e) => { const p = at(k, a0, o0), q = at(k, a1, o1); return L.b(Math.min(p[0], q[0]), Math.max(p[0], q[0]), y0, y1, Math.min(p[1], q[1]), Math.max(p[1], q[1]), c, e); },
+    out: (a0, a1, o0, y0, o1, y1, c, t) => [() => L.ramp(a0, a1, o0, y0, o1, y1, c, t), () => rampX(-a1, -a0, o0, y0, o1, y1, c, t), () => L.ramp(-a1, -a0, -o1, y1, -o0, y0, c, t), () => rampX(a0, a1, -o1, y1, -o0, y0, c, t)][k](), // a ramp that climbs or falls outwards
+    along: (o0, o1, a0, y0, a1, y1, c, t) => [() => rampX(o0, o1, a0, y0, a1, y1, c, t), () => L.ramp(o0, o1, -a1, y1, -a0, y0, c, t), () => rampX(-o1, -o0, -a1, y1, -a0, y0, c, t), () => L.ramp(-o1, -o0, a0, y0, a1, y1, c, t)][k](), // and one that runs along the side
+    hook: (a, y, o) => { const p = at(k, a, o); L.anchor(p[0], y, p[1], H - .8 - y); }, prop: (m, a, y, o, r, z) => { const p = at(k, a, o); L.prop(m, p[0], y, p[1], r, z); }, pile: (a, y, o, c, z) => { const p = at(k, a, o); L.pile(p[0], y, p[1], c, z); },
+    lift: (a, y, o, ta, ty, to, over = 5) => { const p = at(k, a, o), q = at(k, ta, to), g = 27, up = ty - y + over, vy = Math.sqrt(2 * g * up), t = vy / g + Math.sqrt(2 * over / (g * 1.12)); L.pad(p[0], y, p[1], [(q[0] - p[0]) / t, vy, (q[1] - p[1]) / t]); } }); }; // thrown so that you come down on (ta, ty, to)
+  return { L, four, spawns: S => { L.spawns = [0, 1, 2, 3].flatMap(k => S.map(([a, y, o]) => { const p = at(k, a, o); return { p: [p[0], y, -p[1]], yaw: Math.atan2(p[0], -p[1]) }; })); } };
+};
+function crossroads() { // 138 m: four towers around an open court, joined by bridges
+  const A = 69, H = 46, { L, four, spawns } = huge('crossroads', 'Crossroads', A, H, 6, {});
+  L.b(-5, 5, 0, 1.6, -5, 5, 'white'); L.b(-2.2, 2.2, 1.6, 27, -2.2, 2.2, 'check'); L.b(-6.5, 6.5, 27, 28, -6.5, 6.5, 'red'); L.anchor(0, 38, 0, 0); L.prop('Bolt', 0, 28, 0, .6, 1.6);
+  four(({ k, two, eno, odd, B, out, hook, lift, prop, pile }) => {
+    B(10, 18, 0, 22, 10, 18, 'check'); B(9, 19, 22, 23, 9, 19, two); // tower and its roof
+    B(-10, 10, 11.2, 12, 11, 17, 'white'); B(-9.5, -4, 12, 13.3, 16.4, 17, 'blue'); B(4, 9.5, 12, 13.3, 16.4, 17, 'blue'); out(-3.5, 3.5, 17, 12, 45, 0); // bridge, rails, ramp
+    B(48, A, 0, 8, 48, A, two); B(40, 48, 0, 4, 57, A, two); out(60, 67, 25, 0, 48, 8); B(61, A, 8, 18, 61, A, 'check'); B(50, 57, 8, 9.4, 50, 51, 'white'); // corner fort: step, ramp, lookout, a wall to hide behind
+    B(30, 37, 0, H, 30, 37, 'check'); B(24, 26, 0, H, 47, 49, 'white'); B(47, 49, 0, H, 13, 15, 'white'); B(21, 22, 1.5, 16, 27, 44, 'orange'); B(40, 57, 1.5, 16, 21, 22, 'orange'); // pillars and boards to run along
+    B(44, 53, 18.2, 19, 27, 36, 'white'); B(20, 28, 25.2, 26, 50, 58, 'white'); B(17, 24, 32.2, 33, 22, 29, eno); // floating islands
+    B(-26, 26, 19.2, 20, 60, A, 'white'); B(-11, 11, 20, 21.2, 60, 60.5, 'blue'); lift(0, 0, 53, 0, 20, 64.5); lift(43, 0, 43, 48.5, 19, 31.5); // balcony, a lift to it, a lift to the island
+    B(-20, -8, 0, 1.5, 47, 48.4, 'blue'); B(8, 18, 0, 1.5, 38, 39.4, 'red'); B(-15, -14, 0, 2.6, 26, 33, 'red'); B(7, 8, 0, 2.6, 22, 28, 'blue'); B(-34, -26, 0, 2.2, 52, 53.4, eno); // low cover
+    hook(18, 37, 40); hook(42, 34, 42); hook(0, 34, 46); hook(0, 30, 24); hook(56, 30, 28);
+    pile(38, 0, 26, eno, 1.7); prop('Barrel', 20.5, 0, 14); prop('Barrel', 21.5, 0, 16.2); prop('Cone', 12, 0, 57); prop('Cone', -7, 0, 41);
+  });
+  for (const s of [1, -1]) L.sign('SWINGSHIFT', 0, 34, s * (A - .03), 4.2, s > 0 ? {} : { ry: Math.PI });
+  spawns([[-6, 0, 64], [56, 8, 56]]); return L;
+}
+function skyline() { // 165 m: a small city. Streets below, roofs and bridges above, a stepped tower in the middle
+  const A = 82.5, H = 52, { L, four, spawns } = huge('skyline', 'Skyline', A, H, 7, {});
+  L.b(-16, 16, 0, 5, -16, 16, 'white'); L.b(-10, 10, 5, 10, -10, 10, 'check'); L.b(-3.5, 3.5, 10, 30, -3.5, 3.5, 'check'); L.b(-8, 8, 30, 31, -8, 8, 'red'); L.anchor(0, 42, 0, 0); L.prop('Bolt', 0, 31, 0, .6, 1.6);
+  four(({ k, two, eno, odd, B, out, along, hook, lift, prop, pile }) => {
+    out(-4, 4, 16, 5, 28, 0); B(5.5, 9.5, 5, 7.5, 10, 13, 'blue'); B(-15.5, -12, 5, 6.4, 11, 15.5, two); // up the steps
+    B(24, 34, 0, 20, 24, 34, 'check'); B(23, 35, 20, 21, 23, 35, two); B(44, 54, 0, 14, 14, 24, eno); B(14, 24, 0, 14, 44, 54, two); B(46, 54, 0, H, 46, 54, 'check'); // blocks and a pillar to the ceiling
+    B(-14, 14, 13.2, 14, 46, 52, 'white'); B(-6, 6, 14, 15.2, 51.5, 52, 'blue'); lift(0, 0, 61, 0, 14, 49); // bridge from roof to roof
+    B(-38, 38, 9.2, 10, 72, A, 'white'); along(73.5, 80.5, 38, 10, 61, 0); B(-9, 9, 10, 11.3, 72, 72.6, 'blue'); for (const a of [-30, 0, 30]) B(a - .6, a + .6, 0, 9.2, 73, 74.2, 'dark'); // the high road
+    B(65, A, 0, 6, 65, A, two); B(65, A, 0, 3, 57, 65, two); B(75.5, A, 6, 17, 75.5, A, 'check'); B(66.5, 73, 6, 7.4, 66.5, 67.5, 'white'); // corner base
+    B(-22, 22, 28.2, 29, 74, A, 'white'); B(-9, 9, 29, 30.2, 74, 74.5, 'blue'); lift(24, 0, 64, 15, 29, 78); lift(40, 0, 27, 30, 21, 29); // balcony, roof
+    B(60, 68, 21.2, 22, 26, 34, 'white'); B(36, 44, 29.2, 30, 36, 44, 'white'); B(8, 16, 37.2, 38, 28, 36, eno); B(26, 34, 33.2, 34, 58, 66, 'white'); lift(64, 0, 42, 64, 22, 31); // islands
+    B(38, 39, 1.5, 17, 54, 70, 'orange'); B(26, 43, 1.5, 16, 40, 41, 'orange'); B(60, 61, 1.5, 15, 2, 20, 'orange'); B(-1, 1, 0, H, 66, 68, 'white'); // boards to run along
+    B(-9, 9, 0, 1.5, 36, 37.4, 'blue'); B(-21, -20, 0, 2.6, 26, 36, 'red'); B(20, 21, 0, 2.6, 18, 24, 'blue'); B(-44, -34, 0, 1.8, 62, 63.4, eno); B(10, 20, 0, 1.8, 68, 69.4, 'red'); // low cover
+    hook(18, 38, 40); hook(40, 36, 20); hook(0, 34, 58); hook(0, 36, 30); hook(58, 34, 58); hook(46, 38, 68);
+    pile(58, 0, 38, eno, 1.7); pile(-30, 0, 56, two, 1.7); prop('Barrel', 25, 0, 36.2); prop('Barrel', 27.2, 0, 36.6); prop('Barrel', 56, 0, 23); prop('Cone', 6.500, 0, 31); prop('Cone', 60, 0, 62);
+  });
+  for (const s of [1, -1]) L.sign('SWINGSHIFT', 0, 40, s * (A - .03), 5, s > 0 ? {} : { ry: Math.PI });
+  spawns([[-14, 0, 78], [71, 6, 71]]); return L;
+}
+
 // Duel maps: about 65 m across, the same for both sides when you turn it half way round. T(…) places a box and its twin.
 const duel = (id, name, blurb, X, Z, H, o) => {
   const L = new Level(id, name, { blurb, sandbox: true, start: [0, 0, -Z + 3], killY: -30, fog: [0x26323f, .0062], ...o }); L.room(-X, X, 0, H, -Z, Z, { floor: 'floor' }); L.boxes[L.boxes.length - 1].noHook = false;
@@ -306,5 +358,5 @@ function menu() {
 }
 // Coordinates are rounded because Math.sin and friends differ in the last digit between Node and browsers, which would invalidate the pre-baked lightmaps.
 const r5 = a => a.map(n => typeof n === 'number' ? Math.round(n * 1e5) / 1e5 + 0 : n), tidy = f => () => { const L = f(); for (const b of L.boxes) { b.pos = r5(b.pos); b.size = r5(b.size); if (b.rot) b.rot = r5(b.rot); } for (const l of L.lights) { l.pos = r5(l.pos); l.size = r5(l.size); l.p = r5([l.p])[0]; } return L; };
-export const makers = Object.fromEntries(Object.entries({ first, warehouse, shaft, overtime, sandbox, range, arena, foundry, canal, menu }).map(([k, f]) => [k, tidy(f)]));
-export const order = ['first', 'warehouse', 'shaft', 'overtime', 'sandbox', 'range', 'foundry', 'canal'], MAPS = ['arena', 'foundry', 'canal']; // MAPS: what a multiplayer room can choose from
+export const makers = Object.fromEntries(Object.entries({ first, warehouse, shaft, overtime, sandbox, range, arena, crossroads, skyline, foundry, canal, menu }).map(([k, f]) => [k, tidy(f)]));
+export const order = ['first', 'warehouse', 'shaft', 'overtime', 'sandbox', 'range', 'foundry', 'canal'], MAPS = ['arena', 'crossroads', 'skyline', 'foundry', 'canal']; // MAPS: what a multiplayer room can choose from

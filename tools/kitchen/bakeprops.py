@@ -1,8 +1,8 @@
 # One shared texture for all props (colour x contact shade) and the packed meshes.  blender -b tools/kitchen/props.blend -P tools/kitchen/bakeprops.py -- [size]
-import bpy, sys, os, time, json, math; import numpy as np; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import pack, functools; print = functools.partial(print, flush=True); t0 = time.time(); SZ = int(sys.argv[-1]) if sys.argv[-1].isdigit() else 4096; OUT = HERE+'/../../public/kitchen'
+import bpy, sys, os, time, json, math; import numpy as np; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import pack, functools; print = functools.partial(print, flush=True); t0 = time.time(); SZ = int(sys.argv[-1]) if sys.argv[-1].isdigit() else 4096; OUT = os.environ.get('PROPS_OUT', HERE+'/../../public/kitchen'); SC = float(os.environ.get('PROPS_SCALE', 1)); GAP = float(os.environ.get('PROPS_GAP', 9)) # the outdoor props are baked with the same script
 s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.device = 'GPU'; p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'OPTIX'; p.get_devices(); [setattr(d, 'use', d.type == 'OPTIX') for d in p.devices]
 O = sorted([o for o in bpy.data.objects if o.type == 'MESH'], key=lambda o: o.name); 
-for i, o in enumerate(O): o.location = ((i%11)*9, (i//11)*9, 0)
+for i, o in enumerate(O): o.location = ((i%11)*GAP, (i//11)*GAP, 0)
 LAB = {m.name for m in bpy.data.materials if m.name.startswith('L_')}
 def only(o): bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
 for o in O: # one at a time: together Blender packs tens of thousands of pieces at once and never finishes
@@ -54,5 +54,5 @@ import mats; mats.M.clear();
 P = {m.name: (m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value, m.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value) for m in bpy.data.materials if m.use_nodes and 'Principled BSDF' in m.node_tree.nodes}
 mid = lambda n: int(round(P.get(n,(.5,0))[0]*127))+(128 if P.get(n,(.5,0))[1] > .5 else 0) # 7 bits of roughness, 1 bit of metal
 ms = []; dims = {}
-for o in O: a = pack.arrays(o, ['A'], mid); ms.append((o.name, *a)); lo, hi = a[0].min(0), a[0].max(0); dims[o.name] = [round(float(v),3) for v in (*lo, *hi)]
-pack.write(OUT+'/props.bin', ms); json.dump(dims, open(HERE+'/dims.json','w')); print('done', round(time.time()-t0))
+for o in O: a = pack.arrays(o, ['A'], mid); a[0][:] *= SC; ms.append((o.name, *a)); lo, hi = a[0].min(0), a[0].max(0); dims[o.name] = [round(float(v),3) for v in (*lo, *hi)]
+pack.write(OUT+'/props.bin', ms); json.dump(dims, open(os.environ.get('PROPS_DIMS', HERE+'/dims.json'),'w')); print('done', round(time.time()-t0))

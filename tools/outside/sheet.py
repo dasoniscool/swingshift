@@ -1,0 +1,3 @@
+# Puts pictures side by side.  python sheet.py out.jpg columns width files...
+import sys; from PIL import Image
+o, c, w = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]); I = [Image.open(f).convert('RGB') for f in sys.argv[4:]]; h = round(w*I[0].height/I[0].width); S = Image.new('RGB', (c*w, -(-len(I)//c)*h)); [S.paste(i.resize((w,h), Image.LANCZOS), (k%c*w, k//c*h)) for k, i in enumerate(I)]; S.save(o, quality=88)

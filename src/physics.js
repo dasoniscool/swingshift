@@ -59,7 +59,7 @@ export class World {
       const up = b.h.y - p.y, dn = b.h.y + p.y; nx = ny = nz = 0;
       const m = Math.min(px, pz, up, dn);
       if (m === px) nx = Math.sign(p.x) || 1; else if (m === pz) nz = Math.sign(p.z) || 1; else if (m === up) ny = 1; else ny = -1;
-      depth = m + r; if (ny && !b.q) depth = Math.min(m + r + half * 2, 2);
+      depth = m + r; if (ny && !b.q) depth = Math.min(ny > 0 ? b.max.y - (y0 - r) : y1 + r - b.min.y, 2);
     }
     const n = new Vector3(nx, ny, nz); if (b.q) n.applyQuaternion(b.q);
     return { n, depth, y: sy };

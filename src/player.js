@@ -6,14 +6,14 @@ export const T = {
   run: 10.5, groundAcc: 85, groundStop: 60, airAcc: 34, g: 27, jump: 10.6, r: .46, h: 1.8 * BIG, hs: .98, eye: 1.62 * BIG, eyeS: .8, // a slide still fits under everything it used to
  
   slideBoost: 4.5, slideMax: 17, slideFric: 3.2,
-  wallJumpUp: 10.4, wallJumpOut: 11.6, wallJumpFwd: 3, wallSpeed: 13, climbT: .42, climbV: 7.8, wallUp: 11.9, range: 48, hookSpeed: 150, max: 46,
+  wallJumpUp: 10.4, wallJumpOut: 11.6, wallJumpFwd: 3, wallSpeed: 13, climbT: .42, climbV: 7.8, wallUp: 11.9, range: 48, hookSpeed: 150, max: 46, reel: 1, slideJump: 1,
 };
 const UP = new Vector3(0, 1, 0), clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 const v1 = new Vector3(), v2 = new Vector3(), v3 = new Vector3();
 
 export class Player {
   constructor(world, emit = () => {}) {
-    this.world = world; this.emit = emit; this.K = { ...T }; this.airJumps = 0; this.slow = 1;
+    this.world = world; this.emit = emit; this.K = { ...T }; this.airJumps = 0; this.airDashes = 0; this.slow = 1;
     this.pos = new Vector3(); this.vel = new Vector3(); this.wish = new Vector3();
     this.hook = { state: 'idle', pos: new Vector3(), from: new Vector3(), target: new Vector3(), n: new Vector3(0, 1, 0), t: 0, len: 0, anchor: null };
     this.spawn(new Vector3(), 0);
@@ -23,10 +23,10 @@ export class Player {
     this.height = this.K.h; this.eye = this.K.eye; this.onGround = false; this.groundN = new Vector3(0, 1, 0);
     this.sliding = false; this.slideCd = 0; this.coyote = 0; this.jumpBuf = 0; this.airTime = 0;
     this.wall = null; this.wallT = 0; this.wallLock = 0; this.wallCoyote = 0; this.lastWall = null; this.sameWall = 0; this.climb = null; this.climbed = false; this.upY = null;
-    this.mantle = null; this.jumpCut = false; this.hook.state = 'idle'; this.stride = 0; this.reeling = false; this.fireHeld = false; this.fast = 0; this.fastT = 0; this.jumpsLeft = this.airJumps; this.tp = this.tp || 0; this.slow = 1;
+    this.mantle = null; this.jumpCut = false; this.hook.state = 'idle'; this.stride = 0; this.reeling = false; this.fireHeld = false; this.fast = 0; this.fastT = 0; this.jumpsLeft = this.airJumps; this.dashesLeft = this.airDashes; this.slideHeld = false; this.float = 0; this.tp = this.tp || 0; this.slow = 1;
   }
   // body changes from power cards
-  tune(b) { const s = b.size / BIG, t = T; this.K = { ...t, run: t.run * b.speed, wallSpeed: t.wallSpeed * b.speed, slideMax: t.slideMax * b.speed, jump: t.jump * b.jump, wallJumpUp: t.wallJumpUp * b.jump, wallUp: t.wallUp * b.jump, g: t.g * b.grav, r: t.r * s, h: t.h * s, hs: t.hs * s, eye: t.eye * s, eyeS: t.eyeS * s, max: 46 + 10 * (b.speed - 1) }; this.airJumps = b.airJumps; this.height = this.K.h; this.eye = this.K.eye; }
+  tune(b) { const s = b.size / BIG, t = T; this.K = { ...t, run: t.run * b.speed, wallSpeed: t.wallSpeed * b.speed, slideMax: t.slideMax * b.speed, jump: t.jump * b.jump, wallJumpUp: t.wallJumpUp * b.jump, wallUp: t.wallUp * b.jump, g: t.g * b.grav, r: t.r * s, h: t.h * s, hs: t.hs * s, eye: t.eye * s, eyeS: t.eyeS * s, max: 46 + 10 * (b.speed - 1) }; if (b.rope) { this.K.range *= 1 + .35 * b.rope; this.K.reel = 1 + .6 * b.rope; } if (b.soap) { this.K.slideFric = 0; this.K.slideMax *= 1 + .2 * b.soap; this.K.slideJump = 1 + .2 * b.soap; } this.airJumps = b.airJumps; this.airDashes = b.dash || 0; this.height = this.K.h; this.eye = this.K.eye; }
   forward(o = new Vector3()) { const c = Math.cos(this.pitch); return o.set(-Math.sin(this.yaw) * c, Math.sin(this.pitch), -Math.cos(this.yaw) * c); }
   eyePos(o = new Vector3()) { return o.copy(this.pos).setY(this.pos.y + this.eye); }
   chest(o = new Vector3()) { return o.copy(this.pos).setY(this.pos.y + this.height * .7); }
@@ -69,7 +69,7 @@ export class Player {
 
     const hooked = this.hook.state === 'on';
     if (this.onGround && !hooked) this.groundMove(dt, inp); else this.airMove(dt, inp, hooked);
-    this.tryJump(inp, hooked);
+    this.tryJump(inp, hooked); this.tryDash(inp, hooked); this.float -= dt;
 
     // ducking: shrink from the top on the ground, tuck the legs in the air
     const want = inp.slide || this.sliding ? this.K.hs : this.K.h;
@@ -81,7 +81,7 @@ export class Player {
     this.move(dt, inp);
     if (this.mantle) this.climb = null; else if (!this.plain && !this.climbCheck(dt, inp, hooked)) this.wallCheck(dt, inp, hooked);
     if (this.onGround || hooked) { this.climbed = false; this.upY = null; }
-    if (this.onGround || this.wall || hooked) this.jumpsLeft = this.airJumps;
+    if (this.onGround || this.wall || hooked) { this.jumpsLeft = this.airJumps; this.dashesLeft = this.airDashes; }
     if (this.onGround) { this.airTime = 0; this.sameWall = 0; this.lastWall = null; } else this.airTime += dt;
   }
 
@@ -118,13 +118,13 @@ export class Player {
       v.y -= 21 * dt; v.addScaledVector(w, 20 * dt);
       const h = this.hook, to = v1.copy(h.pos).sub(this.chest(v2)), d = to.length(); to.divideScalar(d || 1);
       this.reeling = !!inp.reel;
-      h.len = Math.max(2.2, h.len - (inp.reel ? 24 : 3.5) * dt); if (d < h.len) h.len = Math.max(2.2, d);
-      v.addScaledVector(to, (inp.reel ? 38 : 9) * dt);
+      h.len = Math.max(2.2, h.len - (inp.reel ? 24 * this.K.reel : 3.5) * dt); if (d < h.len) h.len = Math.max(2.2, d);
+      v.addScaledVector(to, (inp.reel ? 38 * this.K.reel : 9) * dt);
       if (d > h.len) {
         v.addScaledVector(to, Math.min(26 * (d - h.len), 95) * dt);
         const out = -v.dot(to); if (out > 0) v.addScaledVector(to, out * (1 - Math.exp(-9 * dt)));
       }
-      if (inp.reel) { const toward = v.dot(to); if (toward > 30) v.addScaledVector(to, 30 - toward); if (d < 2.6) v.multiplyScalar(Math.exp(-3 * dt)); }
+      if (inp.reel) { const toward = v.dot(to); const top = 30 * Math.sqrt(this.K.reel); if (toward > top) v.addScaledVector(to, top - toward); if (d < 2.6) v.multiplyScalar(Math.exp(-3 * dt)); }
       return;
     }
     this.reeling = false;
@@ -147,7 +147,7 @@ export class Player {
       const C = this.climb, n = C.n; v.addScaledVector(n, -v.dot(n) - 1.5); const k = Math.exp(-7 * dt), tx = -n.z, tz = n.x, al = v.x * tx + v.z * tz; v.x -= tx * al * (1 - k); v.z -= tz * al * (1 - k); v.y = this.K.climbV * (1 - .62 * (C.t / this.K.climbT) ** 2); return;
     }
     let g = this.K.g; if (v.y < 0) g *= 1.12; else if (this.jumpCut && !inp.jump) g *= 1.7;
-    v.y -= g * dt; if (v.y < -42) v.y = -42;
+    if (this.float > 0) g *= .12; v.y -= g * dt; if (v.y < -42) v.y = -42;
     const cur = v.x * w.x + v.z * w.z, wl = w.length();
     if (wl > .01) { const add = clamp(this.K.run * this.slow * wl - cur, 0, this.K.airAcc * dt); v.x += w.x / wl * add; v.z += w.z / wl * add; }
   }
@@ -157,7 +157,7 @@ export class Player {
     const v = this.vel;
     if (hooked) { this.release(true); this.jumpBuf = 0; return; }
     if (this.onGround || this.coyote > 0) {
-      v.y = Math.max(v.y, 0) * .5 + this.K.jump; this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.jumpCut = true; this.noSnap = .12;
+      v.y = Math.max(v.y, 0) * .5 + this.K.jump * (this.sliding ? this.K.slideJump : 1); this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.jumpCut = true; this.noSnap = .12;
       this.emit('jump'); return;
     }
     if (this.climb || this.wall || this.wallCoyote > 0) {
@@ -176,6 +176,14 @@ export class Player {
     if (this.jumpsLeft > 0 && inp.jumpP) { this.jumpsLeft--; this.jumpBuf = 0; this.jumpCut = false; v.y = Math.max(v.y, 0) * .3 + this.K.jump * .98; const w = this.wish; if (w.lengthSq() > .1) { v.x += w.x * 3; v.z += w.z * 3; } this.emit('airJump'); }
   }
 
+  // power card: a burst through the air, where you steer or else where you look
+  tryDash(inp, hooked) {
+    const press = inp.slide && !this.slideHeld; this.slideHeld = !!inp.slide; if (!press || this.dashesLeft <= 0 || this.onGround || hooked || this.wall || this.climb || this.airTime < .06) return;
+    const v = this.vel, d = this.wish.lengthSq() > .1 ? v1.copy(this.wish).normalize() : v1.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)), s = Math.max(this.speed + 4, clamp(this.speed + 12, 19, 24)); this.dashesLeft--; v.x = d.x * s; v.z = d.z * s; v.y = Math.max(v.y, 3.2); this.jumpCut = false; this.emit('dash', d.clone());
+  }
+
+  // small bodies (props in prop hunt) are too thin to roll over a kerb, so they get lifted by just as much as it takes
+  stepUp(N) { const p = v3.copy(this.pos), l = Math.hypot(N.x, N.z) || 1; p.x -= N.x / l * .03; p.z -= N.z / l * .03; for (let y = .04; y <= this.K.step; y += .04) { p.y = this.pos.y + y; if (this.world.free(p, this.K.r, this.height)) { this.pos.copy(p); return true; } } return false; }
   move(dt, inp) {
     const v = this.vel, was = this.onGround, vy0 = v.y, n = Math.max(1, Math.ceil(v.length() * dt / .25)), sdt = dt / n;
     this.noSnap = (this.noSnap || 0) - dt;
@@ -189,13 +197,14 @@ export class Player {
         if (!deep || deep.depth < 1e-5) break;
         const N = deep.n, into = -v.dot(N);
         if (box.glass && (into > 6.5 || this.sliding && into > 4)) { box.off = true; this.emit('glass', { box, at: this.chest(new Vector3()), vel: v.clone() }); v.multiplyScalar(.96); continue; }
+        if (this.K.step && was && N.y > -.2 && N.y <= .65 && into > .05 && this.stepUp(N)) { ground = UP; continue; }
         this.pos.addScaledVector(N, deep.depth + 1e-4);
         if (N.y > .65 && !(box.rim && v.y > 0)) { if (!ground || N.y > ground.y) ground = N; if (into > 0) { if (N.y > .99) v.y = Math.max(v.y, 0); else v.addScaledVector(N, into); } }
         else { if (into > 0) v.addScaledVector(N, into); if (Math.abs(N.y) < .25) this.hitWall = { n: N, box, into }; }
       }
     }
     if (!ground && was && this.noSnap <= 0 && this.hook.state !== 'on') { // hug the floor over ramps
-      const probe = v1.copy(this.pos).setY(this.pos.y - (this.sliding && this.speed > 13 ? .12 : .34)); let g = null;
+      const probe = v1.copy(this.pos).setY(this.pos.y - Math.min(this.sliding && this.speed > 13 ? .12 : .34, this.K.r * .74)); let g = null;
       this.world.contacts(probe, this.K.r, this.height, c => { if (c.n.y > .65 && (!g || c.depth > g.depth)) g = c; });
       if (g) { this.pos.y = probe.y + g.depth / g.n.y; ground = g.n; }
     }

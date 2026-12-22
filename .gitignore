@@ -3,3 +3,6 @@ dist/
 __pycache__/
 *.blend
 *.blend1
+
+tools/_*
+tools/outside/pinkleaf.png

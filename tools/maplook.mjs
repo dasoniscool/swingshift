@@ -1,0 +1,7 @@
+// Pictures of a map from a list of spots, and what a frame costs there.  node tools/maplook.mjs <folder> <map>
+import { launch } from './chrome.mjs'; const [out, id] = process.argv.slice(2), A = id === 'skyline' ? 82.5 : id === 'crossroads' ? 69 : 55, B = await launch('1920,1080');
+try {
+  const p = await B.page('index.html?mute', 'look'); await p.until(() => window.__game?.mode === 'menu', 40000); await p.ev(async id => { document.body.requestPointerLock = () => Promise.resolve(); __game.hold(true); await __game.play(id); }, id);
+  const spots = [[-A + 4, 24, -A + 4], [0, 2, -A + 5], [A * .55, 1.7, -A * .5], [0, 34, -A * .7], [-A * .25, 1.7, A * .4], [A * .82, 12, A * .82]];
+  for (let i = 0; i < spots.length; i++) { const r = await p.ev(([x, y, d]) => { const g = __game, c = g.cam; g.P.pos.set(x, y, -d); g.P.vel.set(0, 0, 0); g.P.yaw = Math.atan2(x, -d); g.P.pitch = y > 10 ? -.32 : .1; g.step(.02); const gl = g.R.getContext(), px = new Uint8Array(4), T = []; g.R.info.autoReset = false; for (let k = 0; k < 24; k++) { g.P.pos.set(x, y, -d); g.P.vel.set(0, 0, 0); g.R.info.reset(); const t = performance.now(); g.step(.004); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); T.push(performance.now() - t); } T.sort((a, b) => a - b); return [T[12].toFixed(1) + ' ms', g.R.info.render.calls + ' calls']; }, spots[i]); console.log(id, i, ...r); await p.shot(`${out}/m-${id}-${i}.jpg`); }
+} catch (e) { console.log('FAIL', e.message.slice(0, 400)); } if (B.errs.length) console.log('ERR', B.errs.slice(0, 3)); await B.close();

@@ -13,16 +13,18 @@ Every push to `main` rebuilds that page (.github/workflows/play.yml). From a cop
 - `src/match.js` round rules (host runs them). `src/online.js` packets, bodies, damage, effects. `src/mpui.js` screens. `src/net.js` connections.
 - No game server: browsers connect directly (WebRTC). Two free public MQTT brokers only introduce them, encrypted with a key made from the room code. If two guests cannot reach each other, the host passes their packets on.
 - The shooter decides hits, the victim keeps their own health, the host keeps the score. That is fast but trusts friends: it does not stop cheaters.
-- When the packet format changes, bump `v2` in `ROOT` in net.js so old and new versions cannot meet.
+- When the packet format changes, bump the number in `ROOT` in net.js so old and new versions cannot meet.
 - Hotbar slot 4 is the sword, only in the admin build.
 - Weapon cards are tier 4 and sit at the end of `CARDS`. You hold one at a time and it replaces the pistol in slot 2 (`gun.kind`: gun, ak, rpg). A new one needs a model, a pose in viewmodel.js and avatar.js, an entry in `arms` (main.js), a model name in lab.js and a cartoon.
 - Rockets: `rocketBlast` in online.js. One shot never takes more than 85% of someone's full health, whatever cards are stacked.
 - Pictures for checking weapons: `node tools/aklook.mjs <folder>`, `node tools/rllook.mjs <folder>` (first person) and `node tools/armlook.mjs <folder> rpg` (world, other players, pick screen). `node tools/homing.mjs` measures how much Heat Seekers helps.
 
 ## Prop Hunt
-Main menu > Prop Hunt for solo rounds against computer players, or pick Game: Prop Hunt in a multiplayer lobby. One minute to hide, five to seek, one bullet a second.
+Main menu > Prop Hunt for solo rounds against computer players, or pick Game: Prop Hunt in a multiplayer lobby. One minute to hide, five to seek, one bullet a second. Three maps: Town, Garden (both life size) and Kitchen (giant). Every hider whistles by themselves every 30 seconds.
 - `src/prophunt.js` rules, camera, HUD; `src/huntnet.js` online part; `src/huntbots.js` + `src/nav.js` computer players; `src/kitchen.js` drawing and prop layout.
 - The kitchen and its 111 props are made by `tools/kitchen/*.py` (headless Blender). Props: `buildprops.py`, `bakeprops.py`. Room: `rebake.sh <temp folder>`. Results land in `public/kitchen`.
+- Town and Garden: `src/outside.js` draws them and decides which props stand where (`RULES`). They are built by `tools/outside/street.py` and `garden.py` on top of `world.py`; `sh tools/outside/map.sh street|garden <temp folder>` rebuilds one, light included (about 90 s). Their 106 props: `oprops.py` and `props.sh`. A new map needs an entry in `HUNTS` (main.js), `HMAPS` (match.js), `MAPS` (prophunt.js) and a menu picture `public/outside/map-<id>.webp`.
+- Pictures and frame cost: `node tools/outlook.mjs street|garden <folder>`, `node tools/outperf.mjs street garden kitchen`. `hunttest - 7 street` and `huntsim 1 garden` take a map name.
 - Checks: `node tools/hunttest.mjs`, `huntsim.mjs` (whole rounds, bots only), `huntduo.mjs` (three online players), `huntperf.mjs`, `huntlook.mjs <folder> a|b` (pictures).
 
 ## Power TV (sandbox)

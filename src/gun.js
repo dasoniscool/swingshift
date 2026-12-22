@@ -4,14 +4,15 @@ import { RELOAD, RELOAD_AK, RELOAD_RL } from './viewmodel.js'; import { portalRa
 const V = () => new T.Vector3(), v = V(), ax = V(), UP = new T.Vector3(0, 1, 0);
 export const PLAIN = { speed: 190, rad: 0, curve: 0, bounce: 0, ghost: 0, homing: 0, split: 0, col: [1, .46, .10] };
 export class Gun {
-  constructor(emit) { this.emit = emit; this.cap = 12; this.rate = 1; this.quick = 1; this.kind = 'gun'; this.reset(); }
+  constructor(emit) { this.emit = emit; this.cap = 12; this.rate = 1; this.quick = 1; this.kind = 'gun'; this.self = 0; this.reset(); }
   get auto() { return this.kind === 'ak'; }
   get R() { return this.kind === 'rpg' ? RELOAD_RL : this.auto ? RELOAD_AK : RELOAD; }
-  reset() { this.mag = this.cap; this.cd = 0; this.reload = null; this.buf = 0; this.held = false; this.heat = 0; this.rest = 9; }
+  reset() { this.mag = this.cap; this.cd = 0; this.reload = null; this.buf = 0; this.held = false; this.heat = 0; this.rest = 9; this.was = this.mag; this.idle = 0; this.fill = 0; }
   get busy() { return !!this.reload; }
   startReload() { if (this.single || this.reload || this.mag >= this.cap) return; this.reload = { t: 0, empty: this.mag === 0, s: 0, n: 0 }; this.emit('reload'); }
   cancel() { this.reload = null; }
   update(dt, on, fire) {
+    if (this.self) { this.idle = this.mag < this.was || this.reload ? 0 : this.idle + dt; this.was = this.mag; if (this.idle > .5 && this.mag < this.cap && (this.fill += dt * this.self) >= (this.kind === 'rpg' ? 1.9 : 2.5 / this.cap)) { this.fill = 0; this.mag++; this.was = this.mag; } }
     const RELOAD = this.R; this.cd -= dt; this.buf -= dt; this.rest += dt; if (this.rest > .13) this.heat = Math.max(0, this.heat - dt * 2.4); if (!on) { this.cancel(); this.held = fire; return; } const press = fire && !this.held; this.held = fire; if (press) this.buf = .12;
     const r = this.reload; if (r && this.kind === 'rpg') { // rockets go in one at a time through the top; firing cuts the loop short
       const was = r.t; r.t += dt * this.quick; const pass = t => was < t && r.t >= t; if (press && this.mag > 0) r.stop = true; if (pass(RELOAD.open)) this.emit('lidOpen'); if (pass(RELOAD.up)) this.emit('rocketUp'); if (pass(RELOAD.slide)) this.emit('rocketSlide'); if (pass(RELOAD.in)) { this.mag++; this.emit('rocketIn'); } if (r.t >= RELOAD.again && r.t < RELOAD.shut - .1 && this.mag < this.cap && !r.stop) { r.t = RELOAD.loop; r.n++; return; } if (pass(RELOAD.shut)) this.emit('lidShut');
@@ -46,7 +47,7 @@ export class Bullets {
   fly(b, left, world, rays, hit) {
     const S = b.spec; let guard = 0; while (left > 1e-4 && b.live && guard++ < (b.dry ? 400 : 60)) {
         // Turning happens only at every 1.8 m of flight, never per frame: the same shot flies the same path on every computer.
-        const bends = b.side && b.turn < 2.3, seeks = S.homing && b.won < .11 * S.homing, live = bends && b.s > 9 || seeks && b.s > 4; let L = Math.min(left, b.s < 14 ? 3 : 80);
+        const bends = b.side && b.turn < 2.3, seeks = S.homing && b.won < .11 * S.homing, live = bends && b.s > 9 || seeks && b.s > 4; let L = Math.min(left, b.s < 14 ? 3 : 80); const out = S.back && !b.back; if (out) { if (b.s >= 45 - 1e-6) { this.home(b); hit('home', { p: b.p.clone(), b }); continue; } L = Math.min(L, 45 - b.s); } else if (b.back) { if (b.s >= b.end - 1e-6) { b.live = false; continue; } L = Math.min(L, b.end - b.s); }
         if (bends || seeks) { b.next ??= b.s; if (b.s >= b.next - 1e-6) { b.next += 1.8;
           if (bends && b.s > 10.7) { const a = Math.sign(b.side) * -.0648 * Math.min(Math.abs(b.side), 2); b.turn += Math.abs(a); b.d.applyAxisAngle(b.up, a); }
           if (seeks && b.s > 5.3) { const g = this.seek?.(b); if (g) { v.copy(g).sub(b.p); const D = v.length(); v.divideScalar(D); const c = Math.acos(Math.min(1, Math.max(-1, v.dot(b.d)))), a = Math.min(c, .0252, .11 * S.homing - b.won); if (c > .001) { b.won += a; b.d.applyAxisAngle(ax.crossVectors(b.d, v).normalize(), a).normalize(); } } } }
@@ -56,10 +57,11 @@ export class Bullets {
         if (t) { b.live = false; b.s += t.t; b.p.addScaledVector(b.d, t.t); hit('target', { ...t, p: b.p.clone(), d: b.d.clone(), b }); continue; }
         if (w) {
           b.s += w.t; b.p.addScaledVector(b.d, w.t); left -= w.t; const info = { p: b.p.clone(), n: w.n, d: b.d.clone(), box: w.box, b };
-          if (w.box.glass) { if (b.dry) { b.p.addScaledVector(b.d, w.box.h.length() * .2 + .05); continue; } w.box.off = true; hit('glass', info); } else if (S.ghost && !w.box.shell) { hit('ghost', info); b.p.addScaledVector(b.d, .03); b.ghosted = true; } else if (b.bounces > 0) { b.bounces--; b.p.addScaledVector(w.n, .01); b.d.addScaledVector(w.n, -2 * b.d.dot(w.n)).normalize(); this.mark(b); b.off.set(0, 0, 0); hit('bounce', info); } else { b.live = false; hit('wall', info); }
+          if (w.box.glass) { if (b.dry) { b.p.addScaledVector(b.d, w.box.h.length() * .2 + .05); continue; } w.box.off = true; hit('glass', info); } else if (S.ghost && !w.box.shell) { hit('ghost', info); b.p.addScaledVector(b.d, .03); b.ghosted = true; } else if (b.bounces > 0) { b.bounces--; b.p.addScaledVector(w.n, .01); b.d.addScaledVector(w.n, -2 * b.d.dot(w.n)).normalize(); this.mark(b); b.off.set(0, 0, 0); hit('bounce', info); } else if (out) { b.p.addScaledVector(w.n, .02); this.home(b); hit('home', info); } else { b.live = false; hit('wall', info); }
         } else { b.s += L; b.p.addScaledVector(b.d, L); left -= L; if (b.s - b.last > (live ? 1.7 : b.s < 15 ? 2.6 : 60)) this.mark(b); if (S.split && !b.child && b.s > 18) { b.child = true; hit('split', { p: b.p.clone(), b }); } }
     }
   }
+  home(b) { this.mark(b); b.off.set(0, 0, 0); b.back = true; b.side = 0; v.copy(b.o).sub(b.p); const D = v.length(); b.end = b.s + D + 4; if (D > .5) b.d.copy(v).divideScalar(D); } // boomerang: back to where it was fired from, and a little past it
   // Where would this bullet go? Same flight, nothing happens for real.
   trace(eye, dir, muzzle, spec, world, rays, extra) {
     const b = { o: eye.clone(), p: eye.clone(), d: dir.clone(), s: 0, off: muzzle.clone().sub(eye), live: true, t: 0, spec, up: UP.clone(), turn: 0, won: 0, bounces: spec.bounce, holes: 0, last: 0, side: spec.curve, dry: true, child: true, end: null, ...extra }; b.path = [{ p: this.at(b, V()) }];
@@ -72,10 +74,10 @@ export class Bullets {
       const S = b.spec; b.t += dt; if (b.live) {
         this.fly(b, (S.rocket && !b.gen ? Math.min(S.speed, 24 + b.t * 260) : S.speed) * dt, world, rays, hit); /* a rocket is thrown out first, then its motor catches */ if (b.s > 280) b.live = false;
       } else b.fade -= dt / (S.vis ? .75 : .5);
-      if (S.rocket) continue; // drawn by rockets.js
-      const [cr, cg, cb] = S.col, head = this.at(b, V()), vis = S.vis || 1, al = Math.min(1, .8 * vis) * Math.max(b.fade, 0) ** (vis > 1 ? .9 : 1.5) * Math.min(1, b.s / 6), wide = (1 + S.rad * 5) * vis, P = b.path; // the line it leaves behind follows the path it really took
+      if (S.rocket || b.hush) continue; const rad = S.rad + (S.grow || 0) * Math.min(b.s, 60); // rockets are drawn by rockets.js, silent bullets not at all
+      const [cr, cg, cb] = S.col, head = this.at(b, V()), vis = S.vis || 1, al = Math.min(1, .8 * vis) * Math.max(b.fade, 0) ** (vis > 1 ? .9 : 1.5) * Math.min(1, b.s / 6), wide = (1 + rad * 5) * vis, P = b.path; // the line it leaves behind follows the path it really took
       for (let i = 0; i < P.length; i++) { const q = P[i + 1]; if (q ? !q.brk : b.live || b.s > b.last) seg(P[i].p, q ? q.p : head, cr * 1.25, cg * 1.08, cb * 1.6, al * Math.min(1, .25 + (i + 1) / P.length), .017 * wide, 0); }
-      if (b.live || b.fade > .82) { const T0 = V().copy(b.d).multiplyScalar(-Math.min(b.s, S.rad > .05 ? 2.2 + S.rad * 8 : Math.min(9 + b.s * .06, Math.max(2, b.s - b.last + 1.5)))).add(head), k = 3.6 * (b.live ? 1 : (b.fade - .82) / .18); seg(T0, head, cr, cg, cb, k, .028 * wide, 1); if (S.rad > .05) seg(V().copy(b.d).multiplyScalar(-S.rad * 1.6).add(head), V().copy(b.d).multiplyScalar(S.rad * .8).add(head), cr, cg, cb, k * 1.2, S.rad * 2.1, 1); }
+      if (b.live || b.fade > .82) { const T0 = V().copy(b.d).multiplyScalar(-Math.min(b.s, rad > .05 ? 2.2 + rad * 8 : Math.min(9 + b.s * .06, Math.max(2, b.s - b.last + 1.5)))).add(head), k = 3.6 * (b.live ? 1 : (b.fade - .82) / .18); seg(T0, head, cr, cg, cb, k, .028 * wide, 1); if (rad > .05) seg(V().copy(b.d).multiplyScalar(-rad * 1.6).add(head), V().copy(b.d).multiplyScalar(rad * .8).add(head), cr, cg, cb, k * 1.2, rad * 2.1, 1); }
     }
     this.list = this.list.filter(b => b.live || b.fade > 0); this.mesh.geometry.instanceCount = n; for (const a of [this.a, this.b, this.c, this.w]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
   }
