@@ -34,7 +34,7 @@ export const NEW = [
   C('vertigo', 'Vertigo', 1, '#a8c4ff', 'Look down on people.', ['+7% damage per metre above them', 'Up to +70%'], [], null, 'M2 21h20M12 2v13M8 11l4 4 4-4M5 6h.1M19 6h.1M6 18h12'),
   C('underdog', 'Underdog', 2, '#ffb36b', 'Losing? Good.', ['+20% damage for every round', 'you are behind the leader'], [], null, 'M5 9L3 3l6 3h6l6-3-2 6v6c0 4-3 6-7 6s-7-2-7-6zM9 12h.1M15 12h.1M10 16h4'),
   C('collector', 'Card Collector', 1, '#c9a8ff', 'You just like having them.', ['+4% damage for every card you own', '+3 health for every card'], [], null, 'M3 7l9-3 5 14-9 3zM14 4l7 2-4 13M7 10l3-1'),
-  C('pinball', 'Pinball', 1, '#ff5fb0', 'Every wall is a bumper.', ['+2 bounces, faster every time', '+25% damage per bounce'], [], s => { s.bounce += 2; }, 'M12 6a5 5 0 100 10 5 5 0 000-10zM3 21l6-3M21 21l-6-3M4 3h.1M20 4h.1M12 9v4M10 11h4'),
+  C('pinball', 'Pinball', 1, '#ff5fb0', 'Every wall is a bumper.', ['+2 bounces', '+25% damage per bounce'], [], s => { s.bounce += 2; }, 'M12 6a5 5 0 100 10 5 5 0 000-10zM3 21l6-3M21 21l-6-3M4 3h.1M20 4h.1M12 9v4M10 11h4'),
   // ── how you move
   C('hotfeet', 'Hot Feet', 2, '#ff6a24', 'Run fast enough and the floor gives in.', ['A trail of fire behind you', '9 a second to anyone in it'], [], null, 'M7 2v9c0 3 9 3 11 7v3H5V2zM9 21v2M14 21v2M20 9c2 2 2 4 0 5M16 5c2 2 2 4 0 5'),
   C('blackice', 'Black Ice', 1, '#a9ecff', 'Slide, and leave the floor worse than you found it.', ['Ice trail that slows people', '+12% slide speed'], [], s => { s.speed *= 1.03; }, 'M2 18l20-3v4L2 22zM6 12a2 2 0 100-4 2 2 0 000 4zM8 12l5 2 4-2M16 3v6M13 4l6 4M19 4l-6 4'),
@@ -50,7 +50,7 @@ export const NEW = [
   C('sentry', 'Sentry Gun', 3, '#ffa04a', 'Press E. Let someone else do it.', ['Shoots for 6 damage, twice a second', 'Lasts 9s, every 18s'], [], null, 'M5 22l5-7M19 22l-5-7M12 15v7M6 7h10v7H6zM16 9h6M16 12h6M8 7V4h4v3', E(18)),
   C('rewind', 'Rewind', 3, '#7dfff0', 'Press E. That never happened.', ['Back to where you were 3s ago', 'With the health you had'], ['Every 16 seconds'], null, 'M12 5a8 8 0 11-7 4M5 3v6h6M12 9v4l3 2', E(16)),
   C('breath', 'Dragon Lungs', 2, '#ff5a1f', 'Press E. Exhale.', ['A second of fire: 45 damage', 'Every 9 seconds'], [], null, 'M2 8c4-4 8-3 9 1 4-1 6 0 11-4-1 4-3 5-2 7s2 3 2 6c-3-3-6-2-11-3-1 3-6 3-9-1l3-2zM5 8h.1', E(9)),
-  C('push', 'Force Push', 2, '#7ab8ff', 'Press E. Personal space, now.', ['Throws people and bullets back', 'Every 7 seconds'], [], null, 'M7 4v8M7 12V6a1.500 1.500 0 013 0v5V4a1.500 1.500 0 013 0v7V6a1.500 1.500 0 013 0v9c0 4-2 6-5 6s-5-2-7-6l-2-4 3 1M19 7c2 3 2 7 0 10M22 5c2 5 2 9 0 14', E(7)),
+  C('push', 'Force Push', 2, '#7ab8ff', 'Press E. Personal space, now.', ['Throws people and rockets back', 'Every 7 seconds'], [], null, 'M7 4v8M7 12V6a1.500 1.500 0 013 0v5V4a1.500 1.500 0 013 0v7V6a1.500 1.500 0 013 0v9c0 4-2 6-5 6s-5-2-7-6l-2-4 3 1M19 7c2 3 2 7 0 10M22 5c2 5 2 9 0 14', E(7)),
   C('smoke', 'Smoke Break', 1, '#c2ccd6', 'Press E. Nobody can see you resting.', ['Smoke for 6s', 'Heals you 9 a second inside'], ['Every 13 seconds'], null, 'M6 15a4 4 0 010-8 5 5 0 019-1 4 4 0 014 8M8 19h9M5 22h8M19 18a2 2 0 100-4M16 22h3', E(13)),
   C('fireside', 'Campfire', 1, '#ffab57', 'Press E. Sit down for a minute.', ['Heals 14 a second near it', 'Lasts 6s, every 16s'], [], null, 'M3 21l18-4M21 21L3 17M12 3c5 5 5 8 4 10s-7 2-8 0 1-4 2-5c1 1 1 2 2 2 1-2 0-4 0-7z', E(16)),
   C('magnet', 'Magnet Hands', 2, '#ff5d6c', 'Press E. Come here.', ['Pulls in everyone in front of you', 'Every 8 seconds'], [], null, 'M5 3v9a7 7 0 0014 0V3h-5v9a2 2 0 01-4 0V3zM5 7h5M14 7h5M12 21v2', E(8)),
@@ -85,7 +85,7 @@ export const NEW = [
   C('noon', 'High Noon', 2, '#ffb84a', 'Every ten seconds, a bell.', ['When it rings: next shot 3x', 'You have 2 seconds'], [], null, 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 5v7M12 12V7M12 1v2M3 12h2M19 12h2M12 19v2', GUN),
   C('needle', 'Needler', 2, '#ff6ad5', 'Prick, prick, prick, bang.', ['Leaves needles in people', '5 of them burst for 34'], ['-10% damage'], s => { s.dmg *= .9; }, 'M2 12l9-2v4zM13 5l3 7-3 7M20 4l-3 5M22 12h-5M20 20l-3-5', GUN),
   C('ace', 'Ace Up Your Sleeve', 2, '#f4f0ff', 'Every bullet draws a card.', ['Spade +70%, heart heals 8', 'Diamond +2 ammo, club stuns'], [], null, 'M6 2h12v20H6zM12 7c3 3 4 4 4 6s-3 2-4 0c-1 2-4 2-4 0s1-3 4-6zM12 13v4M8 5h.1M16 19h.1', GUN),
-  C('sniper', 'Pocket Sniper', 3, '#7fffd4', 'A very long pistol, somehow.', ['+110% damage', 'Goes through people'], ['Fires at half speed'], s => { s.dmg *= 2.1; s.rate *= .42; s.bspeed *= 2.2; s.pierce = 3; }, 'M1 13h15M16 11v4h7M4 13l-2 6h4l1-4M8 9h7v2H8zM10 13v3M20 7h.1M23 4l-3 3', GUN),
+  C('sniper', 'Pocket Sniper', 3, '#7fffd4', 'A very long pistol, somehow.', ['+110% damage', 'Goes through people'], ['Fires at half speed'], s => { s.dmg *= 2.1; s.rate *= .42; s.pierce = 3; }, 'M1 13h15M16 11v4h7M4 13l-2 6h4l1-4M8 9h7v2H8zM10 13v3M20 7h.1M23 4l-3 3', GUN),
   C('roulette', 'Reload Roulette', 1, '#ff9f5a', 'You never know what is in there.', ['Every magazine is different:', 'fire, ice, thunder or gold'], [], null, 'M12 2a10 10 0 100 20 10 10 0 000-20zM12 5a2 2 0 100 4 2 2 0 000-4M7 13a2 2 0 100 4 2 2 0 000-4M17 13a2 2 0 100 4 2 2 0 000-4', GUN),
 
   // ── only for the rifle
@@ -135,7 +135,7 @@ export const NEW = [
   C('rod', 'Lightning Rod', 3, '#c0b0ff', 'Close enough counts.', ['Lightning jumps from the impact', '22 damage to anyone within 10m'], [], null, 'M12 9a3 3 0 100 6 3 3 0 000-6zM9 10L4 7l1-4M15 10l5-3-1-4M9 14l-5 3 1 4M15 14l5 3-1 4M12 9V2M12 15v7', RAI),
   // ── only for the sniper rifle
   C('straight', 'Straight Pull', 1, '#d8c39a', 'Practised in front of a mirror.', ['Works the bolt 70% faster', 'Stays zoomed in meanwhile'], [], s => { s.work *= 1.7; }, 'M2 13h13M15 10v6h4v-6zM10 13l3 6M13 19a2 2 0 100 4 2 2 0 000-4M8 5L3 8l5 3M3 8h13', SNI),
-  C('flatline', 'Flat Line', 1, '#8df0ff', 'Gravity is for other people.', ['Bullets never drop', '60% faster, +10% damage'], [], s => { s.bspeed *= 1.6; s.drop = 0; s.dmg *= 1.1; }, 'M1 12h17M14 8l4 4-4 4M22 5v14M3 5h9M3 19h9', SNI),
+  C('flatline', 'Flat Line', 1, '#8df0ff', 'One line. Everyone on it.', ['Goes through 1 person', '+15% damage'], [], s => { s.pierce++; s.dmg *= 1.15; }, 'M1 12h17M14 8l4 4-4 4M22 5v14M3 5h9M3 19h9', SNI),
   C('mule', 'Mule Kick', 1, '#ffb27a', 'Aim down. Go up.', ['Every shot throws you backwards', '+10% damage'], [], s => { s.dmg *= 1.1; }, 'M20 4L9 9l3 4zM9 9l-6 9M3 18l1-6M3 18l6-2M14 16l3 5M18 13l4 3', SNI),
   C('hipfire', 'No Scope Artist', 2, '#ff7ad0', 'Real ones never look through it.', ['Noscopes: +40% damage', 'and half as wild'], [], null, 'M12 5a7 7 0 100 14 7 7 0 000-14zM12 2v5M12 17v5M2 12h5M17 12h5M4 4l16 16', SNI),
   C('fullturn', 'Full Rotation', 2, '#ffe14d', 'Three hundred and sixty of them.', ['Spin all the way round in the air:', 'dead straight and double damage'], ['Lasts 1.5 seconds'], null, 'M20 12a8 8 0 11-3-6M20 2v6h-6M12 9v6M9 12h6', SNI),

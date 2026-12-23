@@ -1,6 +1,6 @@
 // The punch (F). One heavy jab about once a second: it breaks glass, throws people, and knocks bullets and rockets back to wherever you look.
 import { BIG } from './size.js';
-import * as T from 'three'; import { build } from './cards.js'; import { PLAIN } from './gun.js'; import { STAR } from './star.js'; import { Bat } from './bat.js'; import { Kunai } from './kunai.js';
+import * as T from 'three'; import { build } from './cards.js'; import { PLAIN, instant } from './gun.js'; import { STAR } from './star.js'; import { Bat } from './bat.js'; import { Kunai } from './kunai.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = T.MathUtils.clamp, R = (a = 1) => (Math.random() * 2 - 1) * a, UP = V(0, 1, 0), Z = V(0, 0, 1), v1 = V(), v2 = V();
 export const COOL = 1, HIT = .045, WINDOW = .20, REACH = 3.1, DMG = 40, KICK = 17; // seconds: between punches, until the fist lands, in which a shot can be returned
 const BB = 'varying vec2 u; void main(){ u=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }';
@@ -56,7 +56,9 @@ export class Punch {
     if (got.length) this.redirect(got);
   }
   // a hit that arrived over the network while the fist was already out counts as caught
-  late(by, m) { const d = this.look(), L = this.G.mp, r = L.R.get(by); if (this.t > WINDOW || !r || d.x * m.v[0] + d.y * m.v[1] + d.z * m.v[2] > -.2) return false; const b = this.G.bullets.list.find(b => b.sd === m.s && b.who === by) || { spec: { ...PLAIN, ...r.St.bullet }, who: by, sd: m.s, p: this.G.cam.position.clone(), d: V(...m.v) }; this.redirect([b]); return true; }
+  late(by, m) { const d = this.look(), L = this.G.mp, r = L.R.get(by); if (this.t > WINDOW + .08 * (this.St.returner || 0) || !r || d.x * m.v[0] + d.y * m.v[1] + d.z * m.v[2] > -.2) return false; const b = this.G.bullets.list.find(b => b.sd === m.s && b.who === by) || { spec: { ...PLAIN, ...r.St.bullet }, who: by, sd: m.s, p: this.G.cam.position.clone(), d: V(...m.v) }; this.redirect([b]); return true; }
+  // the same for an instant bullet of a computer opponent: it hit you while your fist was out. The other pellets of that shot come along
+  meets(b) { if (this.t > WINDOW + .08 * (this.St.returner || 0) || this.caught && this.t >= this.caught || this.look().dot(b.d) > -.2) return false; this.redirect(this.G.bullets.list.filter(o => o === b || o.live && o.who === b.who && b.foeVol !== undefined && o.foeVol === b.foeVol)); return true; }
   ate(sd) { return this.eaten.has(sd); }
   redirect(list) {
     const G = this.G, L = G.rules(), e = G.cam.position.clone(), d = this.look(), rocket = list.some(b => b.spec.rocket), gen = Math.max(...list.map(b => b.gen || 0)) + 1; if (!this.caught) this.caught = this.t + .05; this.landed = true; G.vm.punchHit(1.4); const fist = G.vm.fistWorld(G.cam, V()), at = e.clone().addScaledVector(d, 1.25);
@@ -64,7 +66,7 @@ export class Punch {
       b.live = false; b.fade = Math.min(b.fade ?? 0, .35); if (b.sd !== undefined) this.eaten.set(b.sd, G.time); if (b.spec.rocket && b.who && !b.St) b.St = { ...(L.R.get(b.who)?.St || NONE), rocket: b.spec.rocket }; const src = b.St || (b.who ? L.R.get(b.who)?.St : L.St) || NONE, S = b.spec, k = Math.min(1.5 ** Math.max(1, (b.gen || 0) + 1), 3.4) * (1 + .25 * (this.St.returner || 0));
       const spec = { ...S, speed: Math.min(Math.max(S.speed, 80) * (S.rocket ? 1.9 : 1.7), 430), curve: 0, homing: this.St.returner ? 1 : 0, split: 0, grow: 0, back: 0, rad: Math.max(S.rad * 1.15, .05), col: [.25, 1, .95], vis: 4, ...(S.rocket === 2 && { fuse: 140 }) }, dir = d.clone(); if (i) dir.add(V(R(.012), R(.012), R(.012))).normalize();
       const St = { ...NONE, ...src, dmg: (src.dmg ?? 1) * k, pellets: 1, n: 1, fan: 0, rear: 0, echo: 0, steal: 0, berserk: 0, spread: 0, bullet: spec, pw: {}, pierce: 0 }, sd = Math.floor(Math.random() * 1e9); G.bullets.fire(e, dir, fist, spec, { own: true, gen: (b.gen || 0) + 1, St, pot: new Map(), sd, vol: -1 });
-      if (this.net) this.net.all('q', ['p', G.mp.S.round, b.who || G.mp.me, b.sd ?? -1, sd, e.x, e.y, e.z, dir.x, dir.y, dir.z, spec.speed, S.rocket | 0, spec.rad, Math.min((b.gen || 0) + 1, 9), S.bounce | 0, S.ghost ? 1 : 0].map(n => typeof n === 'number' ? +n.toFixed(4) : n));
+      if (this.net) this.net.all('q', ['p', G.mp.S.round, b.who || G.mp.me, b.sd ?? -1, sd, e.x, e.y, e.z, dir.x, dir.y, dir.z, spec.speed, S.rocket | 0, spec.rad, Math.min((b.gen || 0) + 1, 9), S.bounce | 0, (S.ghost ? 1 : 0) | (S.hit ? 2 : 0)].map(n => typeof n === 'number' ? +n.toFixed(4) : n));
     });
     G.au.play('parry', gen); this.impact(at, d, 1.15, 0x20e8d0); this.freeze(rocket ? .19 : .15); this.flash = .10; this.beam(fist, d); G.call(gen > 2 ? `RALLY x${gen}` : rocket ? list.some(b => b.spec.rocket === 2) ? 'ORB RETURNED' : 'ROCKET RETURNED' : 'RETURNED'); G.C.shake += .35; this.onReturn?.(list.length);
   }
@@ -88,7 +90,7 @@ export class Punch {
     this.flash *= Math.exp(-(this.stop > 0 ? 9 : 15) * dt * (this.stop > 0 ? 3.3 : 1)); this.imp *= Math.exp(-9 * dt); const f = fin; if (this.shock > 0) { this.shock = Math.max(0, this.shock - dt * 2.6); v1.copy(this.sp).project(cam); f.shk.value.set(v1.x * .5 + .5, v1.y * .5 + .5, (1 - this.shock) ** .7 * 1.05, v1.z < 1 ? this.shock ** 1.5 * .055 * this.sk : 0); } else f.shk.value.w = 0; f.white.value = this.flash > .01 ? this.flash : 0; f.imp.value = this.imp > .02 ? this.imp * G.options2.shake : 0;
     const q = Math.ceil(cl(this.cd / (this.cd0 || COOL), 0, 1) * 40) / 40; if (q !== this.q) { if (!q && this.q > 0) { this.el.classList.remove('pop'); void this.el.offsetWidth; this.el.classList.add('pop'); } this.q = q; this.el.style.setProperty('--k', q); this.el.classList.toggle('cool', q > 0); }
     // returned shots leave rings of air behind
-    for (const b of G.bullets.list) if (b.gen && b.live) { if ((b.rs ??= 6) < b.s && (b.rn = (b.rn || 0) + 1) < 7) { b.rs = b.s + 7; G.fx.ring(b.p, b.d, .8, 0x38ffe8, .32, .75); } if (Math.random() < dt * 90) G.fx.glow.add({ x: b.p.x, y: b.p.y, z: b.p.z, vx: R(2.5), vy: R(2.5), vz: R(2.5), size: .035, st: .03, r: .5, gr: 3.6, b: 3.4, life: .3 }); }
+    for (const b of G.bullets.list) if (b.gen && !b.live && !b.rs && instant(b.spec)) { b.rs = 1; for (let i = 0; i < 6 && 5 + i * 7 < b.s; i++) { const p = V(), d = V(); G.bullets.along(b, 5 + i * 7, p, d); G.fx.ring(p, d, .8, 0x38ffe8, .32, .75); } } else if (b.gen && b.live) { if ((b.rs ??= 6) < b.s && (b.rn = (b.rn || 0) + 1) < 7) { b.rs = b.s + 7; G.fx.ring(b.p, b.d, .8, 0x38ffe8, .32, .75); } if (Math.random() < dt * 90) G.fx.glow.add({ x: b.p.x, y: b.p.y, z: b.p.z, vx: R(2.5), vy: R(2.5), vz: R(2.5), size: .035, st: .03, r: .5, gr: 3.6, b: 3.4, life: .3 }); }
   }
 }
 const NONE = build([]);
