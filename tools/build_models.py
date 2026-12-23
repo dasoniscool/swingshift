@@ -3,8 +3,8 @@ import bpy, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, ROOT+'/tools/models'); sys.dont_write_bytecode = True
 bpy.ops.wm.read_factory_settings(use_empty=True)
 from kit import *
-materials(); import hand, weapons, dummy, gore, guts, bat
-hand.build(); weapons.build(); dummy.build(); gore.build(); guts.build(); gore.sword(); bat.build(); import props
+materials(); import hand, weapons, dummy, gore, guts, bat, kunai
+hand.build(); weapons.build(); dummy.build(); gore.build(); guts.build(); gore.sword(); bat.build(); kunai.build(); import props
 os.makedirs(ROOT+'/public', exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=ROOT+'/public/models.glb', export_format='GLB', export_apply=True, export_yup=True, export_animations=False, export_skins=True, export_texcoords=True)
 bpy.ops.wm.save_as_mainfile(filepath=ROOT+'/tools/models.blend')
