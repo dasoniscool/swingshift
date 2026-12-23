@@ -1,0 +1,9 @@
+// Pictures of models without a browser. node tools/opticsheet.mjs <out.ppm> <name,name> [w h]
+import { build as pack } from 'esbuild'; import { rmSync, readFileSync, writeFileSync } from 'fs';
+const [, , file, names, w = 420, h = 330] = process.argv, out = `tools/_opt${process.pid}.out.mjs`; await pack({ stdin: { contents: `export { Sheet } from './tools/soft.mjs'; export { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; export * as T from 'three';`, resolveDir: process.cwd() }, bundle: true, format: 'esm', platform: 'neutral', mainFields: ['module', 'main'], outfile: out, logLevel: 'error' }); globalThis.self = globalThis;
+try {
+  const { Sheet, GLTFLoader, T } = await import('../' + out), buf = readFileSync('public/models.glb'), g = await new Promise((ok, no) => new GLTFLoader().parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '', ok, no)), L = names.split(','), S = new Sheet(+w, +h, 3, L.length);
+  for (const n of L) { const o = g.scene.getObjectByName(n), s = new T.Scene(), m = o.clone(); m.position.set(0, 0, 0); s.add(m); s.updateMatrixWorld(true); const b = new T.Box3().setFromObject(m), c = b.getCenter(new T.Vector3()), z = b.getSize(new T.Vector3()); // from behind, from behind and to the side, from the front
+    for (const [a, e, k] of [[0, .10, 1.25], [.75, .38, 1.15], [Math.PI + .7, .30, 1.15]]) { const r = Math.max(z.x, z.y, z.z * Math.abs(Math.sin(a)) + z.x * .5, z.y * 1.2) * k, cam = new T.PerspectiveCamera(24, w / h, .001, 9), D = r / 2 / Math.tan(12 * Math.PI / 180) + z.z * .5 * Math.abs(Math.cos(a)); cam.position.set(c.x + Math.sin(a) * Math.cos(e) * D, c.y + Math.sin(e) * D, c.z + Math.cos(a) * Math.cos(e) * D); cam.lookAt(c); S.draw(s, cam, { bg: [.50, .56, .62], skip: q => q.material.name === 'optglass' }); } }
+  writeFileSync(file, S.ppm());
+} finally { rmSync(out, { force: true }); } process.exit(0);

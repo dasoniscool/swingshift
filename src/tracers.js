@@ -9,22 +9,22 @@ float h3(vec3 p){ return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453); }
 export class Streaks { // everything in the air, in one draw call
   constructor(scene, n = 3000) {
     this.n = n; const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
-    const A = (k, s) => { const a = new T.InstancedBufferAttribute(new Float32Array(n * s), s); a.setUsage(T.DynamicDrawUsage); g.setAttribute(k, a); return a; }; this.a = A('a', 3); this.b = A('b', 3); this.c = A('c', 4); this.w = A('w', 4); this.e = A('e', 4); this.all = [this.a, this.b, this.c, this.w, this.e]; g.instanceCount = 0; this.i = 0;
-    // w: width at a, width at b, kind (0 line, 1 head, 2 ball, 3 ring), seed.  e: line = age at a and b (0..1), metres at a and b; ball = roll, heat, style; ring = age
+    const A = (k, s) => { const a = new T.InstancedBufferAttribute(new Float32Array(n * s), s); a.setUsage(T.DynamicDrawUsage); g.setAttribute(k, a); return a; }; this.a = A('a', 3); this.b = A('b', 3); this.c = A('c', 4); this.w = A('w', 4); this.e = A('e', 4); this.f = A('f', 4); this.f0 = true; this.all = [this.a, this.b, this.c, this.w, this.e]; g.instanceCount = 0; this.i = 0;
+    // w: width at a, width at b, kind (0 line, 1 head, 2 ball, 3 ring), seed.  f: second colour (or first hue) of a line of your own choosing, and what it does (0 nothing, 2 turns into it, 3 rainbow).  e: line = age at a and b (0..1), metres at a and b; ball = roll, heat, style; ring = age
     this.mesh = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, side: T.DoubleSide,
-      vertexShader: `attribute vec3 a,b; attribute vec4 c,w,e; varying vec2 u; varying vec4 vc,ve; varying float k,sd;
-      void main(){ vc=c; k=w.z; sd=w.w; ve=e;
+      vertexShader: `attribute vec3 a,b; attribute vec4 c,w,e,f; varying vec2 u; varying vec4 vc,ve,vf; varying float k,sd;
+      void main(){ vc=c; vf=f; k=w.z; sd=w.w; ve=e;
         if(w.z<1.5){ u=position.xy; vec3 A=(viewMatrix*vec4(a,1.)).xyz, B=(viewMatrix*vec4(b,1.)).xyz; float ta=0.,tb=1.; if(A.z>-.08&&B.z<-.08){ ta=(A.z+.08)/(A.z-B.z); } if(B.z>-.08&&A.z<-.08){ tb=1.-(B.z+.08)/(B.z-A.z); } vec3 A2=mix(A,B,ta), B2=mix(A,B,tb); float t=mix(ta,tb,u.x);
           vec3 P=mix(A2,B2,u.x), d=normalize(B2-A2+vec3(1e-5)), s=normalize(cross(d,normalize(P))+vec3(1e-5)); float W=mix(w.x,w.y,t); float px=max(W,-P.z*(w.z>.5?.0032:.0040)); P+=s*u.y*px; gl_Position=projectionMatrix*vec4(P,1.); if(w.z<.5) ve=vec4(mix(e.x,e.y,t),e.y,mix(e.z,e.w,t),px/max(W,.001)); u.x=w.z>.5?t:u.x; }
         else if(w.z<2.5){ u=vec2(position.x*2.-1.,position.y)*1.9; vec4 P=viewMatrix*vec4(b,1.); P.xy+=u*max(w.x,-P.z*.0021); gl_Position=projectionMatrix*P; }
         else { u=vec2(position.x*2.-1.,position.y); vec3 d=normalize(b-a), s=normalize(cross(d,abs(d.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))), t=cross(s,d); gl_Position=projectionMatrix*viewMatrix*vec4(a+(s*u.x+t*u.y)*w.x,1.); } }`,
-      fragmentShader: `varying vec2 u; varying vec4 vc,ve; varying float k,sd; ${NOISE}
+      fragmentShader: `varying vec2 u; varying vec4 vc,ve,vf; varying float k,sd; ${NOISE}
       void main(){ vec3 W=vec3(1.,.96,.88);
         if(k<.5){ // the line: white hot, then it cools to its colour, wavers and falls apart
-          float g=clamp(ve.x,0.,1.), s=ve.z, fw=max(fwidth(s),1e-4), fine=smoothstep(1.4,.25,fw); float y=u.y+((n1(s*.55+sd*7.)-.5)*1.1+(n1(s*1.9+sd*13.)-.5)*.55)*g*.8*fine;
+          float g=clamp(ve.x,0.,1.), s=ve.z; vec3 K=vc.rgb; if(vf.w>2.5) K=clamp(abs(mod(vf.x*6.+s*.16+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.)*1.15+.02; else if(vf.w>1.5) K=mix(K,vf.rgb,clamp(smoothstep(1.,30.,s)+g*.6,0.,1.)); float fw=max(fwidth(s),1e-4), fine=smoothstep(1.4,.25,fw); float y=u.y+((n1(s*.55+sd*7.)-.5)*1.1+(n1(s*1.9+sd*13.)-.5)*.55)*g*.8*fine;
           float edge=smoothstep(1.,.6,abs(u.y)), core=exp(-y*y*mix(80.,22.,g)), glow=exp(-y*y*7.), hot=exp(-g*8.); float o=.26+.34*g, p=s*1.9+sd*6.283, h1a=(y-sin(p)*o)*12., h2a=(y+sin(p)*o)*12.; float hel=(exp(-h1a*h1a)*(.6+.4*cos(p))+exp(-h2a*h2a)*(.6-.4*cos(p)))*fine*smoothstep(0.,.08,g);
           float br=n1(s*2.7+sd*31.)*.65+n1(s*7.3+sd*3.)*.35, die=mix(1.,smoothstep(g*1.3-.32,g*1.3+.12,br),smoothstep(.05,.3,g)*fine); float I=(core*(.85+1.9*hot)+glow*.36+hel*.5)*edge*(1.-g)*(1.-g)*die*vc.a;
-          gl_FragColor=vec4(mix(vc.rgb,W,clamp(core*(.25+hot),0.,1.)*.8)*I*1.55,min(1.,I*1.15)); }
+          gl_FragColor=vec4(mix(K,W,clamp(core*(.25+hot),0.,1.)*.8)*I*1.55,min(1.,I*1.15)); }
         else if(k<1.5){ float x=clamp(u.x,0.,1.), q=u.y/mix(.12,1.,x*x), core=exp(-q*q*11.), glow=exp(-q*q*2.6)*smoothstep(1.,.6,abs(u.y)); float I=(core*x*x*1.5+glow*x*.42)*smoothstep(1.,.985,x); gl_FragColor=vec4(mix(vc.rgb,W,clamp(core*x,0.,1.))*I*vc.a,min(1.,I*min(vc.a,1.4))); }
         else if(k<2.5){ float r=length(u); if(r>1.9) discard; float body=smoothstep(1.,.93,r), halo=exp(-max(r-1.,0.)*4.2)*smoothstep(1.9,1.1,r); vec3 n=vec3(u,sqrt(max(1.-r*r,0.))); float cs=cos(ve.x), sn=sin(ve.x); vec3 q=vec3(n.x,n.y*cs-n.z*sn,n.y*sn+n.z*cs);
           if(ve.z<.5){ float I=body*(1.-r*.35)*2.6+halo*.9; gl_FragColor=vec4(mix(vc.rgb,W,smoothstep(1.,.25,r)*.92)*I*vc.a,min(1.,(body+halo*.5)*vc.a)); return; }
@@ -35,11 +35,11 @@ export class Streaks { // everything in the air, in one draw call
         else { float r=length(u), g=clamp(ve.x,0.,1.), a=atan(u.y,u.x), t=.72+.13*g; float f=smoothstep(t-.22*(1.-g)-.03,t+.12,r)*smoothstep(1.,.93,r)*(.5+.7*n3(vec3(u/max(r,.001)*2.6+9.,sd*20.)))*(1.-g)*(1.-g); gl_FragColor=vec4(mix(vc.rgb,vec3(1.),.45)*f*vc.a,min(1.,f*vc.a*.5)); } }` })); this.mesh.frustumCulled = false; scene.add(this.mesh);
     this.rings = [];
   }
-  put(a, b, r, g, bl, al, wa, wb, k, sd, x = 0, y = 0, z = 0, w = 0) { const i = this.i; if (i >= this.n) return; this.a.setXYZ(i, a.x, a.y, a.z); this.b.setXYZ(i, b.x, b.y, b.z); this.c.setXYZW(i, r, g, bl, al); this.w.setXYZW(i, wa, wb, k, sd); this.e.setXYZW(i, x, y, z, w); this.i++; }
+  put(a, b, r, g, bl, al, wa, wb, k, sd, x = 0, y = 0, z = 0, w = 0, tr = null) { const i = this.i; if (i >= this.n) return; if (tr?.k) { this.f.setXYZW(i, ...tr.d, tr.k); this.f0 = false; } else if (!this.f0) this.f.setW(i, 0); this.a.setXYZ(i, a.x, a.y, a.z); this.b.setXYZ(i, b.x, b.y, b.z); this.c.setXYZW(i, r, g, bl, al); this.w.setXYZW(i, wa, wb, k, sd); this.e.setXYZW(i, x, y, z, w); this.i++; }
   ring(p, d, r, col, life = .32, a = .8) { if (this.rings.length > 60) this.rings.shift(); this.rings.push({ p: p.clone(), q: p.clone().add(d), r, col, life, t: 0, a, s: Math.random() }); }
   clear() { this.rings.length = 0; this.i = 0; this.mesh.geometry.instanceCount = 0; }
   begin(dt) { this.i = 0; for (const o of this.rings) o.t += dt; this.rings = this.rings.filter(o => o.t < o.life); for (const o of this.rings) { const k = o.t / o.life, r = o.r * (.35 + .65 * (1 - (1 - k) ** 2.4)); this.put(o.p, o.q, ...o.col, o.a, r, r, 3, o.s, k); } }
-  end() { this.mesh.geometry.instanceCount = this.i; for (const a of this.all) { a.clearUpdateRanges(); if (this.i) a.addUpdateRange(0, this.i * a.itemSize); a.needsUpdate = true; } }
+  end() { this.mesh.geometry.instanceCount = this.i; if (!this.f0 || this.fw) { this.fw = !this.f0; this.f.needsUpdate = true; if (!this.f.array.some((x, i) => i % 4 === 3 && x)) this.f0 = true; } for (const a of this.all) { a.clearUpdateRanges(); if (this.i) a.addUpdateRange(0, this.i * a.itemSize); a.needsUpdate = true; } }
 }
 
 export class Marks { // holes and craters: they glow at first, then cool to black

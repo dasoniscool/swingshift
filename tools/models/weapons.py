@@ -9,10 +9,10 @@ def pistol():
     cs+=[cb((.05,.034,.0024),(sx*.0367,.096,.0385-.0075)) for sx in(-1,1)]
     cut(s,*cs); parts=[s]
     # sights
-    fs=cut(prof([(.143,.0445),(.1555,.0445),(.1545,.0525,.001),(.1475,.0525,.001)],.0038,'gunmetal',.0004,edge='gunedge')); parts+=[fs,cyl(.0013,.0008,(0,.1465,.0502),'cyan','Y',0,n=14,rot=(-PI/2+.5,0,0))]
-    rs=prof([(-.0265,.0445),(-.0105,.0445),(-.0145,.0535,.001),(-.0250,.0535,.001)],.0196,'gunmetal',.0006,edge='gunedge'); cut(rs,cb((.0046,.03,.0060),(0,-.02,.0526))); parts+=[rs]+[cyl(.0013,.0008,(sx*.0058,-.0253,.0503),'oglow','Y',0,n=14) for sx in(-1,1)]
+    fs=cut(prof([(.143,.0445),(.1555,.0445),(.1545,.0525,.001),(.1475,.0525,.001)],.0038,'gunmetal',.0004,edge='gunedge')); irons=[fs,cyl(.0013,.0008,(0,.1465,.0502),'cyan','Y',0,n=14,rot=(-PI/2+.5,0,0))] # sights are a part of their own: an optic takes their place
+    rs=prof([(-.0265,.0445),(-.0105,.0445),(-.0145,.0535,.001),(-.0250,.0535,.001)],.0196,'gunmetal',.0006,edge='gunedge'); cut(rs,cb((.0046,.03,.0060),(0,-.02,.0526))); irons+=[rs]+[cyl(.0013,.0008,(sx*.0058,-.0253,.0503),'oglow','Y',0,n=14) for sx in(-1,1)]
     parts+=[box((.0008,.026,.0030),(sx*.0133,.096,.0231),'orange',.0003) for sx in(-1,1)] + [box((.0034,.018,.0016),(-.0125,.054,.0405),'steel',.0005)]
-    join('PSlide',parts,(0,0,0),g)
+    sl=join('PSlide',parts,(0,0,0),g); join('PIron',irons,(0,0,0),sl)
     # barrel, hood, threaded tip + compensator (fixed to the frame side)
     bar=[pipe(.0082,.0048,.178,(0,.082,B),'chrome'), box((.0175,.034,.0165),(.0018,.050,.0345),'chrome',.0016), cyl(.0046,.002,(0,.02,B),'grime','Y',0)]
     comp=prof([(.1605,.0155,.002),(.1935,.0175,.004),(.1935,.0405,.002),(.189,.0445,.002),(.1605,.0445,.002)],.0252,'gunmetal',.0010,edge='gunedge'); cut(comp,cc(.0062,.08,(0,.18,B),'Y'),*[cb((.05,.0044,.0105),(0,.1705+i*.0085,.0385)) for i in range(2)],*[cb((.0115,.0044,.02),(0,.1705+i*.0085,.0445)) for i in range(2)]); bar+=[comp]
@@ -158,7 +158,7 @@ def ak(): # same grip, trigger position and materials as the pistol, so the same
     P.append(box((.0100,.0080,.0100),(0,-.0815,.0560),'steel',.002)); P+=[box((.0008,.040,.0030),(-.0150,-.030,.0520),'orange',.0003)]
     # rear sight block, leaf and notch (two dots, like the pistol)
     P.append(prof([(.110,.0430),(.110,.0650,.002),(.118,.0745,.003),(.146,.0745,.004),(.160,.0640,.002),(.160,.0360,.002)],.0270,'gunmetal',.0013,edge='gunedge'))
-    P.append(box((.0120,.036,.0030),(0,.133,.0765),'steel',.0008)); rs=box((.0200,.0060,.0150),(0,.1170,.0800),'gunmetal',.0008,edge='gunedge'); cut(rs,cb((.0044,.02,.0070),(0,.117,.0860))); P+=[rs]+[cyl(.0013,.0008,(sx*.0058,.1138,.0835),'oglow','Y',0,n=14) for sx in(-1,1)]
+    P.append(box((.0120,.036,.0030),(0,.133,.0765),'steel',.0008)); rs=box((.0200,.0060,.0150),(0,.1170,.0800),'gunmetal',.0008,edge='gunedge'); cut(rs,cb((.0044,.02,.0070),(0,.117,.0860))); irons=[rs]+[cyl(.0013,.0008,(sx*.0058,.1138,.0835),'oglow','Y',0,n=14) for sx in(-1,1)]
     # barrel, gas tube, gas block, cleaning rod
     P+=[cyl(.0078,.310,(0,.300,B),'gunmetal','Y',.001,edge='gunedge'), cyl(.0086,.182,(0,.247,.0680),'gunmetal','Y',.001,edge='gunedge'), cyl(.0018,.150,(0,.372,.0330),'steel','Y',.0005,n=12)]
     P.append(cut(prof([(.322,.0360,.003),(.322,.0780,.003),(.338,.0780,.004),(.360,.0540,.004),(.360,.0360,.003)],.0205,'gunmetal',.0013,edge='gunedge'),*[cc(.0024,.05,(0,.332+i*.008,.0600-i*.006)) for i in range(2)]))
@@ -169,7 +169,7 @@ def ak(): # same grip, trigger position and materials as the pistol, so the same
     P+=[box((.0385,.0075,.0370),(0,.2975,.0410),'gunmetal',.0022,edge='gunedge'), box((.0300,.0060,.0250),(0,.2885,.0690),'gunmetal',.0020,edge='gunedge'), box((.0390,.0060,.0330),(0,.1575,.0395),'gunmetal',.0020,edge='gunedge')]
     # front sight: tapered tower, ears, cyan post
     fs=prof([(.396,.0350,.003),(.400,.0560,.003),(.4035,.0740,.001),(.4165,.0740,.001),(.4240,.0560,.003),(.4260,.0350,.003)],.0190,'gunmetal',.0013,edge='gunedge'); cut(fs,cc(.0050,.05,(0,.4105,.0635))); P.append(fs)
-    P+=[prof([(.4030,.0730),(.4170,.0730),(.4150,.0900,.004),(.4050,.0900,.004)],.0026,'gunmetal',.0006,x=sx*.0082,edge='gunedge') for sx in(-1,1)]+[cyl(.0014,.0130,(0,.4100,.0785),'steel','Z',.0003,n=14),cyl(.0015,.0030,(0,.4100,.0842),'cyan','Z',.0003,n=14)]
+    irons+=[prof([(.4030,.0730),(.4170,.0730),(.4150,.0900,.004),(.4050,.0900,.004)],.0026,'gunmetal',.0006,x=sx*.0082,edge='gunedge') for sx in(-1,1)]+[cyl(.0014,.0130,(0,.4100,.0785),'steel','Z',.0003,n=14),cyl(.0015,.0030,(0,.4100,.0842),'cyan','Z',.0003,n=14)]
     # slanted muzzle brake
     mz=lathe([(.0060,.448),(.0118,.448),(.0126,.452),(.0126,.492),(.0112,.496),(.0060,.496)],(0,0,B),'gunmetal','Y',36,.0007,'gunedge',closed=True); cut(mz,cb((.05,.04,.05),(0,.5085,B+.013),(.62,0,0)),*[cb((.05,.0050,.0060),(0,.464+i*.0100,B+.0045)) for i in range(2)]); P+=[mz,lathe([(.0070,.4400),(.0112,.4405),(.0112,.4475),(.0070,.4480)],(0,0,B),'orange','Y',32,.0005,'orangedge',closed=True)]
     # skeleton stock with an orange butt pad
@@ -189,7 +189,7 @@ def ak(): # same grip, trigger position and materials as the pistol, so the same
     # trigger guard and magazine catch
     gd=prof([(.0260,.0100),(.0860,.0100),(.0860,-.0060,.003),(.0820,-.0290,.010),(.0440,-.0330,.010),(.0290,-.0190,.004)],.0135,'gunmetal',.0010,edge='gunedge',res=7); cut(gd,prof([(.0340,.0055,.002),(.0825,.0055,.002),(.0825,-.0060,.003),(.0790,-.0250,.008),(.0465,-.0290,.008),(.0345,-.0190,.004)],.05,'gunmetal',raw=True,res=7)); P.append(gd)
     P.append(prof([(.0830,.0060),(.0880,.0060),(.0890,-.0150,.002),(.0850,-.0235,.002),(.0810,-.0215,.002)],.0110,'gunedge',.0008))
-    join('AKBody',P,(0,0,0),g)
+    join('AKBody',P,(0,0,0),g); join('AKIron',irons,(0,0,0),g)
     tr=sweep([(0,.0585,.0040),(0,.0580,-.0050),(0,.0600,-.0140),(0,.0650,-.0232)],[.0036,.0036,.0034,.0030],[.0034,.0028,.0024,.0018],'orange'); join('AKTrigger',[tr],(0,.0585,.0040),g)
     # bolt carrier with the charging handle on the right
     bl=box((.0150,.0600,.0150),(.0066,.0790,.0515),'chrome',.0018); cut(bl,cb((.01,.012,.006),(.0140,.066,.0545)),*[cb((.004,.0016,.03),(.0148,.090+i*.0045,.0515)) for i in range(3)])
@@ -417,7 +417,7 @@ def railgun(): # two long rails with a rack of coils between them. Same grip as 
     join('RgMag',m,O,g)
     for i in range(3): join('RgSlug%d'%i,[cyl(.0036,.0200,(sx*.0212,.1030,-.0465-i*.0155),'rcoil','Y',.0010,n=12) for sx in(-1,1)],(0,.1030,-.0465-i*.0155),bpy.data.objects['RgMag'])
     empty('RgMuzzle',(0,Y1+.012,Z),g); empty('RgPort',(-.030,-.0100,.1140),g)
-def sniper(): # long bolt-action rifle after the photo: thumbhole stock, free floating fluted barrel, big scope. Same grip as the other guns
+def sniper(): # long bolt-action rifle after the photo: thumbhole stock, free floating fluted barrel. Same grip as the other guns
     g=empty('Sniper'); P=[]; ZB=.0560; ZS=.1190
     # one-piece stock: fore-end, action bed, thumbhole, butt
     b=prof([(-.0480,-.1010,.008),(.0060,-.1010,.006),(.0330,-.0130,.006),(.0420,.0020,.010),(.2000,.0020,.004),(.3620,.0180,.010),(.3700,.0300,.006),(.3700,.0500,.005),(-.0350,.0500,.010),(-.0620,.0420,.012),(-.2900,.0420,.004),(-.2900,-.0560,.008),(-.2100,-.0560,.014),(-.1880,-.0400,.016),(-.1300,-.0560,.030),(-.0900,-.0980,.022)],.0360,'tan',raw=True,res=6)
@@ -454,17 +454,8 @@ def sniper(): # long bolt-action rifle after the photo: thumbhole stock, free fl
     # guard and floor plate, bipod lug
     P.append(sweep([(0,.0230,-.0330),(0,.0480,-.0380),(0,.0800,-.0360),(0,.0900,-.0220),(0,.0920,-.0010)],[.0066]*5,[.0022]*5,'gunmetal',sq=1.5)); P.append(box((.0270,.0100,.0110),(0,.0880,-.0010),'gunmetal',.0018,edge='gunedge')); P.append(box((.0290,.0880,.0050),(0,.1300,.0005),'gunmetal',.0014,edge='gunedge')); cut(P[-1],cb((.0220,.0720,.0300),(0,.1300,0)))
     P+=[cyl(.0050,.0120,(0,.3450,.0140),'steel','Z',.0008,n=20,edge='gunedge'),torus(.0080,.0016,(0,.3450,.0050),'steel','X',22,8)]
-    # scope: bell, tube, rings, turrets, eyepiece
-    P.append(lathe([(.0190,.0040),(.0212,.0050),(.0216,.0100),(.0212,.0460),(.0196,.0520),(.0150,.0720),(.0140,.0760),(.0140,.1840),(.0150,.1900),(.0236,.2300),(.0246,.2360),(.0246,.2940),(.0256,.2950),(.0256,.3050),(.0224,.3050),(.0220,.2960)],(0,-.0500,ZS),'scope','Y',52,.0006,'scopedge'))
-    P+=[torus(.0214,.0010,(0,-.0500+y,ZS),'rubber','Y',44,6) for y in[.0140+i*.0042 for i in range(8)]]+[torus(.0152,.0022,(0,.0290+i*.0044,ZS),'scopedge','Y',36,6) for i in range(2)]+[torus(.0247,.0011,(0,.2380,ZS),'orange','Y',48,8)]
-    for y in(.0420,.1300): # rings that hold it
-        P+=[lathe([(.0139,-.0100),(.0186,-.0100),(.0186,.0100),(.0139,.0100)],(0,y,ZS),'gunmetal','Y',40,.0010,'gunedge',closed=True), prof([(y-.0100,.0770),(y+.0100,.0770),(y+.0090,.1060),(y-.0090,.1060)],.0230,'gunmetal',.0018,edge='gunedge')]+[box((.0070,.0180,.0080),(sx*.0195,y,ZS),'gunmetal',.0014,edge='gunedge') for sx in(-1,1)]+[screw((sx*.0128,y+k,.0880),.0026,out=sx) for sx in(-1,1) for k in(-.0050,.0050)]
-    P.append(box((.0330,.0310,.0320),(0,.0860,ZS),'scope',.0080,seg=4,edge='scopedge'))
-    def knob(l,ax,s): # ribbed turret
-        o=[cyl(.0118,.0060,tuple(l[i]+ax[i]*.0190 for i in range(3)),'scope','XYZ'[[abs(v)>.5 for v in ax].index(True)],.0008,n=36,edge='scopedge'),cyl(.0104,.0150,tuple(l[i]+ax[i]*.0285 for i in range(3)),'scope','XYZ'[[abs(v)>.5 for v in ax].index(True)],.0016,n=18,edge='scopedge'),cyl(.0052,.0014,tuple(l[i]+ax[i]*.0362 for i in range(3)),'orange','XYZ'[[abs(v)>.5 for v in ax].index(True)],.0003,n=24)]; return o
-    P+=knob((0,.0860,ZS),(0,0,1),1)+knob((0,.0860,ZS),(1,0,0),1)+[cyl(.0092,.0110,(-.0215,.0860,ZS),'scope','X',.0012,n=28,edge='scopedge')]
+    # the scope is a model of its own: optics.py
     join('SrBody',P,(0,0,0),g)
-    join('SrLens',[ball(.0222,(0,.2440,ZS),'lens',(1,.16,1),32),ball(.0188,(0,-.0440,ZS),'lens',(1,.14,1),32)],(0,0,0),g)
     # the bolt: origin on its axis so it can turn; handle to the right with a big ball
     B=[cyl(.0092,.1480,(0,.0580,ZB),'chrome','Y',.0010,n=32,edge='gunedge'),cyl(.0104,.0260,(0,-.0350,ZB),'gunmetal','Y',.0016,n=32,edge='gunedge'),cyl(.0060,.0060,(0,-.0500,ZB),'orange','Y',.0010,n=22),tube((0,-.0170,ZB),(.0360,-.0230,ZB-.0190),.0056,.0046,'steel'),tube((.0350,-.0228,ZB-.0185),(.0440,-.0250,ZB-.0245),.0046,.0060,'steel'),ball(.0112,(.0500,-.0262,ZB-.0280),'black',(1,1,1),26)]
     join('SrBolt',B,(0,-.0170,ZB),g)

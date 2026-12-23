@@ -10,6 +10,7 @@ export class Match {
   constructor(state, send, random = Math.random) { this.s = state || fresh(); this.send = send; this.rand = random; this.wait = 0; }
   get ids() { return Object.keys(this.s.P); } get playing() { return this.ids.filter(i => this.s.P[i].in); }
   push() { this.send(this.s); }
+  rename(id, name) { const p = this.s.P[id]; if (!p || p.name === name) return; p.name = name; this.push(); }
   join(id, name, color) { if (this.s.P[id]) return; const used = this.ids.map(i => this.s.P[i].color); let c = Number.isInteger(color) && !used.includes(color) ? color : 0; while (used.includes(c)) c++; this.s.P[id] = { name, color: c % 8, score: 0, cards: [], alive: false, in: this.s.phase === 'lobby' || this.s.phase === 'hunt', kills: 0, role: this.s.phase === 'hunt' ? 'seek' : null, sk: this.s.phase === 'hunt' ? 1 : 0 }; this.push(); }
   leave(id) { if (!this.s.P[id]) return; delete this.s.P[id]; delete this.s.offers[id]; delete this.s.picks[id]; const s = this.s; if (s.phase !== 'lobby' && s.phase !== 'hunt' && this.playing.length < 2) { this.lobby(); return; } if (s.phase === 'fight') this.check(); this.push(); if (s.phase === 'pick') this.picked(); }
   lobby() { const s = this.s; s.phase = 'lobby'; s.round = 0; s.offers = {}; s.picks = {}; s.won = s.champ = null; for (const i of this.ids) Object.assign(s.P[i], { score: 0, cards: [], alive: false, in: true, kills: 0, role: null, sk: 0 }); this.push(); }

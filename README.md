@@ -55,3 +55,10 @@ Main menu > Prop Hunt for solo rounds against computer players, or pick Game: Pr
 - `src/gore.js` bodies that come apart, blood and marks. Joints have limits and muscles that let go (`limits`, `hang`), bodies can be shot apart while they lie there (`graze`, `sever`), plasma leaves a skeleton (`strip`). `src/guts.js` is intestines, sinews and the blood on your screen; the insides are modelled in `tools/models/guts.py`. Look at deaths frame by frame with `tools/gorelook.mjs`, test with `gutstest`. `src/carve.js` cuts a body along any drawn line. `src/sword.js` draws the line and sends it. `src/cine.js` is the cinematic mode (switch in the options).
 - `src/dummies.js`: test range dummies, including the Slasher (`form`: arc, zigzag, wave, loop).
 - Tests: `goretest`, `swordtest`, `cinetest`, `rangetest` offline; `punchduo`, `swordduo`, `mapduo` online.
+
+## Customizer
+Main menu > Customize, or Options > Customize. Everything is saved in the browser (`look`, `cross`, `name`); looks and trails are sent to the others in a room (`lk` message, older versions ignore it).
+- `src/look.js`: the parts of every weapon and which materials belong to them, finishes, patterns, ready-made sets, trails. `paint(model, id, skin)` colours any copy of a weapon and `cleanLook` checks whatever comes from a save or the network.
+- `src/optics.js`: the optics (4 for the pistol, 5 for the AK, 5 sniper scopes), where they sit, and the glass with the reticle. Models: `tools/models/optics.py`. A new one needs a body, a pane `...G` and an empty `...Eye`.
+- `src/crosshair.js`: all settings of the three crosshairs, presets, the share code and the drawing. `src/gear.js` puts everything on guns, bodies, bullets and the screen. `src/custom.js` is the screen itself.
+- Checks: `node tools/lookcheck.mjs` (rules, no browser), `node tools/adssheet.mjs <out.ppm> gun:blink,ak:viper:hip:2` and `opticsheet.mjs` (pictures, no browser), `node tools/czlook.mjs <folder> <steps>` (short and muted, real game).
