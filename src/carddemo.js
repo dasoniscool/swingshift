@@ -1,5 +1,5 @@
 // A tiny looping cartoon on every card that shows what it does. Drawn on a 300x170 canvas.
-import { more } from './carddemo2.js';
+import { more, KIT } from './carddemo2.js'; import { third } from './carddemo3.js';
 const TAU = Math.PI * 2, cl = (x, a = 0, b = 1) => Math.min(Math.max(x, a), b), ez = x => 1 - (1 - cl(x)) ** 3, lerp = (a, b, k) => a + (b - a) * k, G = 142; // G = floor line
 const ME = '#dfe8f2', FOE = '#ff5a4a';
 function man(x, X, Y, s, c, o = {}) { // feet at X,Y
@@ -141,7 +141,7 @@ Object.assign(BODY, {
   jab(x, t, c) { const u = t % .5, n = Math.floor(t / .5) % 2, e = cl(u / .06) * (1 - cl((u - .12) / .25)), b = Math.sin(Math.max(0, u - .06) * 22) * Math.exp(-u * 7) * .5; man(x, 96, G, 1.15, ME, { gun: false }); line(x, ME, 8, [100, 92], [112 + e * 38, 90 + n * 8]); fist(x, 116 + e * 40, 90 + n * 8, 12, c); line(x, '#8a97a6', 5, [196, 14], [196 + Math.sin(b) * 60, 60]); x.save(); x.translate(196, 24); x.rotate(-b); x.fillStyle = c; x.beginPath(); x.ellipse(0, 70, 17, 26, 0, 0, TAU); x.fill(); x.restore(); if (u > .05) spark(x, 172, 94, (u - .05) * 3.4, '#fff'); },
 });
 function star(x, r, c) { x.fillStyle = c; x.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * .45 : r; x.lineTo(Math.cos(a) * q, Math.sin(a) * q); } x.fill(); }
-Object.assign(BODY, more({ man, dot, ringc, trail, boom, spark, text, line, over, bar, wallAt, wind, lerp, cl, ez, star, fist, orb, G, ME, FOE, TAU }));
+const HELP = { man, dot, ringc, trail, boom, spark, text, line, over, bar, wallAt, wind, lerp, cl, ez, star, fist, orb, G, ME, FOE, TAU }; Object.assign(BODY, more(HELP)); Object.assign(BODY, third(HELP, KIT));
 const t2 = u => u < 1.6 ? u * 9 : 14.4 + ez((u - 1.6) * 2) * .4;
 export function demo(x, card, t, w = 300, h = 170) { x.clearRect(0, 0, w, h); line(x, '#ffffff26', 4, [14, G + 5], [w - 14, G + 5]); if (SHOT[card.id]?.top) { x.clearRect(0, G, w, 12); } SHOT[card.id] ? shoot(x, t, SHOT[card.id], card.col) : BODY[card.id]?.(x, t, card.col); }
 export const covered = id => !!(SHOT[id] || BODY[id]);

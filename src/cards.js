@@ -1,5 +1,5 @@
 // Power cards. Pure data + maths: every player's stats are worked out from the list of cards they own, the same way on every computer.
-import { BIG } from './size.js'; import { NEW } from './cards2.js';
+import { BIG } from './size.js'; import { NEW } from './cards2.js'; import { THIRD } from './cards3.js';
 const C = (id, name, tier, col, text, good, bad, f, icon) => ({ id, name, tier, col, text, good, bad, f, icon });
 // tier: 1 common, 2 uncommon, 3 rare, 4 weapon (replaces the pistol; at most one of each, always applied before the other cards. The bat, the kunai, the axe and the hammer are too, but they replace the fists (and each other), so they go with any gun). icon: strokes in a 24x24 box
 export const CARDS = [
@@ -73,7 +73,7 @@ export const CARDS = [
   C('sticky', 'Sticky Bombs', 2, '#ff9b2f', 'Bullets that hit a wall blow up a moment later.', ['Blast after 0.8s'], ['-10% fire rate'], s => { s.sticky++; s.rate *= .9; }, 'M3 2v20M3 12h5M14 7a5 5 0 100 10 5 5 0 000-10zM17 7l2-3 3 1M14 10v2l2 1'),
   C('trick', 'Trick Shot', 1, '#f2ff6a', 'Bank it off the wall first.', ['+60% damage per bounce', '+1 bounce'], [], s => { s.trick++; s.bounce += 1; }, 'M2 4l9 15 9-13M20 12V6h-6M4 21h14'),
   C('jab', 'Speed Bag', 1, '#ffb27a', 'One, two. One, two.', ['Punch twice as often', '+15% punch damage'], [], s => { s.jab++; }, 'M8 2h8M12 2v4M12 6c-5 0-6 6-6 9a6 6 0 0012 0c0-3-1-9-6-9zM1 11h2M2 16h2M21 11h2M20 16h2'),
-  ...NEW, // the second hundred, see cards2.js
+  ...NEW, ...THIRD, // the second hundred, see cards2.js
   C('ak', 'AK-47', 4, '#ff7a24', 'Swaps your pistol for a rifle. Hold the trigger down.', ['Full auto', '30 round magazine'], ['Kicks and climbs', '-20% damage per bullet'], s => { s.auto = 1; s.mag += 18; s.dmg *= .8; }, 'M1 9h4l2-2h9l1 1h6M10 10l1 8 4-1-2-7M6 10l-1 5M1 9v4l4-3M20 5v3'),
   C('rpg', 'Rocket Launcher', 4, '#ff5533', 'Swaps your pistol for a launcher. Aim at the floor to fly.', ['Sends people flying', 'Rocket jumps'], ['One rocket, then reload', 'Two hits to kill'], s => { s.rocket = 1; }, 'M2 15L15 6l3 4L5 19zM18 4l3 4M8 17l2 4M13 14l2 4M15 6l3-2 3 4-3 2'),
   C('plasma', 'Plasma Cannon', 4, '#b06bff', 'Swaps your pistol for a ball of lightning on a stick.', ['Orbs burst near people', 'Bounce once off walls'], ['4 shots per core', 'Orbs are slow'], s => { s.rocket = 2; }, 'M2 5h7l3 3v5l-3 3H2zM6 7.500a3 3 0 100 6 3 3 0 000-6M12 8h11v4H12M13 12l-1 7h6l2-7'),
@@ -96,7 +96,7 @@ export const BY = Object.fromEntries(CARDS.map(c => [c.id, c])), TIER = ['', 'Co
 export const weapon = L => L.filter(id => ARMS.has(id)).at(-1) || null, armOf = L => weapon(L) || 'gun', GUNS = { gun: 'Pistol', ak: 'AK-47', rpg: 'Rocket Launcher', plasma: 'Plasma Cannon', rail: 'Railgun', snipe: 'Sniper Rifle' };
 // a card made for one weapon sleeps while you hold another; a weapon you left behind never comes back, so neither do its cards
 export const asleep = (id, L) => !!BY[id]?.arm && BY[id].arm !== armOf(L);
-const NEWS = new Set(NEW.map(c => c.id));
+const NEWS = new Set([...NEW, ...THIRD].map(c => c.id));
 export const DROP = 0; // how hard a sniper bullet is pulled down, in metres per second per second. Nothing: it arrives at once, so it has no time to fall (it was 46 when bullets still flew)
 export const QUICK = .35; // the pistol, AK and sniper rifle hit at once, so cards about bullet speed change how fast they shoot instead: rate x (speed / 190) ^ this
 export const PET = 152; // how fast the pet drone's bullets fly: 80% of a pistol bullet
@@ -130,5 +130,5 @@ export function damage(s, zone, info) { let d = hitOf(s) * s.dmg * (s.rocket ? 1
   if (s.snipe) { if (info.turn && s.pw.fullturn) d *= 1 + s.pw.fullturn; else if (info.nosc && s.pw.hipfire) d *= 1 + .4 * s.pw.hipfire; }
   return d * (info.mul ?? 1) * (info.hm ?? 1) + (info.extra || 0) / s.n; }
 // cards for the weapon in your hands come up more often, cards for the others not at all
-export function deal(rand, own = [], n = 3) { const arm = armOf(own), w = c => c.tier === WEAPON && own.includes(c.id) || c.arm && c.arm !== arm ? 0 : [0, 10, 6, 3, arm === 'gun' ? 75 : 40][c.tier] * (c.arm ? 3 : 1) * (c.id === 'phoenix' && own.includes(c.id) ? .3 : 1), pool = [...CARDS], out = []; while (out.length < n) { let t = rand() * pool.reduce((a, c) => a + w(c), 0), i = 0; while ((t -= w(pool[i])) > 0 && i < pool.length - 1) i++; out.push(pool.splice(i, 1)[0].id); } return out; }
+export function deal(rand, own = [], n = 3) { const arm = armOf(own), w = c => c.tier === WEAPON && own.includes(c.id) || c.arm && c.arm !== arm ? 0 : [0, 10, 6, 3, arm === 'gun' ? 135 : 72][c.tier] * (c.arm ? 5 : 1) * (c.id === 'phoenix' && own.includes(c.id) ? .3 : 1), pool = [...CARDS], out = []; while (out.length < n) { let t = rand() * pool.reduce((a, c) => a + w(c), 0), i = 0; while ((t -= w(pool[i])) > 0 && i < pool.length - 1) i++; out.push(pool.splice(i, 1)[0].id); } return out; }
 export function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }

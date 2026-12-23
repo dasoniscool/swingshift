@@ -59,7 +59,7 @@ export class Player {
   step(dt, inp) {
     this.t = (this.t || 0) + dt;
     this.coyote -= dt; this.wallCoyote -= dt; this.slideCd -= dt; this.wallLock -= dt; this.jumpBuf -= dt;
-    if (inp.jumpP) this.jumpBuf = .14;
+    this.held = !!inp.jump; if (inp.jumpP) this.jumpBuf = .14;
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     this.wish.set(inp.x * c - inp.z * s, 0, -inp.x * s - inp.z * c); if (this.wish.lengthSq() > 1) this.wish.normalize();
     // remember the best speed of the last moment, so touching a wall can hand it back
