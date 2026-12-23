@@ -2,7 +2,7 @@
 // what they do lives in powers.js, what it looks like in spells.js. `arm`: only offered to, and only working for, somebody holding that weapon.
 // `key`: gives you something on the E key, with that many seconds between uses.
 const C = (id, name, tier, col, text, good, bad, f, icon, o) => ({ id, name, tier, col, text, good, bad, f: f || (() => {}), icon, ...o });
-const GUN = { arm: 'gun' }, AK = { arm: 'ak' }, RPG = { arm: 'rpg' }, PLA = { arm: 'plasma' }, E = key => ({ key });
+const GUN = { arm: 'gun' }, AK = { arm: 'ak' }, RPG = { arm: 'rpg' }, PLA = { arm: 'plasma' }, RAI = { arm: 'rail' }, E = key => ({ key });
 export const NEW = [
   // ── what a hit does
   C('chain', 'Chain Lightning', 2, '#8fb8ff', 'Hits arc across to whoever stands nearby.', ['Jumps to 2 more people', '40% damage each'], [], null, 'M3 4l7 3-3 4 8 2-3 4 9 4M17 3l-2 4M5 17l3-2'),
@@ -124,4 +124,13 @@ export const NEW = [
   C('reach', 'Long Fuse', 1, '#a8b4ff', 'It will get there eventually.', ['Flies 70% further', 'Up to +60% damage far away'], [], s => { s.fuse++; s.long += .4; }, 'M1 12h13M16 8a4 4 0 100 8 4 4 0 000-8M4 9l-3 3 3 3M8 6h4M8 18h4M22 5l1-2M22 19l1 2', PLA),
   C('storm', 'Storm Orb', 3, '#7fb6ff', 'It bites people on the way past.', ['Zaps anyone within 7m', '12 damage a zap'], ['Orbs fly 25% slower'], s => { s.bspeed *= .75; }, 'M12 9a3 3 0 100 6 3 3 0 000-6zM9 10L5 8l1-3-4-2M15 10l4-2-1-3 4-2M9 14l-4 2 1 3-4 2M15 14l4 2-1 3 4 2', PLA),
   C('fission', 'Fission', 3, '#d08bff', 'It is never just the one.', ['Splits into 5 small orbs', '13 damage each'], [], null, 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2a1.500 1.500 0 100 3 1.500 1.500 0 000-3M4 6a1.500 1.500 0 100 3 1.500 1.500 0 000-3M20 6a1.500 1.500 0 100 3 1.500 1.500 0 000-3M6 17a1.500 1.500 0 100 3 1.500 1.500 0 000-3M18 17a1.500 1.500 0 100 3 1.500 1.500 0 000-3', PLA),
+  // ── only for the railgun
+  C('slugs', 'Extra Slugs', 1, '#8cc8ff', 'The big magazine was right there.', ['+2 shots per magazine'], [], s => { s.mag += 8; }, 'M4 4h10v16H4zM7 8h4M7 12h4M7 16h4M18 7v10M21 9v6', RAI),
+  C('fastcap', 'Fast Capacitors', 1, '#5fe0ff', 'It hums at a higher note now.', ['Charges 40% faster', '25% less wait between shots'], [], null, 'M3 12h6M9 5v14M14 5v14M14 12h7M17 3l2 3h-3l2 3', RAI),
+  C('kicker', 'Equal and Opposite', 1, '#a8d8ff', 'Physics always sends the bill.', ['Recoil throws you twice as far', '+15% damage'], [], s => { s.dmg *= 1.15; }, 'M22 9h-9v5h9M13 11.500H3M7 7l-5 4.500L7 16M15 20l3-3 3 3', RAI),
+  C('overcharge', 'Overcharge', 2, '#ffe07a', 'Keep holding. Keep holding. Keep h', ['Hold on for up to +50% damage', 'Much thicker beam'], ['Never kills in one hit'], null, 'M12 2a10 10 0 100 20 10 10 0 000-20zM13 5l-5 8h4l-1 6 5-8h-4z', RAI),
+  C('clean', 'Clean Shot', 2, '#7dffcf', 'Aim for the hat.', ['Headshots give the slug back', 'and the next charge takes half'], [], null, 'M12 3a6 6 0 016 6v4l-2 2v4H8v-4l-2-2V9a6 6 0 016-6zM1 9h6M17 9h6M12 7v4M10 9h4', RAI),
+  C('skewer', 'Kebab', 2, '#ff9d7a', 'Stand in a line, please.', ['Goes through everyone', 'and through one wall'], ['-10% damage'], s => { s.pierce = 3; s.skew++; s.dmg *= .9; }, 'M1 12h22M20 9l3 3-3 3M5 7h3v10H5zM11 7a3 5 0 100 10 3 5 0 000-10M15 7h3v10h-3z', RAI),
+  C('hotwire', 'Hot Wire', 3, '#4fa0ff', 'The beam forgets to leave.', ['Stays in the air for 2.5s', '12 damage every touch'], [], null, 'M1 9c4-5 6 5 11 0s7 5 11 0M1 16c4-5 6 5 11 0s7 5 11 0M4 3l2 3M18 21l2-2', RAI),
+  C('rod', 'Lightning Rod', 3, '#c0b0ff', 'Close enough counts.', ['Lightning jumps from the impact', '22 damage to anyone within 8m'], [], null, 'M12 9a3 3 0 100 6 3 3 0 000-6zM9 10L4 7l1-4M15 10l5-3-1-4M9 14l-5 3 1 4M15 14l5 3-1 4M12 9V2M12 15v7', RAI),
 ];

@@ -1,7 +1,7 @@
 // What the second hundred cards do: counting shots and hits, casting spells from the spellbook, and everything on the E key.
 // A match and the Power TV each have one of these. Whoever fires decides what is hit; the person who is hit works out what it does to them.
 import { V, UP, H, R, cl, TAU, spin, face } from './spells.js'; import { BOOK, RAINBOW } from './spellbook.js'; import { BY } from './cards.js'; import { iconSvg } from './carddemo.js'; import { BIG } from './size.js'; import { NEAR } from './plasma.js';
-export const NAMES = Object.keys(BOOK), MORE = { burn: 1024, heavy: 2048, dizzy: 4096, gone: 8192, ice: 16384 }; // extra states other people can see
+export const NAMES = Object.keys(BOOK), MORE = { burn: 1024, heavy: 2048, dizzy: 4096, gone: 8192, ice: 16384, rail: 32768 }; // extra states other people can see
 const f2 = n => Math.round(n * 100) / 100, num = (...a) => a.every(Number.isFinite), $ = s => document.querySelector(s), v1 = V(), SUIT = [3, 2, 4, 5], KIND = [['FIRE', '#ff7a3a'], ['ICE', '#8fe6ff'], ['THUNDER', '#9fb8ff'], ['GOLD', '#ffd23a']];
 // how special bullets look, the same on every screen: colour, thickness, extra width
 export const LOOK = [null, ['#ffd23a', 4.5, .04], ['#7cff5a', 5, .06], ['#6cf0ff', 5.5, .07], ['#ff8af0', 4.5, .03], ['#ff3018', 5, .03], ['#ff9a1a', 5, .05], ['#ff3a3a', 5, .06], ['#ffb84a', 6, .07], ['#ffc27a', 4.5, .03], ['#ff5a30', 5, .05], ['#cdd4ff', 4.5, .03], ['#ff4a6a', 4.5, .03], ['#ff8a5a', 4.5, .03], ['#7dffa0', 4.5, .03], ['#ff5ad0', 3.2, 0], ['#f0f6ff', 3.6, 0], ['#7fffd4', 5, 0], ['#ff7a3a', 4, 0], ['#8fe6ff', 4, 0], ['#8fa8ff', 4, 0], ...RAINBOW.map(c => [c, 4.4, .02]), ['#a08bff', 2.4, 0]].map(l => l && { col: (c => { const m = Math.max(...c, .001); return c.map(x => x / m); })(H(l[0])), vis: l[1], rad: l[2] });
@@ -168,7 +168,7 @@ export class Powers {
   steer(r, d) { if (d.length !== 9 || !num(...d.slice(2))) return; for (const b of this.G.bullets.list) if (b.live && b.who === r.id && b.sd === d[2] && b.spec.rocket) { b.p.set(d[3], d[4], d[5]); b.d.set(d[6], d[7], d[8]).normalize(); b.off.multiplyScalar(.5); } }
 
   // ── what everybody can see: blades, drones, chains, needles, stars round a dizzy head
-  flags() { return (this.froze > 0 ? MORE.ice : 0) | (this.ballT > 0 ? MORE.heavy : 0) | (this.dizzyT > 0 ? MORE.dizzy : 0) | (this.goneT > 0 ? MORE.gone : 0); }
+  flags() { return (this.froze > 0 ? MORE.ice : 0) | (this.ballT > 0 ? MORE.heavy : 0) | (this.dizzyT > 0 ? MORE.dizzy : 0) | (this.goneT > 0 ? MORE.gone : 0) | (this.G.gun.power > 0 && this.G.vm.shown === 'rail' ? MORE.rail : 0); }
   draw(dt) {
     this.nearby(dt); const O = this.O, S = this.S, G = this.G, me = this.self(), list = me ? [[me, O.St.pw, this.flags()]] : [], T = G.time; for (const r of O.R.values()) { const b = this.other(r); if (b) list.push([b, r.St.pw || NIL, r.t ? (r.t.ball > 0 ? MORE.heavy : 0) | (r.t.dizzy > 0 ? MORE.dizzy : 0) : r.flags]); }
     for (const [b, W, fl] of list) {

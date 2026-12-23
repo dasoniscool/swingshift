@@ -342,4 +342,79 @@ def plasma(): # plasma cannon. The outline is a friend's Blender model (its unit
     caps+=[sweep([(math.cos(a)*math.cos(e)*.0486,yc+math.sin(a)*math.cos(e)*.0486,.0544+math.sin(e)*.0486) for e in [(-1.16+i*2.32/10) for i in range(11)]],.0022,.0012,'plate2edge',side=(-math.sin(a),math.cos(a),0),sub=2,sq=1.4,n=8) for a in(0,PI*2/3,PI*4/3)]
     join('PlCaps',caps,O,core); bpy.ops.mesh.primitive_uv_sphere_add(radius=R,segments=48,ring_count=28,location=O); q=C().object; apply(q); finish(q,'pball'); join('PlBall',[q],O,core)
     empty('PlMuzzle',(0,y1+.012,Z),g)
-def build(): pistol(); casing(); grapple(); portalgun(); ak(); rocket(); launcher(); plasma()
+def railgun(): # two long rails with a rack of coils between them. Same grip as the other guns. The top rail is hinged at the receiver: it opens for the reload
+    g=empty('Railgun'); P=[]; Z=.0570; YH=.1480; Y1=.5400; ZB=.0205; ZT=.0935
+    # receiver: a boxy shell with a pocket on each side
+    r=prof([(-.1000,.0120,.004),(.0700,.0120,.004),(.0860,-.0020,.004),(.1500,-.0020,.003),(.1500,.1060,.003),(.1360,.1140,.004),(-.0700,.1140,.006),(-.1000,.0980,.004)],.0620,'olive',raw=True)
+    cut(r,*[prof([(-.0560,.0400,.003),(.1400,.0400,.003),(.1400,.0740,.003),(-.0420,.0740,.003)],.0340,'olive',raw=True,x=sx*.0310,res=3) for sx in(-1,1)],*[cb((.0060,.0640,.0070),(sx*.0310,y,.0930)) for sx in(-1,1) for y in(.0940,.0110)],*[cb((.0060,.0700,.0060),(sx*.0310,-.0100,.0260)) for sx in(-1,1)],cb((.0190,.1040,.0140),(0,-.0220,.1140)),tidy=False)
+    finish(r,'olive',.0022,3,'oliveedge',30); P.append(r)
+    for sx in(-1,1): # in the pocket: a ribbed coolant tube behind a zig-zag truss
+        x=sx*.0165; P+=[cyl(.0105,.1900,(x,.0460,.0570),'black','Y',.0010,n=22)]+[torus(.0105,.0019,(x,-.0450+i*.0083,.0570),'rubber','Y',16,5) for i in range(23) if i not in(7,15)]
+        P+=[cyl(.0128,.0100,(x,y,.0570),'railm','Y',.0012,n=22,edge='railedge') for y in(.0130,.0800)]
+        q=[(-.0520,.0400),(-.0180,.0760),(.0160,.0390),(.0560,.0770),(.0960,.0380),(.1440,.0780)]
+        for a,b in zip(q,q[1:]): L=math.hypot(b[0]-a[0],b[1]-a[1]); P.append(box((.0046,L+.004,.0070),(sx*.0306,(a[0]+b[0])/2,(a[1]+b[1])/2),'olive',.0009,rot=(math.atan2(b[1]-a[1],b[0]-a[0]),0,0),seg=2,edge='oliveedge'))
+        P+=[box((.0020,.0030,.0080),(sx*.0332,a[0],a[1]),'ink',.0004,seg=1) for a in q[1:5]]+[screw((sx*.0314,y,z),.0030,out=sx) for y in(-.0880,) for z in(.0230,.0900)]
+        P+=[box((.0014,.0240,.0170),(sx*.0310,-.0800,.0560),'orange',.0004,edge='orangedge')]+[box((.0008,.0150-(i%2)*.0050,.0014),(sx*.0319,-.0780-(i%2)*.0025,.0505+i*.0036),'ink',0) for i in range(4)]
+    # rounded cover at the back with four vents
+    b=prof([(-.1900,.0420,.008),(-.1500,.0360,.008),(-.1380,.0130,.006),(-.1000,.0120),(-.1000,.1140),(-.1360,.1060,.030),(-.1900,.0860,.020)],.0580,'railm',.0040,seg=3,edge='railedge'); cut(b,*[cb((.0080,.0260,.0050),(sx*.0290,-.1200,.0500+i*.0095)) for sx in(-1,1) for i in range(4)]); P.append(b)
+    # skeleton stock: a tube on top, the diagonal strut up from the grip, a ridged rubber plate
+    P+=[prof([(-.2560,.0140,.006),(-.1980,.0180,.008),(-.1620,.0400,.006),(-.1620,.0780,.004),(-.2560,.0800,.004)],.0400,'black',.0040,edge='polyedge'), prof([(-.2500,.0470),(-.2060,.0470),(-.2020,.0540),(-.2500,.0540)],.0412,'ink',.0008), box((.0440,.0060,.0400),(0,-.1700,.0590),'hazard',.0016,edge='hazedge'), prof([(-.0480,-.1010,.004),(-.0270,-.1000,.004),(-.1960,.0260,.004),(-.2300,.0200,.004)],.0200,'railm',.0022,seg=3,edge='railedge')]
+    P.append(prof([(-.2860,-.0220,.008),(-.2560,-.0200,.006),(-.2500,.0100,.01),(-.2500,.0900,.006),(-.2820,.0940,.008),(-.2780,.0300,.03)],.0420,'butt',.0036,seg=3,angle=50)); P+=[box((.0434,.0120,.0030),(0,-.2760,z),'rubber',.0008,seg=1) for z in[-.0100+i*.0110 for i in range(9)]]
+    # the same grip as the other guns
+    P.append(prof([(-.030,.0130,.002),(.0290,.0130,.002),(.0315,-.016,.003),(.0065,-.1005,.004),(-.0445,-.0985,.006),(-.0435,-.080,.02),(-.0275,-.032,.02),(-.0225,-.011,.010)],.0262,'polymer',.0030,seg=4,angle=50,res=7)); RK=math.radians(15.5)
+    for sx in(-1,1):
+        P.append(prof([(-.0110,-.0185,.004),(.0240,-.0185,.004),(.0045,-.0900,.004),(-.0325,-.0885,.004)],.0030,'rubber',.0008,x=sx*.0133))
+        for r_ in range(11):
+            for q in range(5):
+                z=-.0245-r_*.0059; y=-.0045+q*.0062-(-z-.0185)*math.tan(RK)+(.0031 if r_%2 else 0)
+                if y>.0225-(-z-.0185)*.27: continue
+                P.append(box((.0016,.0042,.0042),(sx*.0149,y,z),'polyedge',.0006,rot=(PI/4,0,0),seg=1))
+    P.append(sweep([(0,.0200,-.0330),(0,.0480,-.0375),(0,.0800,-.0345),(0,.0900,-.0220),(0,.0940,-.0100)],[.0062]*5,[.0022]*5,'gunmetal',sq=1.5))
+    # magazine well
+    w=prof([(.0800,.0000),(.1500,.0000),(.1420,-.0300,.004),(.0930,-.0300,.004)],.0500,'olive',raw=True); cut(w,cb((.0345,.0390,.0900),(0,.1180,-.0180)),tidy=False); finish(w,'olive',.0022,3,'oliveedge',30); P.append(w)
+    # lower rail, the hand guard under it and the frame that carries the hinge
+    P.append(box((.0400,.3900,.0360),(0,.3400,ZB),'railm',.0022,edge='railedge')); P.append(box((.0540,.0260,.1130),(0,.1560,.0555),'black',.0030,edge='polyedge')); cut(P[-1],cb((.0420,.06,.0360),(0,.1560,Z)))
+    P.append(box((.0420,.1300,.0200),(0,.2450,-.0030),'polymer',.0060,edge='polyedge')); P+=[box((.0445,.0070,.0190),(0,.1900+i*.0122,-.0040),'rubber',.0040,seg=3) for i in range(10)]
+    def rail(z,s,O): # what both rails carry; s: which side the coils are on
+        O+=[box((.0470,.0360,.0420),(0,Y1-.0060,z),'butt',.0044,seg=3), box((.0430,.0060,.0380),(0,Y1-.0280,z),'railm',.0010,edge='railedge')]
+        for y in(.4800,.4460):
+            q=box((.0424,.0140,.0384),(0,y,z),'hazard',.0016,edge='hazedge'); O.append(q)
+            for sx in(-1,1): O+=[cyl(.0040,.0020,(sx*.0212,y,z),'ink','X',.0003,n=18), screw((sx*.0217,y,z),.0027,out=sx)]
+        for sx in(-1,1):
+            O.append(prof([(.1860,z+s*.0172),(.3900,z+s*.0172),(.3740,z+s*.0085),(.1960,z+s*.0085)],.0014,'hazard',.0004,x=sx*.0202,edge='hazedge'))
+            for i in range(5):
+                y=.1980+i*.0500+(.030 if i>3 else 0); O+=[screw((sx*.0205,y+k,z-s*.0040),.0034,m='ink',out=sx) for k in((.0150,.0330) if i<4 else())]; bpy.ops.object.text_add(location=(0,0,0)); t=C().object; t.data.body=str(i+1); t.data.size=.0115; t.data.extrude=.0003; t.data.align_x='CENTER'; t.data.align_y='CENTER'; t.data.resolution_u=1
+                t.rotation_euler=(PI/2,0,sx*PI/2); t.location=(sx*.0202,y,z-s*.0040); sel(t); bpy.ops.object.convert(target='MESH'); t=C().object; bpy.ops.object.transform_apply(location=True,rotation=True,scale=True); t.data.materials.clear(); t.data.materials.append(M['white']); O.append(t)
+    rail(ZB,1,P)
+    # the rack that holds the coils: a black ladder with a ring at every step
+    for sx in(-1,1): P+=[box((.0036,.3300,.0050),(sx*.0165,.3300,z),'black',.0008,seg=1) for z in(.0415,)]
+    P+=[box((.0300,.0060,.0050),(0,.1950+i*.0305,.0415),'black',.0008,seg=1) for i in range(10)]+[torus(.0140,.0030,(0,.1950+i*.0305,Z),'black','Y',22,6) for i in range(10)]
+    # flip-up sight: a square frame on two feet
+    s=box((.0300,.0050,.0300),(0,.1300,.1360),'black',.0018,edge='polyedge'); cut(s,cb((.0230,.02,.0225),(0,.1300,.1370))); P+=[s]+[box((.0060,.0140,.0080),(sx*.0120,.1300,.1180),'railm',.0012,edge='railedge') for sx in(-1,1)]
+    # little hood for the display
+    P.append(prof([(.0400,.1120),(.0980,.1120),(.0940,.1290,.002),(.0520,.1170,.002)],.0440,'black',.0014,edge='polyedge'))
+    join('RgBody',P,(0,0,0),g)
+    # what glows: three dashes on every coil, a thread along the inner edge of the rail, the triangle in the sight
+    G=[]
+    for i in range(10):
+        y=.1950+i*.0305; G+=[torus(.0168,.0009,(0,y+k,Z),'rcoil','Y',20,4) for k in(-.0016,.0016)]
+        if i<9: G+=[box((.0014,.0030,.0030),(sx*.0186,y+.0060+k*.0046,.0415),'rcoil',0) for sx in(-1,1) for k in range(5)]
+    join('RgCoil',G,(0,0,0),g)
+    join('RgSight',[mesh('t',[(-.0034,.1290,0.1325),(.0034,.1290,0.1325),(0,.1290,0.1385),(-.0034,.1306,0.1325),(.0034,.1306,0.1325),(0,.1306,0.1385)],[(0,1,2),(5,4,3),(0,3,4,1),(1,4,5,2),(2,5,3,0)],'cyan')],(0,0,0),g)
+    join('RgVent',[box((.0016,.0250,.0040),(sx*.0252,-.1200,.0500+i*.0095),'rvent',.0003) for sx in(-1,1) for i in range(4)],(0,0,0),g)
+    # display: lies on the receiver, tilted towards you
+    rot=(math.radians(16),0,0); c=(0,.0720,.1235); join('RgScreen',[box((.0380,.0380,.0016),c,'rscreen',.0004,rot=rot)],c,g)
+    # the bolt on top, driven back after every shot
+    join('RgBolt',[box((.0170,.0480,.0100),(0,-.0080,.1140),'chrome',.0020,edge='gunedge')]+[box((.0176,.0030,.0112),(0,-.0240+i*.0066,.1140),'gunmetal',.0006) for i in range(5)]+[cyl(.0046,.0200,(-.0170,-.0080,.1140),'steel','X',.0010,n=18,edge='gunedge'),cyl(.0070,.0100,(-.0300,-.0080,.1140),'orange','X',.0014,n=20,edge='orangedge')],(0,-.0080,.1140),g)
+    # top rail on its hinge
+    top=[]; rail(ZT,-1,top); top+=[box((.0400,.3650,.0360),(0,.3525,ZT),'railm',.0022,edge='railedge'), cyl(.0100,.0500,(0,.1660,ZT+.0040),'steel','X',.0014,n=26,edge='gunedge'), box((.0320,.0300,.0240),(0,.1790,ZT),'railm',.0020,edge='railedge')]+[cyl(.0052,.0530,(0,.1660,ZT+.0040),'orange','X',.0010,n=20,edge='orangedge')]+[box((.0220,.2300,.0030),(0,.3100,ZT+.0186),'polymer',.0010,edge='polyedge')]+[box((.0232,.0050,.0044),(0,.2050+i*.0150,ZT+.0190),'rubber',.0010,seg=1) for i in range(15)]
+    join('RgTop',top,(0,.1660,ZT+.0040),g); join('RgTopGlow',[box((.0014,.0030,.0030),(sx*.0186,.2010+i*.0305+k*.0046,.0745),'rcoil',0) for sx in(-1,1) for i in range(9) for k in range(5)],(0,.1660,ZT+.0040),bpy.data.objects['RgTop'])
+    tr=sweep([(0,.0585,.0120),(0,.0580,-.0050),(0,.0600,-.0140),(0,.0650,-.0232)],[.0036,.0036,.0034,.0030],[.0034,.0028,.0024,.0018],'orange'); join('RgTrigger',[tr],(0,.0585,.0080),g)
+    # magazine: a chunky box with a round button and three windows. Origin where it seats
+    O=(0,.1180,-.0300); m=[box((.0330,.0370,.0400),(0,.1180,-.0140),'gunmetal',.0020,edge='gunedge'), prof([(.0800,-.0320,.003),(.1560,-.0320,.003),(.1560,-.0860,.008),(.1460,-.0990,.004),(.0840,-.0900,.006)],.0480,'black',raw=True)]
+    cut(m[1],*[cb((.0060,.0230,.0110),(sx*.0245,.1030,-.0465-i*.0155)) for sx in(-1,1) for i in range(3)],*[cb((.0050,.0040,.0100),(sx*.0245,.0960+i*.0110,-.0930),rot=(-.16,0,0)) for sx in(-1,1) for i in range(5)],tidy=False); finish(m[1],'black',.0022,3,'polyedge',30)
+    for sx in(-1,1): m+=[cyl(.0110,.0060,(sx*.0240,.1370,-.0540),'polymer','X',.0014,n=26,edge='polyedge'), cyl(.0068,.0030,(sx*.0268,.1370,-.0540),'hazard','X',.0008,n=22,edge='hazedge'), box((.0030,.0100,.0080),(sx*.0245,.1370,-.0720),'polymer',.0010,edge='polyedge')]
+    join('RgMag',m,O,g)
+    for i in range(3): join('RgSlug%d'%i,[cyl(.0036,.0200,(sx*.0212,.1030,-.0465-i*.0155),'rcoil','Y',.0010,n=12) for sx in(-1,1)],(0,.1030,-.0465-i*.0155),bpy.data.objects['RgMag'])
+    empty('RgMuzzle',(0,Y1+.012,Z),g); empty('RgPort',(-.030,-.0100,.1140),g)
+def build(): pistol(); casing(); grapple(); portalgun(); ak(); rocket(); launcher(); plasma(); railgun()

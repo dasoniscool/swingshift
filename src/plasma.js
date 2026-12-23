@@ -10,7 +10,7 @@ vec2 plasma(vec3 p,float t){ vec3 w=p*1.5+20.+.95*vec3(n3(p*2.1+30.+t*.55),n3(p*
 export const time = { value: 0 }; // one clock for everything made of plasma
 
 // ── what the gun is made of
-const keep = (m, o) => { m.color = o.color.clone(); m.name = o.name; m.userData.plasma = true; return m; }; // the plain colour stays readable for places that bake models into one mesh
+export const keep = (m, o) => { m.color = o.color.clone(); m.name = o.name; m.userData.plasma = true; return m; }; // the plain colour stays readable for places that bake models into one mesh
 export const ballMat = src => keep(new T.ShaderMaterial({ uniforms: { t: time, q: { value: 1 }, lit: { value: 1 }, hot: { value: 0 }, sd: { value: Math.random() * 9 } }, vertexShader: 'varying vec3 o,n,e; void main(){ o=normalize(position); vec4 m=modelViewMatrix*vec4(position,1.); n=normalize(normalMatrix*normal); e=normalize(-m.xyz); gl_Position=projectionMatrix*m; }',
   fragmentShader: `varying vec3 o,n,e; uniform float t,q,lit,hot,sd; ${N3}
   void main(){ vec3 N=normalize(n), E=normalize(e); float c=max(dot(N,E),0.), rim=1.-c; vec2 f=plasma(o*1.25+sd,t); vec2 d=plasma(o*1.25*(1.-.35*c)+sd+5.,t*1.3); // a second layer, deeper in the glass
@@ -20,27 +20,27 @@ export const ballMat = src => keep(new T.ShaderMaterial({ uniforms: { t: time, q
 // light strips: a slow pulse at rest, a bright wave from the core to the muzzle with every shot. ax: 0 = runs along the barrel, 1 = all at once
 export const lineMat = (src, ax = 0) => keep(new T.ShaderMaterial({ uniforms: { t: time, q: { value: 1 }, fill: { value: 1 }, wave: { value: 9 } }, vertexShader: 'varying vec3 o; void main(){ o=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
   fragmentShader: `varying vec3 o; uniform float t,q,fill,wave; void main(){ float s=${ax ? '0.' : 'clamp((-o.z+.04)/.52,0.,1.)'}, w=${ax ? 'exp(-wave*wave*60.)' : 'exp(-pow((s-wave)*7.,2.))'}, on=smoothstep(s-.02,s+.02,fill*1.05-.02), p=.80+.20*sin(s*16.-t*5.); vec3 c=mix(vec3(.62,.20,1.55),vec3(1.75,1.0,2.35),.30+.45*p*q+.25*w); gl_FragColor=vec4(c*(.08+on*(.35+.65*q)*p+w*2.4)+vec3(.02,.012,.04),1.); }` }), src);
-const kind = { glow_line: s => lineMat(s), glow_plasma: s => lineMat(s, 1), plasma_ball: s => ballMat(s) };
+export const kind = { glow_line: s => lineMat(s), glow_plasma: s => lineMat(s, 1), plasma_ball: s => ballMat(s) };
 // gives a model its living materials. own = a private set (first person), otherwise everybody shares one
 const shared = {}; export function dress(root, own) { const M = {}; root.traverse(o => { const n = o.isMesh && o.material.name; if (!kind[n]) return; const set = own ? M : shared; o.material = set[n] ||= kind[n](o.material); if (own) o.material.userData.own = true; }); return own ? M : shared; }
 
 // ── quads that face you: glows, the orb, its flame, lightning. One draw call. Also used in first person, around the core and the muzzle
 export class Quads {
-  constructor(scene, n = 900) {
-    this.n = n; this.i = 0; this.list = []; const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const A = (k, s) => { const a = new T.InstancedBufferAttribute(new Float32Array(n * s), s); a.setUsage(T.DynamicDrawUsage); g.setAttribute(k, a); return a; }; this.a = A('a', 3); this.b = A('b', 3); this.c = A('c', 4); this.w = A('w', 4); this.all = [this.a, this.b, this.c, this.w]; g.instanceCount = 0;
+  constructor(scene, n = 900, tint = [.75, .26, 1.7], hot = [2.6, 2.1, 3.1]) {
+    this.n = n; this.i = 0; this.tint = tint; this.list = []; const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const A = (k, s) => { const a = new T.InstancedBufferAttribute(new Float32Array(n * s), s); a.setUsage(T.DynamicDrawUsage); g.setAttribute(k, a); return a; }; this.a = A('a', 3); this.b = A('b', 3); this.c = A('c', 4); this.w = A('w', 4); this.all = [this.a, this.b, this.c, this.w]; g.instanceCount = 0;
     // w: size, kind (0 glow, 1 ball, 2 flame, 3 lightning), seed, length in ball sizes
-    this.mesh = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { t: time },
+    this.mesh = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { t: time, hc: { value: V(...hot) } },
       vertexShader: `attribute vec3 a,b; attribute vec4 c,w; varying vec2 u; varying vec4 vc,vw; varying vec3 ex,ey,ez; void main(){ vc=c; vw=w; ex=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]); ey=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); ez=vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]); vec4 A=viewMatrix*vec4(a,1.);
         if(w.y<1.5){ float s=w.y>.5?2.6:1.; u=vec2(position.x*2.-1.,position.y)*s; A.xy+=u*w.x; gl_Position=projectionMatrix*A; return; }
         vec3 B=(viewMatrix*vec4(b,1.)).xyz, A1=A.xyz; if(A1.z>-.06&&B.z<-.06) A1=mix(A1,B,(A1.z+.06)/(A1.z-B.z)); else if(B.z>-.06&&A1.z<-.06) B=mix(B,A1,(B.z+.06)/(B.z-A1.z)); u=vec2(position.x,position.y); vec3 P=mix(A1,B,u.x), d=normalize(B-A1+vec3(1e-5)), s=normalize(cross(d,normalize(P))+vec3(1e-5)); float W=w.y>2.5?max(w.x,-P.z*.0024):w.x; P+=s*u.y*W; gl_Position=projectionMatrix*vec4(P,1.); }`,
-      fragmentShader: `varying vec2 u; varying vec4 vc,vw; varying vec3 ex,ey,ez; uniform float t; ${N3}
+      fragmentShader: `varying vec2 u; varying vec4 vc,vw; varying vec3 ex,ey,ez; uniform float t; uniform vec3 hc; ${N3}
       void main(){ if(vw.y<.5){ float g=pow(max(0.,1.-length(u)),2.4); gl_FragColor=vec4(vc.rgb*g*vc.a,0.); return; }
         if(vw.y<1.5){ float r=length(u); if(r>2.6) discard; vec3 n=vec3(u,sqrt(max(1.-r*r,0.))); vec3 o=ex*n.x+ey*n.y+ez*n.z; float a=t*3.1+vw.z*6.; o.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*o.xz; vec2 f=plasma(o*1.35+vw.z*7.,t*1.8); float body=smoothstep(1.,.90,r), halo=exp(-max(r-1.,0.)*2.5)*smoothstep(2.6,1.2,r), rim=1.-n.z;
           vec3 c=mix(vec3(.13,.02,.50),vec3(.52,.13,1.35),smoothstep(.2,.8,f.y))+vec3(1.7,1.05,2.2)*f.x*1.3+vec3(.80,.32,1.5)*pow(rim,1.8)+vec3(.45,.25,.7)*exp(-r*r*3.2); float lick=.75+.5*n3(vec3(u*1.6,t*4.+vw.z*9.)); gl_FragColor=vec4((c*body*.66+vc.rgb*halo*(1.-body)*.85*lick)*vc.a,body*.95*vc.a); return; }
         if(vw.y<2.5){ // the flame it drags behind: blunt in front, torn into tongues at the back
           float X=u.x*vw.w, y=u.y*1.9, g=max(X-1.2,0.)/(vw.w-1.2), h=X<1.2?1.18*sqrt(max(0.,1.-pow((1.2-X)/1.2,2.))):1.18*pow(1.-g,.62); float n=n3(vec3(X*.85-t*17.,y*1.1+vw.z*20.,t*2.+vw.z*30.))-.5, m=n3(vec3(X*2.1-t*26.,y*2.6+vw.z*11.,t*3.))-.5; y+=(n*1.25+m*.5)*smoothstep(.6,3.2,X); float e=smoothstep(h,h*.35,abs(y)); float r1=1.-abs(2.*n3(vec3(X*.50-t*12.,y*2.4+vw.z*17.,t*1.4))-1.), thr=pow(r1,7.), tear=smoothstep(g*1.25-.30,g*1.25+.12,n3(vec3(X*1.1-t*19.,y*1.7+5.,vw.z*40.))); float I=e*tear*(1.-g*.55);
           float front=smoothstep(2.4,.2,X); vec3 c=mix(vec3(.30,.05,.95),vec3(.86,.26,1.75),e)*.95+vec3(1.9,1.0,2.5)*thr*1.1+vec3(.8,.45,1.2)*front*e*.45; gl_FragColor=vec4(c*I*.8*vc.a,min(1.,I*.45*vc.a)); return; }
-        float y=abs(u.y), core=smoothstep(.34,.10,y), gl=pow(max(0.,1.-y),2.6); gl_FragColor=vec4((vec3(2.6,2.1,3.1)*core+vc.rgb*gl*.85)*vc.a,core*.5*min(vc.a,1.)); }` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; scene.add(this.mesh);
+        float y=abs(u.y), core=smoothstep(.34,.10,y), gl=pow(max(0.,1.-y),2.6); gl_FragColor=vec4((hc*core+vc.rgb*gl*.85)*vc.a,core*.5*min(vc.a,1.)); }` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; scene.add(this.mesh);
   }
   put(k, a, b, size, col, al = 1, seed = 0, len = 0) { const i = this.i; if (i >= this.n) return; this.a.setXYZ(i, a.x, a.y, a.z); this.b.setXYZ(i, b.x, b.y, b.z); this.c.setXYZW(i, col[0], col[1], col[2], al); this.w.setXYZW(i, size, k, seed, len); this.i++; }
   // a bolt of lightning between two points; it redraws itself a few times while it lives, and may fork
@@ -49,7 +49,7 @@ export class Quads {
   begin(dt) { this.i = 0; this.list = this.list.filter(l => (l.t += dt) < l.life); }
   end() {
     for (const l of this.list) { if ((l.n -= 1) <= 0) { l.n = 3; const D = v1.copy(l.b).sub(l.a), L = D.length(), n = cl(Math.round(L / .28), 4, 13); D.divideScalar(L || 1); const x = v2.crossVectors(D, Math.abs(D.y) < .9 ? UP : v3.set(1, 0, 0)).normalize().clone(), y = v3.crossVectors(x, D).clone(); l.pts = Array.from({ length: n + 1 }, (_, i) => { const k = i / n, s = Math.sin(k * Math.PI) ** .6 * L * l.wild; return l.a.clone().lerp(l.b, k).addScaledVector(x, i && i < n ? R(s) : 0).addScaledVector(y, i && i < n ? R(s) : 0); }); }
-      const k = 1 - l.t / l.life, al = Math.min(1, k * 1.6) * (.65 + .35 * Math.random()), P = l.pts; for (let i = 0; i < P.length - 1; i++) this.put(3, P[i], P[i + 1], l.w * (1 - .5 * i / P.length), [.75, .26, 1.7], al); }
+      const k = 1 - l.t / l.life, al = Math.min(1, k * 1.6) * (.65 + .35 * Math.random()), P = l.pts; for (let i = 0; i < P.length - 1; i++) this.put(3, P[i], P[i + 1], l.w * (1 - .5 * i / P.length), this.tint, al); }
     const n = this.i; this.mesh.geometry.instanceCount = n; if (n) for (const a of this.all) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
   }
 }

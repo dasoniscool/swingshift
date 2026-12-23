@@ -8,6 +8,7 @@ let NOISE; const noise = () => { if (NOISE) return NOISE; // soft cloud pattern 
   for (let i = 0; i < N * N; i++) d.fill(cl((f[i] - .2) / .56, 0, 1) * 255, i * 4, i * 4 + 4); NOISE = new T.DataTexture(d, N, N); NOISE.wrapS = NOISE.wrapT = T.RepeatWrapping; NOISE.minFilter = NOISE.magFilter = T.LinearFilter; NOISE.needsUpdate = true; return NOISE; };
 const RAMP = 'vec3 fire(float h){ return mix(mix(vec3(.42,.035,.005),vec3(1.75,.40,.045),smoothstep(0.,.5,h)),vec3(3.0,1.75,.62),smoothstep(.55,1.35,h)); }';
 const VRAMP = 'vec3 fire(float h){ return mix(mix(vec3(.14,.02,.46),vec3(.72,.22,1.75),smoothstep(0.,.5,h)),vec3(2.0,1.45,2.9),smoothstep(.55,1.35,h)); }'; // the same fire, made of plasma
+const BRAMP = 'vec3 fire(float h){ return mix(mix(vec3(.01,.08,.46),vec3(.16,.72,1.9),smoothstep(0.,.5,h)),vec3(1.5,2.2,3.1),smoothstep(.55,1.35,h)); }'; // and once more for the railgun
 const quads = (n, attrs) => { const g = new T.InstancedBufferGeometry(), A = {}; g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const [k, s] of Object.entries(attrs)) { A[k] = new T.InstancedBufferAttribute(new Float32Array(n * s), s); A[k].setUsage(T.DynamicDrawUsage); g.setAttribute(k, A[k]); } g.instanceCount = 0; return [g, A]; };
 const send = (g, A, n) => { g.instanceCount = n; for (const a of Object.values(A)) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } };
 
@@ -18,10 +19,10 @@ export class Puffs {
     this.mesh = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { map: { value: noise() }, near: { value: near } },
       vertexShader: `attribute vec3 a; attribute vec4 b,c,pl; varying float hp; uniform float near; varying vec2 u,r; varying vec4 vb,vc; varying float f;
       void main(){ r=position.xy; float k=cos(b.y), s=sin(b.y); u=mat2(k,-s,s,k)*r; vb=b; vc=c; vec4 p=viewMatrix*vec4(a,1.); float L=length(p.xyz); f=smoothstep(.25*near,1.7*near,L); p.xy+=r*b.x; vec3 w=a+(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*r.x+vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*r.y)*b.x; hp=(dot(w,pl.xyz)-pl.w)/(.12+b.x*.45); p.xyz*=1.-min(.45,b.x*.55/max(L,.01)); gl_Position=projectionMatrix*p; }`, // nudged toward the eye so it does not get sliced by the wall it sits on
-      fragmentShader: `varying vec2 u,r; varying vec4 vb,vc; varying float f,hp; uniform sampler2D map; ${violet ? VRAMP : RAMP}
+      fragmentShader: `varying vec2 u,r; varying vec4 vb,vc; varying float f,hp; uniform sampler2D map; ${violet === 'blue' ? BRAMP : violet ? VRAMP : RAMP}
       void main(){ float age=vb.w, l=length(u); if(l>1.) discard; vec2 q=u*.30+vb.z*vec2(7.3,3.1); float n=texture2D(map,q+vec2(0.,age*.10)).r*.65+texture2D(map,q*2.3-vec2(age*.16,0.)).r*.35;
         float body=smoothstep(1.,.12,l+(n-.5)*.85), e=age*age*.85, a=smoothstep(e,e+.42,body*(.45+n*.85))*vc.y*f*smoothstep(0.,1.,hp); if(a<.004) discard;
-        float h=vc.x*(1.-age*vc.z)*(n*.9+.75-l*.75), hot=smoothstep(.06,.42,h); float lit=.62+.38*clamp(r.y*.75+(n-.5)*1.3+.15,-1.,1.); vec3 smoke=vec3(vc.w)*lit*vec3(1.,.985,.97); smoke${violet ? '*=vec3(.86,.80,1.1); smoke+=vec3(.30,.08,.62)' : '+=vec3(.55,.17,.04)'}*smoothstep(.0,.3,h)*(1.-hot);
+        float h=vc.x*(1.-age*vc.z)*(n*.9+.75-l*.75), hot=smoothstep(.06,.42,h); float lit=.62+.38*clamp(r.y*.75+(n-.5)*1.3+.15,-1.,1.); vec3 smoke=vec3(vc.w)*lit*vec3(1.,.985,.97); smoke${violet === 'blue' ? '*=vec3(.84,.92,1.08); smoke+=vec3(.03,.22,.62)' : violet ? '*=vec3(.86,.80,1.1); smoke+=vec3(.30,.08,.62)' : '+=vec3(.55,.17,.04)'}*smoothstep(.0,.3,h)*(1.-hot);
         gl_FragColor=vec4(mix(smoke,fire(h),hot)*a,a*(1.-hot*.22)); }` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; scene.add(this.mesh);
   }
   // heat: how hot it starts, cool: how fast it stops glowing, tone: brightness of the smoke

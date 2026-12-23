@@ -1,6 +1,6 @@
 // What happens to a body: it comes apart at the joints, bursts, or is cut exactly along a plane. Pieces, bones and blood are all simulated, and blood stays where it lands.
 import * as T from 'three';
-import { BODY, Targets, rim } from './targets.js'; import { Slash, carve, touches, MOST } from './carve.js';
+import { BODY, Targets, rim } from './targets.js'; import { Ash, ashMat, flakes } from './ash.js'; import { Slash, carve, touches, MOST } from './carve.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), rnd = (a = 1) => (Math.random() * 2 - 1) * a, cl = T.MathUtils.clamp, v1 = V(), v2 = V(), v3 = V(), v4 = V(), m1 = new T.Matrix4(), m2 = new T.Matrix4(), q1 = new T.Quaternion();
 const { GEO, HIP } = BODY, SOLID = ['DPelvis', 'DChest', 'DHead', 'UL', 'UR', 'FL', 'FR', 'TL', 'TR', 'SL', 'SR'];
 // joint: [name, parent part, child part, stump size, how far out the stump sits]
@@ -53,7 +53,7 @@ const single = L => { if (L.length === 1) return L[0]; const A = [[], [], []]; f
 // what a message says about how someone died -> what the body needs to know. at: where the body stands on this screen
 export function manner(m, at) {
   const ok = a => Array.isArray(a) && a.every(Number.isFinite), g = m?.g; if (g === 1) return { kind: 'punch', hard: m.d > 75 }; if (g === 2) return { kind: 'blast', from: ok(m.x) && m.x.length === 3 ? V(...m.x) : null, pw: Number.isFinite(m.y) ? cl(m.y, 0, 1) : .3 };
-  if (g === 3 && Array.isArray(m.c)) { const f = m.c.slice(0, 2).map(a => Slash.unpack(a, at)).filter(f => f && f.e.distanceTo(at) < 500); if (f.length) return { kind: 'slice', fans: f }; } return { kind: 'bullet' };
+  if (g === 3 && Array.isArray(m.c)) { const f = m.c.slice(0, 2).map(a => Slash.unpack(a, at)).filter(f => f && f.e.distanceTo(at) < 500); if (f.length) return { kind: 'slice', fans: f }; } if (g === 4) return { kind: 'ash' }; return { kind: 'bullet' };
 }
 const LINES = MOST + 16, SEAM = { v: `#include <common>
 varying vec3 vWP;`, f: `#include <common>
@@ -193,6 +193,7 @@ export class Gore {
   hit(p, d, zone, k = 1) { const b = v1.copy(d).negate().clone(); this.spray(p, b, Math.round(5 * k), 3.6); this.spray(p, d.clone(), Math.round(9 * k), 7, .28); this.mist(p, d.clone(), 2, 2.4, .13 + .05 * k); this.splash(p, Math.round(1 + k), 5, .24 + .08 * k, d.clone(), .22); }
   // o: { m (part -> world matrix), geo(part), mat, size, vel, zone, p, d, kind: bullet | punch | blast | slice, fans, life, hold }
   kill(o) {
+    if (o.kind === 'ash') { const see = this.cine?.() && !!this.onStage, c = new Ash(this, o, see); if (see) this.onStage(c, o); this.list.push(c); while (this.list.length > 7) this.list.shift().dispose(); this.sound('ashes', c.mid, 1); return c; }
     if (o.kind === 'blast' && o.from) o = { ...o, p: o.from }; const c = new Corpse(this, { kind: 'bullet', ...o }); if (o.kind === 'slice' && this.cine?.() && c.cutAny) { c.stage(o); this.onStage?.(c, o); } const p = o.p, d = o.d, K = o.kind || 'bullet', mid = c.main.c.clone(); this.list.push(c); while (this.list.length > 7) this.list.shift().dispose();
     if (K === 'blast') { const w = o.pw ?? .3, f = d.clone().normalize(); this.spray(mid, UP, 120 + 170 * w | 0, 11 + 7 * w, 1.6, 1.8 + .5 * w); this.spray(mid, f, 60 + 150 * w | 0, 15 + 9 * w, .5, 1.6 + .5 * w); this.spray(mid, f.clone().negate(), 30 + 60 * w | 0, 9 + 5 * w, .8, 1.7); this.mist(mid, UP, 14 + 14 * w | 0, 9 + 7 * w, .6 + .5 * w, .25 + .2 * w); this.mist(mid, f, 6 + 12 * w | 0, 10 + 5 * w, .5 + .3 * w, .2);
       this.splash(mid, 46 + 44 * w | 0, 9 + 9 * w, .95 + .35 * w); this.splash(mid, 14 + 34 * w | 0, 12 + 14 * w, 1 + .5 * w, f.clone(), .5); this.splash(mid, 12 + 8 * w | 0, 5, 1.5 + .5 * w, V(0, -1, 0), .8);
@@ -212,5 +213,5 @@ export class Gore {
   }
   // the first cut of a game would be slow: let the browser get to know the code while the level loads
   practise(geo) { if (this.fit) return; this.fit = true; const e = V(0, 0, 3), m = new T.Matrix4(); for (let j = 0; j < 5; j++) for (const k of ['DChest', 'UL', 'TL']) carve(geo(k), m, Slash.from(e, Array.from({ length: 14 }, (_, i) => V(-.4 + i * .062, (i % 2 ? .05 : -.05) + j * .01, 0).sub(e).normalize()))); }
-  warm(show) { for (const g of this.gibs) { show(g.m); g.m.count = 1; } this.dummy = this.dummy || [this.skin, this.wet, this.seam = seamed(), ...Object.values(this.cap)].map(m => { const x = new T.Mesh(this.geo.GGib3, m); x.visible = false; this.scene.add(x); return x; }); this.dummy.forEach(show); show(this.dm); show(this.mm); this.dm.geometry.instanceCount = this.mm.geometry.instanceCount = 1; }
+  warm(show) { if (!this.ashes) { const U = ashMat(), x = new T.Mesh(this.geo.GGib3, U), f = flakes(4, U.userData.U); this.ashes = [x, f.m]; for (const a of this.ashes) { a.visible = false; this.scene.add(a); } } this.ashes.forEach(show); for (const g of this.gibs) { show(g.m); g.m.count = 1; } this.dummy = this.dummy || [this.skin, this.wet, this.seam = seamed(), ...Object.values(this.cap)].map(m => { const x = new T.Mesh(this.geo.GGib3, m); x.visible = false; this.scene.add(x); return x; }); this.dummy.forEach(show); show(this.dm); show(this.mm); this.dm.geometry.instanceCount = this.mm.geometry.instanceCount = 1; }
 }
