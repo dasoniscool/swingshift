@@ -27,8 +27,12 @@ export function cleanLook(L) {
   const out = {}; if (!L || typeof L !== 'object') return out; for (const id in WEAPONS) { const s = L[id]; if (!s || typeof s !== 'object') continue; const o = {}, p = {};
     if (s.p && typeof s.p === 'object') for (const k in WEAPONS[id].p) { const q = s.p[k], c = q && hex(q.c, null); if (!c) continue; p[k] = { c }; const f = one(FINISH, q.f), m = one(PATTERN, q.m); if (f !== 'orig') p[k].f = f; if (m !== 'none') { p[k].m = m; p[k].s = num(q.s, .4, 2.5, 1); } if (f === 'shift' || m !== 'none') p[k].d = hex(q.d, '#ffffff'); }
     if (Object.keys(p).length) o.p = p; if (HASTRAIL.includes(id) && s.t && typeof s.t === 'object') { const m = one(TRAILS, s.t.m), w = num(s.t.w, .5, 2.5, 1), l = num(s.t.l, .4, 2.5, 1); if (m !== 'off' || w !== 1 || l !== 1) o.t = { m, c: hex(s.t.c, '#ff7a1f'), d: hex(s.t.d, '#4f9bff'), w, l }; }
+    if (id === 'portal' && s.r && typeof s.r === 'object') { const r = { a: hex(s.r.a, RIM.a), b: hex(s.r.b, RIM.b), m: one(RIMS, s.r.m) }; if (r.a !== RIM.a || r.b !== RIM.b || r.m !== 'std') o.r = r; }
     if (OPTICS[id] && OPTICS[id].some(q => q.id === s.o) && s.o !== OPTICS[id][0].id) o.o = s.o; const at = num(s.a, -1, 1, 0); if (OPTICS[id] && at) o.a = at; if (Object.keys(o).length) out[id] = o; } return out;
 }
+// the two holes of the portal gun: a colour each, and what the rim is made of
+export const RIMS = [['std', 'Classic'], ['fire', 'Flames'], ['volt', 'Lightning'], ['star', 'Stardust'], ['rain', 'Rainbow']], RIM = { a: '#2d8cff', b: '#ff8a1f', m: 'std' }, PAIRS = [['Classic', '#2d8cff', '#ff8a1f'], ['Toxic', '#6dff3a', '#a63aff'], ['Bubblegum', '#ff5fd0', '#5ec8ff'], ['Lava', '#ff2f1a', '#ffb52e'], ['Ice', '#9fe8ff', '#3f5bff'], ['Royal', '#ffce3a', '#7a3cff'], ['Void', '#6a1cff', '#ff2c6b'], ['Mint', '#2effc0', '#ffe14d'], ['Ghost', '#ffffff', '#8d9aa8'], ['Watermelon', '#ff4a66', '#35d06a']];
+export const rimOf = L => ({ ...RIM, ...L?.portal?.r });
 export const kindOf = St => St?.snipe ? 'snipe' : St?.rail ? 'rail' : St?.rocket === 2 ? 'plasma' : St?.rocket ? 'rpg' : St?.auto ? 'ak' : 'gun';
 
 // ── paint

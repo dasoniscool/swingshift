@@ -1,6 +1,6 @@
 // Everything a player has set up for themselves: colours, optics, trails and crosshairs. Loads it, saves it, and puts it on the guns, on the body others see and on the screen.
 import * as T from 'three';
-import { cleanLook, trailOf, kindOf, paint, WEAPONS, HASTRAIL } from './look.js'; import { PANE } from './optics.js'; import { cleanCross, drawCross, BASE } from './crosshair.js';
+import { rimOf, cleanLook, trailOf, kindOf, paint, WEAPONS, HASTRAIL } from './look.js'; import { PANE } from './optics.js'; import { cleanCross, drawCross, BASE } from './crosshair.js';
 const N = 640;
 export class Gear {
   constructor(G) {
@@ -9,7 +9,8 @@ export class Gear {
   }
   skin(id) { return this.L[id] ||= {}; }
   // id: only this weapon
-  wear(id) { const { vm, models } = this.G; for (const k in id ? { [id]: 1 } : WEAPONS) vm.wear(k, this.L[k], models); this.body(this.G.body3(), id); if (!id || id === 'grapple') paint(this.G.claw(), 'grapple', this.L.grapple); if (!id || id === 'snipe') this.scope(); }
+  wear(id) { const { vm, models } = this.G; for (const k in id ? { [id]: 1 } : WEAPONS) vm.wear(k, this.L[k], models); this.body(this.G.body3(), id); if (!id || id === 'grapple') paint(this.G.claw(), 'grapple', this.L.grapple); if (!id || id === 'snipe') this.scope(); if (!id || id === 'portal') this.rims(); }
+  rims() { const { pv, vm } = this.G, r = rimOf(this.L); vm.pgCol?.set(r.a); this.G.mine?.().forEach((X, i) => { if (!X) return; const c = i ? r.b : r.a; X.hue?.set(c); pv?.tint(X, { c, m: r.m }); }); } // the portals that are already open
   body(b, id) { if (b && (b.look || Object.keys(this.L).length)) b.wear(this.L, id); }
   scope() { this.G.aim.use(this.G.vm.optic.snipe, this.X.scope); }
   save() { this.G.store.set('look', this.L = cleanLook(this.L)); } saveCross() { this.G.store.set('cross', this.X); this.k = this.hk = ''; this.scope(); }
