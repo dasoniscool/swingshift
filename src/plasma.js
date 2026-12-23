@@ -2,7 +2,7 @@
 // The flight itself is an ordinary bullet (gun.js) with spec.rocket = 2: it explodes like a rocket, so every power card works on it too.
 import * as T from 'three';
 import { Puffs } from './rockets.js';
-export const PLASMA = 7.65, NEAR = 3, FUSE = 82; // how far the blast reaches, how close it must pass someone to go off by itself, and how far an orb flies before it goes off by itself (metres)
+export const PLASMA = 4.2, NEAR = 1.9, FUSE = 82; // how far the blast reaches, how close it must pass someone to go off by itself, and how far an orb flies before it goes off by itself (metres)
 export const VIOLET = [.62, .22, 1], LIGHT = new T.Vector3(.62, .30, 1.15); // colour of the shot, and of the light it throws on the map
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), R = (a = 1) => (Math.random() * 2 - 1) * a, cl = T.MathUtils.clamp, UP = V(0, 1, 0), v1 = V(), v2 = V(), v3 = V(), q1 = new T.Quaternion();
 const N3 = `float h3(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); } float n3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
@@ -89,7 +89,7 @@ export class Plasma {
     time.value = (time.value + dt) % 600; const Q = this.q, F = this.G.fx, W = this.G.W; Q.begin(dt); for (const l of this.late) if ((l.t -= dt) <= 0) { l.done = true; l.f(); } this.late = this.late.filter(l => !l.done);
     const L = bullets.list.filter(b => b.spec.rocket === 2 && b.live && !b.hush), thin = Math.max(1, L.length / 5); let best = null, bd = 1e9, at = null;
     for (const b of L) {
-      const h = bullets.at(b, V()), grow = 1 - .72 * Math.exp(-b.t * 13), r = (.115 + b.spec.rad * .46) * grow * (1 + .05 * Math.sin(b.t * 31)), sd = b.seed ??= Math.random(), col = b.spec.gen ? GLOW : tint(b), len = Math.min(12, 1.8 + b.s / Math.max(r, .05) * .55), fr = cl((W && b.spec.fuse ? b.s - b.spec.fuse + 14 : 0) / 14, 0, 1); // the last metres before the fuse runs out it flickers and swells
+      const h = bullets.at(b, V()), grow = 1 - .72 * Math.exp(-b.t * 13), r = (.115 + b.spec.rad * .46) * (b.spec.tiny || 1) * grow * (1 + .05 * Math.sin(b.t * 31)), sd = b.seed ??= Math.random(), col = b.spec.gen ? GLOW : tint(b), len = Math.min(12, 1.8 + b.s / Math.max(r, .05) * .55), fr = cl((W && b.spec.fuse ? b.s - b.spec.fuse + 14 : 0) / 14, 0, 1); // the last metres before the fuse runs out it flickers and swells
       const rr = r * (1 + fr * (.28 + .22 * Math.sin(b.t * 60))); Q.put(0, h, h, rr * 6, col, (.30 + .3 * fr) * cl(h.distanceTo(cam.position) / 5, .15, 1), 0); Q.put(2, v1.copy(h).addScaledVector(b.d, rr * 1.2).clone(), h.clone().addScaledVector(b.d, -rr * (len - 1.2)), rr * 2.1, col, 1, sd, len); Q.put(1, h, h, rr, col, 1, sd);
       // little bolts crawl over it and jump to walls it passes
       if (Math.random() < dt * (18 + 40 * fr) / thin) { const d = V(R(), R(), R()).normalize(); Q.bolt(h.clone().addScaledVector(d, rr * .8), h.clone().addScaledVector(d, rr * (2 + Math.random() * 1.6)).addScaledVector(b.d, -rr * 1.4), .016 + rr * .05, .07, .22); }

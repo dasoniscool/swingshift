@@ -162,7 +162,7 @@ export class Powers {
   nearby(dt) {
     const O = this.O, G = this.G; for (const b of G.bullets.list) {
       if (!b.live || b.spec.rocket !== 2 || b.t < .05) continue; const mine = b.own; if (!mine && !this.lab) continue; const who = mine ? this.foes(O.me) : [this.self()];
-      for (const f of who) { if (!f) continue; const past = v1.copy(b.p).sub(f.c).dot(b.d), D = f.c.distanceTo(b.p); if (past < 0 || D > NEAR + .45 * f.size + b.spec.speed * dt) continue; const p = b.p.clone().addScaledVector(b.d, -Math.min(past, b.spec.speed * dt, b.s)); if (p.distanceTo(f.c) > NEAR + .45 * f.size || this.wall(p, f.c)) continue; b.live = false; b.p.copy(p); const h = { p, d: b.d.clone() }; mine ? O.rocketBlast(h, b, null) : O.foeBlast(h, b, false); break; }
+      for (const f of who) { if (!f) continue; const past = v1.copy(b.p).sub(f.c).dot(b.d), D = f.c.distanceTo(b.p); if (past < 0 || D > NEAR * (b.spec.tiny || 1) + .45 * f.size + b.spec.speed * dt) continue; const p = b.p.clone().addScaledVector(b.d, -Math.min(past, b.spec.speed * dt, b.s)); if (p.distanceTo(f.c) > NEAR * (b.spec.tiny || 1) + .45 * f.size || this.wall(p, f.c)) continue; b.live = false; b.p.copy(p); const h = { p, d: b.d.clone() }; mine ? O.rocketBlast(h, b, null) : O.foeBlast(h, b, false); break; }
     }
   }
   steer(r, d) { if (d.length !== 9 || !num(...d.slice(2))) return; for (const b of this.G.bullets.list) if (b.live && b.who === r.id && b.sd === d[2] && b.spec.rocket) { b.p.set(d[3], d[4], d[5]); b.d.set(d[6], d[7], d[8]).normalize(); b.off.multiplyScalar(.5); } }

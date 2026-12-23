@@ -1,0 +1,10 @@
+// Damage and size of the little shots of Splitter and Trident, without a browser. node tools/splitcheck.mjs
+import { build as pack } from 'esbuild'; import { writeFileSync, rmSync } from 'fs';
+const out = 'tools/_splitcheck.out.mjs'; await pack({ stdin: { contents: `export { Online } from './src/online.js'; export { build, damage } from './src/cards.js'; export { PLASMA } from './src/plasma.js'; export * as T from 'three';`, resolveDir: process.cwd() }, bundle: true, format: 'esm', platform: 'neutral', mainFields: ['module', 'main'], outfile: out, logLevel: 'error' });
+globalThis.window = globalThis; globalThis.self = globalThis; globalThis.location = { search: '', hash: '', href: 'http://x/' }; globalThis.document = { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => ({}) }), style: {} }), addEventListener() {}, querySelector: () => null };
+try { const { Online, build, damage, PLASMA, T } = await import('../' + out); const V = (...a) => new T.Vector3(...a);
+  for (const L of [['trident'], ['split'], ['trident', 'split'], ['plasma'], ['plasma', 'trident', 'split'], ['rpg', 'split']]) {
+    const St = build(L), list = [], G = { bullets: { fire: (o, d, m, spec, x) => { const b = { p: o, d, spec, bounces: 0, s: 20, ...x }; list.push(b); return b; } }, fx: { glow: { add() {} } }, au: {} }, me = Object.assign(Object.create(Online.prototype), { G, St, pw: { phantoms() {}, mult: () => 1 }, moment: () => ({}), R: new Map(), hp: 100 });
+    me.volley(V(), V(0, 0, -1), V(), 1, 0, St, { own: true }); if (St.split) for (const b of [...list]) me.bulletHit('split', { b, p: b.p });
+    const D = list.map(b => damage(St, 'body', me.facts(b, St, null))); console.log(L.join('+').padEnd(22), D.map((d, i) => d.toFixed(1) + (list[i].spec.tiny ? '(x' + list[i].spec.tiny.toFixed(2) + ')' : '')).join(' '), '| all', D.reduce((a, b) => a + b).toFixed(0), St.rocket === 2 ? '| blast m ' + list.map(b => ((PLASMA + b.spec.rad * 2.5) * (b.spec.tiny || 1)).toFixed(1)).join(' ') : ''); }
+} finally { rmSync(out, { force: true }); }
