@@ -41,6 +41,6 @@ Main menu > Prop Hunt for solo rounds against computer players, or pick Game: Pr
 
 ## Size, gore, sword, cinematic
 - `src/size.js`: how much bigger than 1.8 m everyone is. Portals (`HW`, `HH` in portals.js) should grow with it. Then run `npm test`: the bot shows whether every level can still be finished.
-- `src/gore.js` bodies that come apart, blood and marks. `src/carve.js` cuts a body along any drawn line. `src/sword.js` draws the line and sends it. `src/cine.js` is the cinematic mode (switch in the options).
+- `src/gore.js` bodies that come apart, blood and marks. Joints have limits and muscles that let go (`limits`, `hang`), bodies can be shot apart while they lie there (`graze`, `sever`), plasma leaves a skeleton (`strip`). `src/guts.js` is intestines, sinews and the blood on your screen; the insides are modelled in `tools/models/guts.py`. Look at deaths frame by frame with `tools/gorelook.mjs`, test with `gutstest`. `src/carve.js` cuts a body along any drawn line. `src/sword.js` draws the line and sends it. `src/cine.js` is the cinematic mode (switch in the options).
 - `src/dummies.js`: test range dummies, including the Slasher (`form`: arc, zigzag, wave, loop).
 - Tests: `goretest`, `swordtest`, `cinetest`, `rangetest` offline; `punchduo`, `swordduo`, `mapduo` online.
