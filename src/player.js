@@ -77,7 +77,7 @@ export class Player {
     else if (want > this.height) { if (this.world.free(this.pos, this.K.r - .02, this.K.h)) this.height = this.K.h; else if (this.onGround) this.stuckLow = true; }
     const eyeT = this.height === this.K.h ? this.K.eye : this.K.eyeS; this.eye += (eyeT - this.eye) * (1 - Math.exp(-16 * dt));
 
-    const sp = this.vel.length(); if (sp > this.K.max) this.vel.multiplyScalar(this.K.max / sp);
+    const sp = this.vel.length(), most = Math.max(this.K.max, (this.plunge || 0) + 4); if (sp > most) this.vel.multiplyScalar(most / sp); /* plunge: the hammer is pulling you down faster than anything falls */
     this.move(dt, inp);
     if (this.mantle) this.climb = null; else if (!this.plain && !this.climbCheck(dt, inp, hooked)) this.wallCheck(dt, inp, hooked);
     if (this.onGround || hooked) { this.climbed = false; this.upY = null; }
@@ -147,7 +147,7 @@ export class Player {
       const C = this.climb, n = C.n; v.addScaledVector(n, -v.dot(n) - 1.5); const k = Math.exp(-7 * dt), tx = -n.z, tz = n.x, al = v.x * tx + v.z * tz; v.x -= tx * al * (1 - k); v.z -= tz * al * (1 - k); v.y = this.K.climbV * (1 - .62 * (C.t / this.K.climbT) ** 2); return;
     }
     let g = this.K.g; if (v.y < 0) g *= 1.12; else if (this.jumpCut && !inp.jump) g *= 1.7;
-    if (this.float > 0) g *= .12; v.y -= g * dt; if (v.y < -42) v.y = -42;
+    if (this.float > 0) g *= .12; v.y -= g * dt; { const m = -Math.max(42, this.plunge || 0); if (v.y < m) v.y = m; }
     const cur = v.x * w.x + v.z * w.z, wl = w.length();
     if (wl > .01) { const add = clamp(this.K.run * this.slow * wl - cur, 0, this.K.airAcc * dt); v.x += w.x / wl * add; v.z += w.z / wl * add; }
   }
@@ -213,7 +213,7 @@ export class Player {
       if (!was) {
         this.onGround = true; const imp = -vy0;
         if (inp.slide && ground.y < .97) { const p = v1.copy(v).setY(0); v.addScaledVector(p.normalize(), 0); }
-        this.emit('land', imp);
+        this.emit('land', Math.min(imp, 46));
         if (inp.slide && imp > 9 && this.speed > 4) { const sp = this.speed, b = Math.min(sp + (imp - 9) * .35, Math.max(sp, 20)); v.x *= b / sp; v.z *= b / sp; } // dive into a slide
       }
     } else { if (was && this.noSnap <= 0) this.coyote = .12; this.onGround = false; }
