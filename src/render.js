@@ -9,10 +9,10 @@ const lightFile = async id => { // {hash, any, data}: written by tools/bakeall.m
 
 const MAXL = 20;
 const worldMat = (map, fog) => new T.ShaderMaterial({
-  uniforms: { lm: { value: map }, fogC: { value: new T.Color(fog[0]) }, fogD: { value: fog[1] }, time: { value: 0 }, fl: { value: new T.Vector4() }, flc: { value: WARM.clone() }, nL: { value: 0 }, lp: { value: Array.from({ length: MAXL }, () => new T.Vector4()) }, lc: { value: Array.from({ length: MAXL }, () => new T.Vector4()) } },
+  uniforms: { lm: { value: map }, fogC: { value: new T.Color(fog[0]) }, fogD: { value: fog[1] }, time: { value: 0 }, fl: { value: new T.Vector4() }, flc: { value: WARM.clone() }, nL: { value: 0 }, dim: { value: 1 }, lp: { value: Array.from({ length: MAXL }, () => new T.Vector4()) }, lc: { value: Array.from({ length: MAXL }, () => new T.Vector4()) } },
   vertexShader: `attribute vec2 tl; attribute vec3 col; attribute vec2 kd; varying vec2 vU, vT; varying vec3 vC, vP, vN; varying vec2 vK;
   void main(){ vU=uv; vT=tl; vC=col; vK=kd; vP=position; vN=normal; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
-  fragmentShader: `uniform sampler2D lm; uniform vec3 fogC,flc; uniform float fogD, time; uniform int nL; uniform vec4 fl, lp[${MAXL}], lc[${MAXL}];
+  fragmentShader: `uniform sampler2D lm; uniform vec3 fogC,flc; uniform float fogD, time, dim; uniform int nL; uniform vec4 fl, lp[${MAXL}], lc[${MAXL}];
   varying vec2 vU, vT, vK; varying vec3 vC, vP, vN;
   float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
   float grid(vec2 p, float w){ vec2 f=fwidth(p), g=abs(fract(p-.5)-.5); vec2 l=smoothstep(w+f*.8, vec2(w)-f*.2, g)*min(vec2(1.), w*3./max(f,1e-5)+.25); float a=max(l.x,l.y); return a*(1.-smoothstep(.35,1.4,max(f.x,f.y))); }
@@ -20,7 +20,7 @@ const worldMat = (map, fog) => new T.ShaderMaterial({
   // every tile is slightly raised with rounded edges, and no two lie perfectly flat
   vec2 relief(vec2 p, float w, float tilt){ vec2 f=fract(p), a=smoothstep(w,0.,f)-smoothstep(1.-w,1.,f), fw=fwidth(p); return a*(1.-smoothstep(.02,.16,max(fw.x,fw.y)))+(vec2(h21(floor(p)+3.),h21(floor(p)+11.))-.5)*tilt; }
   void main(){
-    vec3 c=vC; float k=vK.x, gloss=vK.y; vec2 rel=vec2(0.); vec3 light=texture2D(lm,vU).rgb; vec3 em=vec3(0.);
+    vec3 c=vC; float k=vK.x, gloss=vK.y; vec2 rel=vec2(0.); vec3 light=texture2D(lm,vU).rgb*dim; vec3 em=vec3(0.);
     if(k>4.5&&k<5.5){ em=c*3.2; c=vec3(0.); }
     else if(k<.5){ vec2 id=floor(vT); c*=.95+.09*h21(id); float g=grid(vT,.011); c*=1.-.72*g; float sm=vn(vT*.23)*.6+vn(vT*.71+9.)*.4; gloss*=(1.-g)*(.62+.3*h21(id+7.)+.55*sm); c*=.93+.12*sm; rel=relief(vT,.045,.030); }
     else if(k<1.5){ vec2 id=floor(vT); float ch=mod(id.x+id.y,2.); c*=mix(.16,1.,ch); c*=1.-.6*grid(vT*4.,.022); c*=1.-.6*grid(vT,.008); rel=relief(vT,.035,.020); }
@@ -32,10 +32,10 @@ const worldMat = (map, fog) => new T.ShaderMaterial({
     if(fl.w>.001){ vec3 q=fl.xyz-vP; light+=flc*fl.w*(.25+.75*max(dot(N,normalize(q)),0.))/(1.+dot(q,q)*.3); } vec3 V=normalize(vP-cameraPosition), R=reflect(V,N); float dist=length(vP-cameraPosition);
     vec3 o=c*light; float fr=pow(1.-max(dot(-V,N),0.),4.);
     if(gloss>.02&&R.y>.02){ vec3 s=vec3(0.); // glossy reflections of the ceiling panels
-      for(int i=0;i<${MAXL};i++){ if(i>=nL) break; float t=(lp[i].y-vP.y)/R.y; if(t<=0.) continue; vec2 h=vP.xz+R.xz*t-lp[i].xz; vec2 half_=vec2(lp[i].w,lc[i].w); float sf=.10+t*.035; vec2 e=smoothstep(half_+sf,half_-sf*.6,abs(h)); s+=lc[i].rgb*e.x*e.y; }
+      for(int i=0;i<${MAXL};i++){ if(i>=nL) break; float t=(lp[i].y-vP.y)/R.y; if(t<=0.) continue; vec2 h=vP.xz+R.xz*t-lp[i].xz; vec2 half_=vec2(lp[i].w,lc[i].w); float sf=.10+t*.035; vec2 e=smoothstep(half_+sf,half_-sf*.6,abs(h)); s+=lc[i].rgb*e.x*e.y*dim; }
       o+=s*gloss*(.13+1.1*fr)*clamp(light.g*1.6,0.,1.)*1.5; }
     o+=light*fr*gloss*.42; o+=em;
-    float f=1.-exp(-pow(dist*fogD,1.35)); o=mix(o,fogC,f*(k>4.5&&k<5.5?.35:1.));
+    float f=1.-exp(-pow(dist*fogD,1.35)); o=mix(o,fogC*(.15+.85*dim),f*(k>4.5&&k<5.5?.35:1.));
     gl_FragColor=vec4(o,1.); }`,
 });
 
@@ -47,7 +47,7 @@ function sign(s) {
     t = new T.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = T.SRGBColorSpace; t.userData = w / 160; signTex.set(s.t, t);
   }
   const m = new T.Mesh(new T.PlaneGeometry(s.h * t.userData, s.h), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: .92, polygonOffset: true, polygonOffsetFactor: -2, toneMapped: false }));
-  m.position.set(...s.pos); m.rotation.set(s.rx || 0, s.ry || 0, 0); return m;
+  m.position.set(...s.pos); m.rotation.set(s.rx || 0, s.ry || 0, s.rz || 0); return m;
 }
 
 export function face(kind) {
@@ -69,7 +69,7 @@ export async function buildView(level, models, progress) {
   const tex = new T.DataTexture(half, baked.W, baked.H, T.RGBAFormat, T.HalfFloatType); tex.minFilter = tex.magFilter = T.LinearFilter; tex.needsUpdate = true;
   const g = new T.BufferGeometry(); for (const [n, a, s] of [['position', 'P', 3], ['normal', 'N', 3], ['uv', 'UV', 2], ['tl', 'TL', 2], ['col', 'CO', 3], ['kd', 'KD', 2]]) g.setAttribute(n, new T.Float32BufferAttribute(baked[a], s)); g.setIndex(baked.IX);
   const mat = worldMat(tex, level.fog), mesh = new T.Mesh(g, mat); mesh.frustumCulled = false; root.add(mesh); v.mat = mat;
-  const inst = (n, p, ry = 0, s = 1) => { const m = models[n].clone(); m.position.set(...p); m.rotation.y = ry; m.scale.setScalar(s); root.add(m); return m; }, still = []; // things that never move are merged at the end: one draw per material instead of one per object
+  const inst = (n, p, ry = 0, s = 1) => { const m = models[n].clone(); m.position.set(...p); m.rotation.y = ry; Array.isArray(s) ? m.scale.set(...s) : m.scale.setScalar(s); root.add(m); return m; }, still = []; // things that never move are merged at the end: one draw per material instead of one per object
 
   for (const l of level.lights) { if (l.p <= 0) continue; const m = inst('Lamp', [l.pos[0], l.pos[1] + .1, l.pos[2]]); m.scale.set(l.size[0], 1, l.size[1]); still.push(m); }
   const lights = level.lights.filter(l => l.p > 0).map(l => ({ p: new T.Vector3(...l.pos), l, d: 0 }));
@@ -80,7 +80,7 @@ export async function buildView(level, models, progress) {
   if (sP.length) { const G = new T.BufferGeometry(); for (const [n, a, s] of [['position', sP, 3], ['normal', sN, 3], ['k', sA, 1], ['c', sC, 3]]) G.setAttribute(n, new T.Float32BufferAttribute(a, s)); const m = new T.Mesh(G, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, vertexShader: 'attribute float k; attribute vec3 c; varying float vk,f,d; varying vec3 vc; void main(){ vk=k; vc=c; vec4 m=modelViewMatrix*vec4(position,1.); d=-m.z; f=abs(dot(normalize(normalMatrix*normal),normalize(-m.xyz))); gl_Position=projectionMatrix*m; }', fragmentShader: 'varying float vk,f,d; varying vec3 vc; void main(){ gl_FragColor=vec4(vc*.085*pow(clamp(1.-vk,0.,1.),1.7)*f*f*smoothstep(1.,7.,d),1.); }' })); m.frustumCulled = false; root.add(m); }
   { const n = 420, a = new Float32Array(n * 3), G = new T.BufferGeometry(); for (let i = 0; i < n * 3; i++) a[i] = Math.random(); G.setAttribute('position', new T.BufferAttribute(a, 3)); const m = v.dust = new T.Points(G, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { t: mat.uniforms.time, h: { value: 900 } }, vertexShader: 'uniform float t,h; varying float a; void main(){ vec3 s=vec3(18.,11.,18.), q=position*s+vec3(sin(t*.21+position.y*40.)*.7+t*.10,t*.05+sin(t*.3+position.x*30.)*.3,cos(t*.17+position.z*50.)*.7); q=mod(q-cameraPosition,s)-s*.5; float d=length(q); vec4 m=viewMatrix*vec4(q+cameraPosition,1.); a=smoothstep(9.,5.,d)*smoothstep(.5,1.6,d)*(.35+.65*fract(position.x*71.)); gl_PointSize=clamp(h*(.006+.007*fract(position.z*37.))/-m.z,1.5,16.); gl_Position=projectionMatrix*m; }', fragmentShader: 'varying float a; void main(){ float r=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4(vec3(1.,.96,.88)*a*.30*smoothstep(1.,.0,r),1.); }' })); m.frustumCulled = false; root.add(m); }
   const gm = new T.MeshStandardMaterial({ color: 0x9fe4ff, transparent: true, opacity: .2, roughness: .04, metalness: .1, envMapIntensity: 1.6, side: T.DoubleSide, depthWrite: false });
-  for (const b of level.boxes) if (b.glass) { const m = new T.Mesh(new T.BoxGeometry(...b.size), gm); m.position.set(...b.pos); root.add(m); v.glass.set(b, m); const t = sign({ t: 'BREAK ME', pos: [b.pos[0], b.pos[1], b.pos[2] + .1], h: .7 }); t.material.opacity = .35; m.userData.t = t; root.add(t); }
+  for (const b of level.boxes) if (b.glass) { const m = new T.Mesh(new T.BoxGeometry(...b.size), gm); m.position.set(...b.pos); root.add(m); v.glass.set(b, m); if (b.plain) { m.userData.t = {}; continue; } const t = sign({ t: 'BREAK ME', pos: [b.pos[0], b.pos[1], b.pos[2] + .1], h: .7 }); t.material.opacity = .35; m.userData.t = t; root.add(t); }
   for (const s of level.signs) root.add(sign(s));
   for (const a of level.anchors) { const m = inst('Anchor', a); m.userData.base = m.position.clone(); v.anchors.push(m); }
   const chainM = new T.MeshStandardMaterial({ color: 0x2a2e38, roughness: .5, metalness: .7 });

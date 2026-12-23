@@ -11,12 +11,12 @@ for (const k in STYLES) STYLES[k] = { col: srgb(STYLES[k][0]), kind: STYLES[k][1
 const FACES = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]];
 
 // Lightmaps are normally baked ahead of time (npm run bake) and only fall back to baking in the page when a level changed.
-export const levelHash = l => { const s = JSON.stringify([l.boxes.map(b => [b.pos, b.size, b.rot, b.c, b.shell, b.ghost]), l.lights]); let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
+export const levelHash = l => { const s = JSON.stringify([l.boxes.filter(b => !b.clip).map(b => [b.pos, b.size, b.rot, b.c, b.shell, b.ghost]), l.lights]); let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
 export const encode = m => { const o = new Uint8Array(m.length); for (let i = 0; i < m.length; i += 4) { const e = Math.max(m[i], m[i + 1], m[i + 2], 1e-6), x = Math.ceil(Math.log2(e) * 8), s = 255 / 2 ** (x / 8); for (let q = 0; q < 3; q++) o[i / 4 + q * m.length / 4] = Math.round(m[i + q] * s); o[i / 4 + 3 * m.length / 4] = x + 160; } return o; };
 export const decode = o => { const n = o.length / 4, m = new Float32Array(o.length); for (let i = 0; i < n; i++) { const s = 2 ** ((o[i + 3 * n] - 160) / 8) / 255; m[i * 4] = o[i] * s; m[i * 4 + 1] = o[i + n] * s; m[i * 4 + 2] = o[i + 2 * n] * s; m[i * 4 + 3] = 1; } return m; };
 
 export function* bake(level, { map: ready = null, any = null, rays = 14 } = {}) {
-  const src = level.boxes.filter(b => !b.glass), boxes = [];
+  const src = level.boxes.filter(b => !b.glass && !b.clip), boxes = [];
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   for (const b of src) {
     const q = b.rot ? new Quaternion().setFromEuler(new Euler(...b.rot)) : null, st = STYLES[b.c];

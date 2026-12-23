@@ -300,6 +300,56 @@ function skyline() { // 165 m: a small city. Streets below, roofs and bridges ab
   spawns([[-14, 0, 78], [71, 6, 71]]); return L;
 }
 
+// 165 m of fairground: a train to ride (or to be hit by), a big wheel that turns, cannons for people, rails to grind on, towers of wind, two places
+// where you weigh nearly nothing, pinball bumpers, and a red button in the middle. src/fair.js makes all of it move; here is only where it stands.
+function fairground() {
+  const A = 82.5, H = 52, { L, four, spawns } = huge('fairground', 'Fairground', A, H, 7, { blurb: 'Free roam. Ride the train, press the button.', hidden: false, fog: [0x2b2a3c, .0034], start: [-24, 0, -78] }), at = (k, a, o) => [[a, o], [o, -a], [-a, -o], [-o, a]][k];
+  const F = L.fair = { wheel: { y: 27, r: 18, turn: 54 }, train: { h: 41, r: 16, v: 17 }, cannons: [], bumpers: [], tramps: [], fans: [], moons: [], balls: [], strips: [], rails: [], barrels: [], picks: [], button: [0, 1.2, 0], bulbs: [], signals: [] };
+  const clip = (x0, x1, y0, y1, d0, d1, o) => L.b(x0, x1, y0, y1, d0, d1, 'wall', { clip: true, noPortal: true, ...o });
+  const pick = (kind, x, y, d) => { F.picks.push({ kind, p: [x, y, -d] }); L.prop('FairPod', x, y, d); };
+  // the middle: a low stage with the wheel over it, the button under it, and a perch on the axle
+  L.b(-13, 13, 0, 1.2, -13, 13, 'white'); L.b(-13.05, 13.05, 1.1, 1.22, 12.9, 13.05, 'trimR', { ghost: true }); L.b(-13.05, 13.05, 1.1, 1.22, -13.05, -12.9, 'trimR', { ghost: true }); L.b(-13.05, -12.9, 1.1, 1.22, -13, 13, 'trimR', { ghost: true }); L.b(12.9, 13.05, 1.1, 1.22, -13, 13, 'trimR', { ghost: true });
+  L.prop('FairButton', 0, 1.2, 0); clip(-1.95, 1.95, 1.2, 1.9, -1.95, 1.95); L.prop('FairStand', 0, 1.2, 0, 0, [1, 25.8 / 25, 1]); L.b(-2.8, 2.8, 28.2, 28.9, -2.8, 2.8, 'check'); pick('power', 0, 28.9, 0); L.sign('PRESS ME', 0, 1.23, 4.3, .9, { rx: -Math.PI / 2, rz: Math.PI }); L.sign('PRESS ME', 0, 1.23, -4.3, .9, { rx: -Math.PI / 2 });
+  for (const x of [-6.2, 6.2]) for (const d of [-10.5, 10.5]) clip(x - .55, x + .55, 1.2, 4.4, d - .55, d + .55);
+  four(({ k, two, eno, odd, B, out, along, hook, lift, prop, pile }) => {
+    const P = (a, y, o) => { const p = at(k, a, o); return [p[0], y, -p[1]]; }, ry = -k * Math.PI / 2, D = (a, o) => { const p = at(k, a, o); return [p[0], -p[1]]; };
+    if (odd) { B(-3, 3, 1.2, 5, 4.4, 9, 'white'); out(-3, 3, 9, 5, 21, 0); } else out(-3, 3, 13, 1.2, 19, 0); // where you board the wheel, and the short way up
+    // the pinball garden inside the rails of the train
+    for (const [a, o] of [[20, 20], [27, 12], [12, 27]]) { F.bumpers.push(P(a, 0, o)); const p = at(k, a, o); L.prop('FairBumper', p[0], 0, p[1]); clip(p[0] - 1, p[0] + 1, 0, 2.3, p[1] - 1, p[1] + 1, { noHook: true }); }
+    B(32, 33, 1.5, 13, 8, 21, 'orange'); B(8, 21, 1.5, 13, 32, 33, 'orange'); B(9, 15, 0, 1.6, 18, 19.2, two); B(19, 20.2, 0, 1.6, 8, 14, eno);
+    // over the tracks
+    out(-3.5, 3.5, 36, 7.2, 23, 0); B(-3.5, 3.5, 6.6, 7.2, 36, odd ? 49 : 62, 'white'); { const p = at(k, 3.53, 41), q = at(k, -3.53, 41), r = Math.PI / 2; L.sign('DUCK!', p[0], 6.9, p[1], .5, { ry: ry + r }); L.sign('DUCK!', q[0], 6.9, q[1], .5, { ry: ry - r }); } for (const s of [-1, 1]) B(s < 0 ? -3.5 : 3.1, s < 0 ? -3.1 : 3.5, 7.2, 8.1, 36, 49, 'blue');
+    if (!odd) { // the gun deck: two cannons over the bridge, a wrecking ball across it
+      B(-17, 17, 0, 7.2, 62, A, two); along(64, 73, 17, 7.2, 31, 0); along(64, 73, -31, 0, -17, 7.2); B(-16, -5, 7.2, 8.7, 62, 62.7, 'white'); B(5, 16, 7.2, 8.7, 62, 62.7, 'white'); B(-3, 3, 7.2, 9.6, 71.6, 72.6, 'check');
+      for (const a of [-10.5, 10.5]) { F.cannons.push({ p: P(a, 7.2, 67.5), yaw: ry + Math.PI }); const p = at(k, a, 67.5); L.prop('FairCannonBase', p[0], 7.2, p[1], ry); } { const p = at(k, 0, 77); pick('shield', p[0], 7.2, p[1]); }
+      F.balls.push({ p: P(0, 45, 54.5), L: 35.2, dir: D(1, 0), amp: .68, w: .88, ph: k * .8 }); B(-1.2, 1.2, 45, 52, 53.3, 55.7, 'dark'); B(-22, 22, 24.2, 25, 75, A, 'white'); lift(-24, 0, 60, -14, 25, 79); prop('FairBalloons', 15, 7.2, 80.5, 0);
+    } else { // the moon room: hardly any weight, stones to float between, two trampolines
+      out(-3.5, 3.5, 49, 7.2, 61, 0); F.moons.push({ p: P(0, 13, 67), r: 14.6 }); B(-9, -4, 7.2, 7.8, 62, 67, 'white'); B(4, 9, 12.4, 13, 66, 71, eno); B(-7.5, -3, 16.6, 17.2, 69, 73.5, 'white'); B(-2.5, 2.5, 21.6, 22.2, 64, 69, two); { const p = at(k, 0, 66.5); pick('wings', p[0], 22.2, p[1]); }
+      for (const a of [-12, 12]) { F.tramps.push(P(a, 0, 74)); const p = at(k, a, 74); L.prop('FairTramp', p[0], 0, p[1]); } B(-34, -22, 14.2, 15, 74, A, 'white'); lift(-28, 0, 60, -28, 15, 78);
+    }
+    // the corner: a tower with a fan in its foot
+    { const p = at(k, 70, 70); F.fans.push({ p: P(70, 0, 70), r: 4.4, top: 33 }); L.prop('FairFan', p[0], 0, p[1]); L.prop('FairTent', p[0], 38, p[1]); }
+    for (const [y, a, b] of [[14, 58, A], [28, 61, 79]]) { B(a, 65, y - .8, y, a, b, y > 20 ? two : 'white'); B(75, b, y - .8, y, a, b, y > 20 ? two : 'white'); B(65, 75, y - .8, y, a, 65, y > 20 ? two : 'white'); B(65, 75, y - .8, y, 75, b, y > 20 ? two : 'white'); }
+    for (const a of [64, 75]) for (const o of [64, 75]) B(a, a + 1, 0, 40, o, o + 1, 'check'); B(58, 59, 0, 13.2, 58, 59, 'dark'); B(59, 64, 14, 15.4, 58, 58.6, 'blue'); B(58, 58.6, 14, 15.4, 59, 64, 'blue');
+    { const p = at(k, 77.3, 77.3); pick(odd ? 'ammo' : 'haste', p[0], 28, p[1]); }
+    // a floor of glass from the tower towards the side, stones and boards in the air
+    for (let i = 0; i < 4; i++) { B(33 + i * 6.4, 38.8 + i * 6.4, 13.82, 14, 75, 81, 'glass', { glass: true, plain: true }); B(32.4 + i * 6.4, 33 + i * 6.4, 13.4, 14, 75, 81, 'white'); } B(27.5, 32.4, 13.2, 14, 75, 81, 'white');
+    B(44, 53, 22.2, 23, 27, 36, 'white'); B(26, 33, 31.2, 32, 44, 51, eno); B(-43, -35, 9.2, 10, 60, 68, 'white'); lift(50, 0, 46, 48.5, 23, 31.5); hook(20, 38, 42); hook(44, 36, 16); hook(-20, 34, 60); hook(56, 38, 44);
+    // fast lane outside the rails; crossings; everything that goes bang
+    for (const a of [-20, 20]) { F.strips.push({ p: P(a, 0, 51.5), dir: D(1, 0), w: 4.4, l: 9 }); } F.strips.push({ p: P(-8.5, 0, 24), dir: D(0, 1), w: 3.6, l: 8 });
+    for (const [a, o, s] of [[7, 37.2, 0], [-7, 44.8, 1]]) { const p = at(k, a, o); L.prop('FairSignal', p[0], 0, p[1], ry + s * Math.PI); F.signals.push({ p: P(a, 0, o), yaw: ry + s * Math.PI }); }
+    for (const [a, o] of [[27, 27], [-9, 31], [34, 57], [-48, 57], [52, 62]]) { const p = at(k, a, o), i = F.barrels.length; F.barrels.push(P(a, 0, o)); clip(p[0] - .78, p[0] + .78, 0, 2.02, p[1] - .78, p[1] + .78, { bar: i, noHook: true }); }
+    { const p = at(k, 41, 70), w = odd ? [1.8, 3.1] : [3.1, 1.8]; L.prop('FairStall', p[0], 0, p[1], ry); clip(p[0] - w[0], p[0] + w[0], 0, 1.3, p[1] - w[1], p[1] + w[1]); clip(p[0] - w[0], p[0] + w[0], 4, 5.3, p[1] - w[1], p[1] + w[1]); }
+    prop('FairBalloons', -46, 0, 73, .5); prop('FairBalloons', 37, 0, 62, 1.5); B(-52, -51, 0, 2, 60, 70, 'red'); B(22, 32, 0, 1.6, 56, 57.2, 'blue'); L.pile(...((p) => [p[0], 0, p[1]])(at(k, -44, 47)), eno, 1.7);
+    // the long way down: from the top of the tower to the stage
+    F.rails.push({ p: [[60.4, 28.4, 60.4], [55, 27, 53], [46, 23, 40], [33, 17.5, 30], [22, 10.5, 24], [13, 5, 17], [9.4, 2.4, 11.4]].map(([a, y, o]) => P(a, y, o)) });
+    for (const [a, y, o, b, z, q] of [[70, 47, 70, 4, 45.5, 6], [59, 36.9, 63, -22, 24, 76], [63, 36.9, 59, 22, 30, 60]]) F.bulbs.push([P(a, y, o), P(b, z, q)]);
+  });
+  F.rails.push({ ring: [57, 9, 17, 2.2] }); for (const s of [1, -1]) L.sign('FAIRGROUND', 0, 40, s * (A - .03), 5, s > 0 ? {} : { ry: Math.PI });
+  L.target([[-8, 7.2, 70], [8, 7.2, 70]], 3); L.target([[40, 0, 50], [-40, 0, 50]], 6); L.target([[-22, 15, 78], [-34, 15, 78]], 2); L.target([[48, 23, 29], [48, 23, 34]], 1.6); L.target([[-10, 0, -28], [10, 0, -28]], 3); L.target([[79, 14, 60], [79, 14, 80]], 3); L.target([[0, 1.2, 9], [0, 1.2, -9]], 4);
+  spawns([[-39, 0, 76], [46, 0, 60]]); return L;
+}
+
 // Duel maps: about 65 m across, the same for both sides when you turn it half way round. T(…) places a box and its twin.
 const duel = (id, name, blurb, X, Z, H, o) => {
   const L = new Level(id, name, { blurb, sandbox: true, start: [0, 0, -Z + 3], killY: -30, fog: [0x26323f, .0062], ...o }); L.room(-X, X, 0, H, -Z, Z, { floor: 'floor' }); L.boxes[L.boxes.length - 1].noHook = false;
@@ -358,5 +408,5 @@ function menu() {
 }
 // Coordinates are rounded because Math.sin and friends differ in the last digit between Node and browsers, which would invalidate the pre-baked lightmaps.
 const r5 = a => a.map(n => typeof n === 'number' ? Math.round(n * 1e5) / 1e5 + 0 : n), tidy = f => () => { const L = f(); for (const b of L.boxes) { b.pos = r5(b.pos); b.size = r5(b.size); if (b.rot) b.rot = r5(b.rot); } for (const l of L.lights) { l.pos = r5(l.pos); l.size = r5(l.size); l.p = r5([l.p])[0]; } return L; };
-export const makers = Object.fromEntries(Object.entries({ first, warehouse, shaft, overtime, sandbox, range, arena, crossroads, skyline, foundry, canal, menu }).map(([k, f]) => [k, tidy(f)]));
-export const order = ['first', 'warehouse', 'shaft', 'overtime', 'sandbox', 'range', 'foundry', 'canal'], MAPS = ['arena', 'crossroads', 'skyline', 'foundry', 'canal']; // MAPS: what a multiplayer room can choose from
+export const makers = Object.fromEntries(Object.entries({ first, warehouse, shaft, overtime, sandbox, range, arena, crossroads, skyline, fairground, foundry, canal, menu }).map(([k, f]) => [k, tidy(f)]));
+export const order = ['first', 'warehouse', 'shaft', 'overtime', 'sandbox', 'range', 'fairground', 'foundry', 'canal'], MAPS = ['arena', 'crossroads', 'skyline', 'fairground', 'foundry', 'canal']; // MAPS: what a multiplayer room can choose from

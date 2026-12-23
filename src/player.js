@@ -13,7 +13,7 @@ const v1 = new Vector3(), v2 = new Vector3(), v3 = new Vector3();
 
 export class Player {
   constructor(world, emit = () => {}) {
-    this.world = world; this.emit = emit; this.K = { ...T }; this.airJumps = 0; this.airDashes = 0; this.slow = 1;
+    this.world = world; this.emit = emit; this.K = { ...T }; this.airJumps = 0; this.airDashes = 0; this.slow = this.gk = this.haste = 1; this.base = null;
     this.pos = new Vector3(); this.vel = new Vector3(); this.wish = new Vector3();
     this.hook = { state: 'idle', pos: new Vector3(), from: new Vector3(), target: new Vector3(), n: new Vector3(0, 1, 0), t: 0, len: 0, anchor: null };
     this.spawn(new Vector3(), 0);
@@ -23,7 +23,7 @@ export class Player {
     this.height = this.K.h; this.eye = this.K.eye; this.onGround = false; this.groundN = new Vector3(0, 1, 0);
     this.sliding = false; this.slideCd = 0; this.coyote = 0; this.jumpBuf = 0; this.airTime = 0;
     this.wall = null; this.wallT = 0; this.wallLock = 0; this.wallCoyote = 0; this.lastWall = null; this.sameWall = 0; this.climb = null; this.climbed = false; this.upY = null;
-    this.mantle = null; this.jumpCut = false; this.hook.state = 'idle'; this.stride = 0; this.reeling = false; this.fireHeld = false; this.fast = 0; this.fastT = 0; this.jumpsLeft = this.airJumps; this.dashesLeft = this.airDashes; this.slideHeld = false; this.float = 0; this.tp = this.tp || 0; this.slow = 1;
+    this.mantle = null; this.jumpCut = false; this.hook.state = 'idle'; this.stride = 0; this.reeling = false; this.fireHeld = false; this.fast = 0; this.fastT = 0; this.jumpsLeft = this.airJumps; this.dashesLeft = this.airDashes; this.slideHeld = false; this.float = 0; this.tp = this.tp || 0; this.slow = this.gk = this.haste = 1; this.base = null;
   }
   // body changes from power cards
   tune(b) { const s = b.size / BIG, t = T; this.K = { ...t, run: t.run * b.speed, wallSpeed: t.wallSpeed * b.speed, slideMax: t.slideMax * b.speed, jump: t.jump * b.jump, wallJumpUp: t.wallJumpUp * b.jump, wallUp: t.wallUp * b.jump, g: t.g * b.grav, r: t.r * s, h: t.h * s, hs: t.hs * s, eye: t.eye * s, eyeS: t.eyeS * s, max: 46 + 10 * (b.speed - 1) }; if (b.rope) { this.K.range *= 1 + .35 * b.rope; this.K.reel = 1 + .6 * b.rope; } if (b.soap) { this.K.slideFric = 0; this.K.slideMax *= 1 + .2 * b.soap; this.K.slideJump = 1 + .2 * b.soap; } this.airJumps = b.airJumps; this.airDashes = b.dash || 0; this.height = this.K.h; this.eye = this.K.eye; }
@@ -45,8 +45,8 @@ export class Player {
       const block = this.world.ray(o, to.divideScalar(dist), dist - .8, { glass: false }); if (block) continue;
       best = a; bs = ang;
     }
-    if (best) return { p: best.clone(), n: o.clone().sub(best).normalize(), anchor: best, dist: best.distanceTo(o) };
-    if (hit && !hit.box.noHook) return { p: hit.p, n: hit.n, anchor: null, dist: hit.t };
+    if (best) return { p: best.clone(), n: o.clone().sub(best).normalize(), anchor: best, box: null, dist: best.distanceTo(o) };
+    if (hit && !hit.box.noHook) return { p: hit.p, n: hit.n, anchor: null, box: hit.box, dist: hit.t };
     if (!hit) for (let ring = 1; ring < 4; ring++) for (let i = 0; i < 8; i++) { // small cone so near misses still stick
       const a = i * Math.PI / 4, k = ring * .022, rt = v2.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw)), up = v3.crossVectors(rt, d);
       const dd = d.clone().addScaledVector(rt, Math.cos(a) * k).addScaledVector(up, Math.sin(a) * k).normalize(), h = this.world.ray(o, dd, this.K.range, { glass: false });
@@ -102,7 +102,7 @@ export class Player {
         const cur = this.speed; v.x += w.x * 14 * dt; v.z += w.z * 14 * dt; const m = this.speed; if (m > cur) { v.x *= cur / m; v.z *= cur / m; }
       }
     } else {
-      const max = (this.height < this.K.h ? 5 : this.K.run) * this.slow, tx = w.x * max, tz = w.z * max;
+      const max = (this.height < this.K.h ? 5 : this.K.run) * this.slow * this.haste, tx = w.x * max, tz = w.z * max;
       const over = sp > max + .3 && w.x * v.x + w.z * v.z > .6 * sp; // carrying speed: bleed it gently
       const rate = (over ? 13 : w.lengthSq() < .01 ? this.K.groundStop : this.K.groundAcc) * dt, dx = tx - v.x, dz = tz - v.z, d = Math.hypot(dx, dz);
       if (d <= rate) { v.x = tx; v.z = tz; } else { v.x += dx / d * rate; v.z += dz / d * rate; }
@@ -115,7 +115,7 @@ export class Player {
     const v = this.vel, w = this.wish;
     if (this.sliding) { this.sliding = false; this.emit('slideEnd'); }
     if (hooked) {
-      v.y -= 21 * dt; v.addScaledVector(w, 20 * dt);
+      v.y -= 21 * this.gk * dt; v.addScaledVector(w, 20 * dt);
       const h = this.hook, to = v1.copy(h.pos).sub(this.chest(v2)), d = to.length(); to.divideScalar(d || 1);
       this.reeling = !!inp.reel;
       h.len = Math.max(2.2, h.len - (inp.reel ? 24 * this.K.reel : 3.5) * dt); if (d < h.len) h.len = Math.max(2.2, d);
@@ -146,10 +146,10 @@ export class Player {
     if (this.climb) { // running straight up: quick at first, spent after a few steps
       const C = this.climb, n = C.n; v.addScaledVector(n, -v.dot(n) - 1.5); const k = Math.exp(-7 * dt), tx = -n.z, tz = n.x, al = v.x * tx + v.z * tz; v.x -= tx * al * (1 - k); v.z -= tz * al * (1 - k); v.y = this.K.climbV * (1 - .62 * (C.t / this.K.climbT) ** 2); return;
     }
-    let g = this.K.g; if (v.y < 0) g *= 1.12; else if (this.jumpCut && !inp.jump) g *= 1.7;
+    let g = this.K.g * this.gk; if (v.y < 0) g *= 1.12; else if (this.jumpCut && !inp.jump) g *= 1.7;
     if (this.float > 0) g *= .12; v.y -= g * dt; { const m = -Math.max(42, this.plunge || 0); if (v.y < m) v.y = m; }
     const cur = v.x * w.x + v.z * w.z, wl = w.length();
-    if (wl > .01) { const add = clamp(this.K.run * this.slow * wl - cur, 0, this.K.airAcc * dt); v.x += w.x / wl * add; v.z += w.z / wl * add; }
+    if (wl > .01) { const add = clamp(this.K.run * this.slow * this.haste * wl - cur, 0, this.K.airAcc * dt); v.x += w.x / wl * add; v.z += w.z / wl * add; }
   }
 
   tryJump(inp, hooked) {
@@ -187,7 +187,7 @@ export class Player {
   move(dt, inp) {
     const v = this.vel, was = this.onGround, vy0 = v.y, n = Math.max(1, Math.ceil(v.length() * dt / .25)), sdt = dt / n;
     this.noSnap = (this.noSnap || 0) - dt;
-    let ground = null; this.hitWall = null;
+    let ground = null, base = null; this.hitWall = null;
     for (let i = 0; i < n; i++) {
       const e0 = this.world.portals.length ? this.eyePos(new Vector3()) : null; this.pos.addScaledVector(v, sdt);
       if (e0) { const P = crossing(this.world.portals, e0, this.eyePos(new Vector3())); if (P) this.teleport(P); }
@@ -199,13 +199,13 @@ export class Player {
         if (box.glass && (into > 6.5 || this.sliding && into > 4)) { box.off = true; this.emit('glass', { box, at: this.chest(new Vector3()), vel: v.clone() }); v.multiplyScalar(.96); continue; }
         if (this.K.step && was && N.y > -.2 && N.y <= .65 && into > .05 && this.stepUp(N)) { ground = UP; continue; }
         this.pos.addScaledVector(N, deep.depth + 1e-4);
-        if (N.y > .65 && !(box.rim && v.y > 0)) { if (!ground || N.y > ground.y) ground = N; if (into > 0) { if (N.y > .99) v.y = Math.max(v.y, 0); else v.addScaledVector(N, into); } }
+        if (N.y > .65 && !(box.rim && v.y > 0)) { if (!ground || N.y > ground.y) { ground = N; base = box; } if (into > 0) { if (N.y > .99) v.y = Math.max(v.y, 0); else v.addScaledVector(N, into); } }
         else { if (into > 0) v.addScaledVector(N, into); if (Math.abs(N.y) < .25) this.hitWall = { n: N, box, into }; }
       }
     }
     if (!ground && was && this.noSnap <= 0 && this.hook.state !== 'on') { // hug the floor over ramps
       const probe = v1.copy(this.pos).setY(this.pos.y - Math.min(this.sliding && this.speed > 13 ? .12 : .34, this.K.r * .74)); let g = null;
-      this.world.contacts(probe, this.K.r, this.height, c => { if (c.n.y > .65 && (!g || c.depth > g.depth)) g = c; });
+      this.world.contacts(probe, this.K.r, this.height, (c, b) => { if (c.n.y > .65 && (!g || c.depth > g.depth)) { g = c; base = b; } });
       if (g) { this.pos.y = probe.y + g.depth / g.n.y; ground = g.n; }
     }
     if (ground && this.noSnap <= 0) {
@@ -217,6 +217,7 @@ export class Player {
         if (inp.slide && imp > 9 && this.speed > 4) { const sp = this.speed, b = Math.min(sp + (imp - 9) * .35, Math.max(sp, 20)); v.x *= b / sp; v.z *= b / sp; } // dive into a slide
       }
     } else { if (was && this.noSnap <= 0) this.coyote = .12; this.onGround = false; }
+    this.base = this.onGround ? base : null;
     // vault / mantle
     const W = this.hitWall;
     if (W && !W.box.noClimb && !W.box.glass && this.wish.dot(W.n) < -.45 && (!this.onGround || inp.jump) && v.y < 7) this.tryMantle(W);
@@ -289,8 +290,8 @@ export class Player {
     const h = this.hook, pressed = inp.fire && !this.fireHeld; this.fireHeld = inp.fire; h.t += dt;
     if (pressed && inp.canHook && (h.state === 'idle' || h.state === 'back')) {
       const a = this.aim(); h.t = 0; h.from.copy(this.chest(v1)); h.pos.copy(h.from);
-      if (a) { h.state = 'fly'; h.target.copy(a.p); h.n.copy(a.n); h.anchor = a.anchor; h.dur = a.dist / this.K.hookSpeed; }
-      else { h.state = 'miss'; h.target.copy(this.eyePos(v1)).addScaledVector(this.forward(v2), 30); h.dur = 30 / this.K.hookSpeed; }
+      if (a) { h.state = 'fly'; h.target.copy(a.p); h.n.copy(a.n); h.anchor = a.anchor; h.box = a.box; h.dur = a.dist / this.K.hookSpeed; }
+      else { h.state = 'miss'; h.anchor = h.box = null; h.target.copy(this.eyePos(v1)).addScaledVector(this.forward(v2), 30); h.dur = 30 / this.K.hookSpeed; }
       const o = this.eyePos(new Vector3()), d = h.target.clone().sub(o), L = d.length(); d.divideScalar(L);
       for (let g; (g = this.world.ray(o, d, L)) && g.box.glass;) { g.box.off = true; this.emit('glass', { box: g.box, at: g.p, vel: d.clone().multiplyScalar(14) }); } // hook punches through windows
       this.emit('fire', !!a);
