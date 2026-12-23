@@ -4,7 +4,7 @@ import { RELOAD, RELOAD_AK, RELOAD_RL } from './viewmodel.js'; import { RELOAD_P
 const V = () => new T.Vector3(), v = V(), ax = V(), UP = new T.Vector3(0, 1, 0);
 export const PLAIN = { speed: 190, rad: 0, curve: 0, bounce: 0, ghost: 0, homing: 0, split: 0, col: [1, .46, .10], vis: 2.4 };
 export class Gun {
-  constructor(emit) { this.emit = emit; this.cap = 12; this.rate = 1; this.quick = 1; this.kind = 'gun'; this.self = 0; this.charge = .62; this.wait = .85; this.more = 0; this.reset(); }
+  constructor(emit) { this.emit = emit; this.cap = 12; this.rate = 1; this.quick = 1; this.kind = 'gun'; this.self = 0; this.charge = 1.36; this.wait = .85; this.more = 0; this.reset(); }
   get auto() { return this.kind === 'ak'; }
   get R() { return this.kind === 'rail' ? RELOAD_RG : this.kind === 'plasma' ? RELOAD_PL : this.kind === 'rpg' ? RELOAD_RL : this.auto ? RELOAD_AK : RELOAD; }
   reset() { this.mag = this.cap; this.cd = 0; this.reload = null; this.buf = 0; this.held = false; this.heat = 0; this.rest = 9; this.was = this.mag; this.idle = 0; this.fill = 0; this.bq = 0; this.ch = 0; this.full = this.half = false; this.over = 0; this.last = 1; }
@@ -15,7 +15,7 @@ export class Gun {
   startReload() { if (this.single || this.reload || this.mag >= this.cap) return; this.drop(); this.reload = { t: 0, empty: this.mag === 0, s: 0, n: 0 }; this.emit('reload'); }
   cancel() { this.reload = null; this.drop(); }
   update(dt, on, fire) {
-    if (this.self) { this.idle = this.mag < this.was || this.reload ? 0 : this.idle + dt; this.was = this.mag; if (this.idle > .5 && this.mag < this.cap && (this.fill += dt * this.self) >= (this.kind === 'rpg' ? 1.9 : (this.kind === 'rail' ? 7 : this.kind === 'plasma' ? 4 : 2.5) / this.cap)) { this.fill = 0; this.mag++; this.was = this.mag; } }
+    if (this.self) { this.idle = this.mag < this.was || this.reload ? 0 : this.idle + dt; this.was = this.mag; if (this.idle > .5 && this.mag < this.cap && (this.fill += dt * this.self) >= (this.kind === 'rpg' ? 1.9 : (this.kind === 'rail' ? 3.5 : this.kind === 'plasma' ? 4 : 2.5) / this.cap)) { this.fill = 0; this.mag++; this.was = this.mag; } }
     const RELOAD = this.R; this.cd -= dt; this.buf -= dt; this.rest += dt; if (this.rest > .13) this.heat = Math.max(0, this.heat - dt * 2.4); if (!on) { this.cancel(); this.held = fire; return; } const press = fire && !this.held; this.held = fire; if (press) this.buf = .12;
     const r = this.reload; if (r && this.kind === 'rpg') { // rockets go in one at a time through the top; firing cuts the loop short
       const was = r.t; r.t += dt * this.quick; const pass = t => was < t && r.t >= t; if (press && this.mag > 0) r.stop = true; if (pass(RELOAD.open)) this.emit('lidOpen'); if (pass(RELOAD.up)) this.emit('rocketUp'); if (pass(RELOAD.slide)) this.emit('rocketSlide'); if (pass(RELOAD.in)) { this.mag++; this.emit('rocketIn'); } if (r.t >= RELOAD.again && r.t < RELOAD.shut - .1 && this.mag < this.cap && !r.stop) { r.t = RELOAD.loop; r.n++; return; } if (pass(RELOAD.shut)) this.emit('lidShut');

@@ -39,7 +39,7 @@ async function boot() {
   await load('menu'); showMenu(); requestAnimationFrame(frame);
 }
 function setBody(c) { body3?.dispose(); body3 = new Avatar(models, c, scene, 1); body3.visible = false; }
-function arm(St) { gun.burst = St?.pw?.burst ? 2 : 0; gun.rate = St?.rate ?? 1; gun.quick = St?.reload ?? 1; gun.self = St?.loader ?? 0; gun.charge = St?.charge || .62; gun.wait = St?.wait || .85; gun.more = St?.pw?.overcharge || 0; gun.kind = St?.rail ? 'rail' : St?.rocket === 2 ? 'plasma' : St?.rocket ? 'rpg' : St?.auto ? 'ak' : 'gun'; climb = 0; bar.set(1, arms[gun.kind]); setCap(St?.mag ?? 12); }
+function arm(St) { gun.burst = St?.pw?.burst ? 2 : 0; gun.rate = St?.rate ?? 1; gun.quick = St?.reload ?? 1; gun.self = St?.loader ?? 0; gun.charge = St?.charge || 1.36; gun.wait = St?.wait || .85; gun.more = St?.pw?.overcharge || 0; gun.kind = St?.rail ? 'rail' : St?.rocket === 2 ? 'plasma' : St?.rocket ? 'rpg' : St?.auto ? 'ak' : 'gun'; climb = 0; bar.set(1, arms[gun.kind]); setCap(St?.mag ?? 12); }
 let climb = 0, sway = 0;
 function setCap(n) { gun.cap = n; $('#ammo i').innerHTML = n > 24 ? '' : '<u></u>'.repeat(n); $('#ammo small').textContent = '/ ' + n; }
 function portrait(c) { const s = new T.Scene(), a = new Avatar(models, c, s, 0); a.visible = true; a.ground = true; a.pitch = .05; a.update(.016, { ray: () => null, solids: [] }, []); a.pose(.4); a.update(.016, { ray: () => null, solids: [] }, []); a.eye.color.set(0xffffff); const g = a.g.clone(); g.matrix.identity(); g.matrixAutoUpdate = true; for (const o of [...g.children]) if (!o.visible) g.remove(o); const u = icon(g, 0, 1.15, .3); a.dispose(); return u; }
