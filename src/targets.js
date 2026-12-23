@@ -13,7 +13,9 @@ const ICE = [.35, 9, 26], VENOM = [.45, 17, 1.5], FIRE = [22, 5.5, .5];
 // how a weapon is held: right upper arm (up, in), right elbow, then the left arm
 const HOLD = { gun: [1.42, .10, -.05, 1.18, -.55, .22], ak: [.62, .12, .95, 1.10, -.42, .42], plasma: [.62, .12, .95, 1.10, -.42, .42], rail: [.62, .12, .95, 1.10, -.42, .42], rpg: [.35, .05, 1.95, .75, -.35, 1.25], blade: [.95, -.25, .75, .80, -.55, .95] };
 // a thin edge of light around bodies, so they stand out from the walls
-export const rim = m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float rm=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.6); outgoingLight+=(diffuseColor.rgb*.75+vec3(.05,.08,.11))*rm*(.5+.5*normal.y);\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'rim'; return m; };
+// a little sun somewhere near lights everybody from its side: xyz where, w how strong. lamp() keeps the strongest one of this frame
+export const SUNLIT = { value: new T.Vector4(0, 0, 0, 0) }, lamp = (p, k) => { if (k >= SUNLIT.value.w) SUNLIT.value.set(p.x, p.y, p.z, k); };
+export const rim = m => { m.onBeforeCompile = s => { s.uniforms.uSun = SUNLIT; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uSun;').replace('#include <opaque_fragment>', 'if(uSun.w>.004){ vec3 sl=(viewMatrix*vec4(uSun.xyz,1.)).xyz+vViewPosition; float sd=dot(sl,sl); outgoingLight+=(diffuseColor.rgb+vec3(.02))*vec3(2.6,1.15,.30)*uSun.w*max(dot(normal,sl/sqrt(sd+1e-4))*.8+.2,0.)/(1.+sd*.10); } float rm=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.6); outgoingLight+=(diffuseColor.rgb*.75+vec3(.05,.08,.11))*rm*(.5+.5*normal.y);\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'rim'; return m; };
 export const BODY = { PARTS, GEO, HIP, SH, HJ, UA, FA, TH, SN };
 export class Targets {
   constructor(models, level) {
@@ -57,7 +59,7 @@ export class Targets {
     t.flash = 1; t.panic = 2.2; t.stag = 1; t.stagD = d.clone(); t.hp -= n ?? (zone === 'head' ? 1000 : zone === 'body' ? 34 : 22); if (t.hp > 0) return false; this.kill(t, zone, p, d, how); return true;
   }
   kill(t, zone, p, d, how) {
-    if (Targets.gore) { const vel = t.vel ? t.vel.clone().multiplyScalar(.8) : V(0, 0, -t.run * t.speed).applyAxisAngle(UP, t.yaw); t.state = 'dead'; t.dead = 0; t.body = Targets.gore.kill({ m: t.m, geo: k => this.mesh[k][0].geometry, vel, size: BIG, zone, p, d, ...how }); for (const k of PARTS) t.m[k].makeScale(0, 0, 0); return; }
+    if (Targets.gore) { const vel = t.vel ? t.vel.clone().multiplyScalar(.8) : V(0, 0, -t.run * t.speed).applyAxisAngle(UP, t.yaw); t.state = 'dead'; t.dead = how?.scene ? -2.7 : 0; t.body = Targets.gore.kill({ m: t.m, geo: k => this.mesh[k][0].geometry, vel, size: BIG, zone, p, d, ...how }); for (const k of PARTS) t.m[k].makeScale(0, 0, 0); return; }
     t.state = 'dead'; t.dead = 0; const m = t.m, G = (k, x, y, z) => V(x, y, z).applyMatrix4(m[k]); const P = [G('TL', 0, 0, 0), G('TR', 0, 0, 0), G('UL', 0, 0, 0), G('UR', 0, 0, 0), G('DHead', 0, 0, 0), G('DHead', 0, .17, 0), G('FL', 0, 0, 0), G('FR', 0, 0, 0), G('FL', 0, -FA, 0), G('FR', 0, -FA, 0), G('SL', 0, 0, 0), G('SR', 0, 0, 0), G('SL', 0, -SN, 0), G('SR', 0, -SN, 0)];
     const vel = t.vel ? t.vel.clone().multiplyScalar(.8) : V(0, 0, -t.run * t.speed).applyAxisAngle(UP, t.yaw); t.headless = zone === 'head';
     t.rag = P.map((x, i) => { const k = Math.exp(-(x.distanceTo(p) ** 2) * 5), w = vel.clone().addScaledVector(d, 2.6 + k * (i === I.hd && t.headless ? 13 : 9)).add(V((Math.random() - .5) * 1.4, 1.4 + (i === I.hd && t.headless ? 4.5 : k * 1.5), (Math.random() - .5) * 1.4)); return { p: x, o: x.clone().addScaledVector(w, -1 / 60) }; }); t.len = STICK.map(([a, b]) => P[a].distanceTo(P[b])); t.acc = 0;

@@ -1,6 +1,6 @@
 // The punch (F). One heavy jab about once a second: it breaks glass, throws people, and knocks bullets and rockets back to wherever you look.
 import { BIG } from './size.js';
-import * as T from 'three'; import { build } from './cards.js'; import { PLAIN, instant } from './gun.js'; import { STAR } from './star.js'; import { Bat } from './bat.js'; import { Kunai } from './kunai.js';
+import * as T from 'three'; import { build } from './cards.js'; import { PLAIN, instant } from './gun.js'; import { STAR } from './star.js'; import { Bat } from './bat.js'; import { Kunai } from './kunai.js'; import { Axe } from './axe.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = T.MathUtils.clamp, R = (a = 1) => (Math.random() * 2 - 1) * a, UP = V(0, 1, 0), Z = V(0, 0, 1), v1 = V(), v2 = V();
 export const COOL = 1, HIT = .045, WINDOW = .20, REACH = 3.1, DMG = 40, KICK = 17; // seconds: between punches, until the fist lands, in which a shot can be returned
 const BB = 'varying vec2 u; void main(){ u=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }';
@@ -13,17 +13,19 @@ export class Punch {
     // cracks in the wall
     this.cracks = Array.from({ length: 8 }, () => ({ t: 99, m: add(new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: { k: { value: 1 }, sd: { value: 0 }, hot: { value: 0 } }, vertexShader: BB, fragmentShader: 'varying vec2 u; uniform float k,sd,hot; float h(float n){ return fract(sin(n*51.3+sd*9.7)*4375.5); } void main(){ float r=length(u), a=atan(u.y,u.x)/6.28318+.5, c=0.; for(int i=0;i<9;i++){ float q=float(i), A=(q+h(q)*.8)/9., L=.45+.55*h(q+20.), wob=(sin(r*17.+q*3.)+.6*sin(r*41.+q*7.))*.012; float d=abs(fract(a-A-wob+.5)-.5)*6.28*r; c=max(c,smoothstep(.020*(1.-r/L)+.004,.0,d)*step(r,L)); } for(int j=1;j<4;j++){ float R=.16*float(j)+.05*sin(a*37.7+sd*3.+float(j)); float on=step(.42,h(floor(a*9.)+float(j)*13.)); c=max(c,smoothstep(.012,.0,abs(r-R))*on); } float pit=smoothstep(.20,.05,r+.03*sin(a*44.)); float al=max(c*.95,pit*.75)*k; gl_FragColor=vec4(mix(vec3(.012),vec3(3.,1.5,.6),c*hot),al); }' }))) })); this.ci = 0;
     const f = this.el = document.createElement('div'); f.id = 'fist'; f.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 11V7.5a1.6 1.6 0 0 1 3.2 0V6a1.6 1.6 0 0 1 3.3 0v0a1.6 1.6 0 0 1 3.3 0V7a1.6 1.6 0 0 1 3.2 0v2.2l1.6 1.1c1 .7 1.4 1.7 1.4 2.8 0 4-2.8 6.9-7.4 6.9C7.400 20 4 17 4 13z"/><path d="M7.200 7.500V10M10.500 6V10M13.800 7V10M17 9.200c-1.500 1-3.600 1.200-5.200 1.200"/></svg><em>F</em>'; document.getElementById('bar').append(f);
-    f.querySelector('svg').insertAdjacentHTML('afterend', '<svg class="b" viewBox="0 0 24 24"><path d="M3 21l1.500-1.500M4.500 19.500L10 13.500 17.500 4.200a2.300 2.300 0 0 1 3.300 3.300L11.500 14.500 5.500 20.500zM2.600 19.600l1.800 1.800M7 16.700l1.300 1.300M12.500 10.300l2.200 2.200"/></svg>'); this.held = false; this.bat = new Bat(G, this); this.kun = new Kunai(G, this);
+    f.querySelector('svg').insertAdjacentHTML('afterend', '<svg class="b" viewBox="0 0 24 24"><path d="M3 21l1.500-1.500M4.500 19.500L10 13.500 17.500 4.200a2.300 2.300 0 0 1 3.300 3.300L11.500 14.500 5.500 20.500zM2.600 19.600l1.800 1.800M7 16.700l1.300 1.300M12.500 10.300l2.200 2.200"/></svg>'); this.held = false; this.bat = new Bat(G, this); this.kun = new Kunai(G, this); this.axe = new Axe(G, this);
     f.querySelector('.b').insertAdjacentHTML('afterend', '<svg class="n" viewBox="0 0 24 24"><path d="M21.500 2.500L17.800 12.200l-4.300-1.700-1.700-4.300zM21.500 2.500L13.500 10.500M12.600 11.400L7.600 16.400"/><circle cx="5.500" cy="18.500" r="2.700"/></svg>');
+    f.querySelector('.n').insertAdjacentHTML('afterend', '<svg class="x" viewBox="0 0 24 24"><path d="M3 21L15.500 8.500M17.500 6.500L21.500 2.500M11 4.500c-3.500 3-4 8-1 11.500 1-2.500 3-4.500 5.500-6M11 4.500c1.500 1 3 2.500 4 4M18.500 9.500l3 1.500"/><circle cx="16.300" cy="7.700" r="1.700"/></svg>');
   }
-  warm(show) { for (const x of [...this.stars, ...this.waves, ...this.cracks]) show(x.m); this.bat.warm(show); this.kun.warm(show); }
+  warm(show) { for (const x of [...this.stars, ...this.waves, ...this.cracks]) show(x.m); this.bat.warm(show); this.kun.warm(show); this.axe.warm(show); }
+  get both() { return this.bat.busy || this.axe.busy; } // a big weapon keeps both hands
   get ready() { return this.cd <= 0; }
-  reset() { this.held = false; this.bat.reset(); this.kun.reset(); this.jetT = -9; this.cd = this.stop = this.flash = this.shock = this.imp = 0; this.t = 9; this.buf = 0; this.eaten.clear(); for (const x of this.stars) { x.t = 9; x.m.visible = false; } for (const x of this.waves) { x.t = 9; x.m.visible = false; } for (const x of this.cracks) { x.t = 99; x.m.visible = false; } }
+  reset() { this.held = false; this.bat.reset(); this.kun.reset(); this.axe.reset(); this.jetT = -9; this.cd = this.stop = this.flash = this.shock = this.imp = 0; this.t = 9; this.buf = 0; this.eaten.clear(); for (const x of this.stars) { x.t = 9; x.m.visible = false; } for (const x of this.waves) { x.t = 9; x.m.visible = false; } for (const x of this.cracks) { x.t = 99; x.m.visible = false; } }
   press() { this.buf = .16; this.kun.tap(); }
   // ── one frame, before bullets move. dt is game time.
   update(dt, alive) {
-    const G = this.G; this.cd -= dt; this.buf -= dt; this.t += dt; for (const [k, t] of this.eaten) if (G.time - t > 1.5) this.eaten.delete(k); this.bat.update(dt, alive, this.held); this.kun.update(dt, alive, this.held); if (!alive) return;
-    if (!this.St.bat && !this.St.kunai && this.buf > 0 && this.cd <= 0) { this.buf = 0; this.cd = this.cd0 = COOL / (1 + (this.St.jab || 0)); this.t = 0; this.landed = false; this.caught = 0; this.count++; G.vm.punch(); G.body3().punch(); G.au.play('punch'); G.C.punch += 3.5; G.C.jab = 1; G.rules()?.event('punch'); this.jet(); if (this.net) this.net.all('q', ['f', G.mp.S.round, 0, 0, 0, 0]); }
+    const G = this.G; this.cd -= dt; this.buf -= dt; this.t += dt; for (const [k, t] of this.eaten) if (G.time - t > 1.5) this.eaten.delete(k); this.bat.update(dt, alive, this.held); this.kun.update(dt, alive, this.held); this.axe.update(dt, alive, this.held); if (!alive) return;
+    if (!this.St.bat && !this.St.kunai && !this.St.axe && this.buf > 0 && this.cd <= 0) { this.buf = 0; this.cd = this.cd0 = COOL / (1 + (this.St.jab || 0)); this.t = 0; this.landed = false; this.caught = 0; this.count++; G.vm.punch(); G.body3().punch(); G.au.play('punch'); G.C.punch += 3.5; G.C.jab = 1; G.rules()?.event('punch'); this.jet(); if (this.net) this.net.all('q', ['f', G.mp.S.round, 0, 0, 0, 0]); }
     if (this.t < WINDOW + .08 * (this.St.returner || 0) && (!this.caught || this.t < this.caught)) this.catchShots(dt);
     if (!this.landed && this.t >= HIT && this.t < HIT + .08) this.land();
   }
@@ -83,7 +85,7 @@ export class Punch {
   }
   // real time, so flashes keep moving while the world stands still
   frame(dt, fin) {
-    this.bat.frame(dt); this.kun.frame(dt);
+    this.bat.frame(dt); this.kun.frame(dt); this.axe.frame(dt);
     const G = this.G, cam = G.cam; if (this.stop > 0) dt *= .30; for (const s of this.stars) if (s.t < s.d) { s.t += dt; const k = cl(s.t / s.d, 0, 1), U = s.m.material.uniforms; U.k.value = .8 * (1 - k * k * .5); U.cut.value = .10 + k * .85; s.m.scale.setScalar(s.r * (.75 + .45 * (1 - (1 - k) ** 3))); s.m.quaternion.copy(cam.quaternion); s.m.rotateZ(s.roll); s.m.visible = k < 1; }
     for (const w of this.waves) if (w.t < (w.d || 0)) { w.t += dt; const k = cl(w.t / w.d, 0, 1); w.m.visible = w.t >= 0 && k < 1; w.m.material.uniforms.k.value = k; w.m.scale.setScalar(w.r * (.18 + .82 * (1 - (1 - k) ** 3))); }
     for (const c of this.cracks) if (c.t < 14) { c.t += dt; c.m.material.uniforms.k.value = cl((14 - c.t) / 2, 0, 1); c.m.material.uniforms.hot.value = cl(1 - c.t / .5, 0, 1); if (c.t >= 14) c.m.visible = false; }
