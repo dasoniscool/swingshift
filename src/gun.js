@@ -59,6 +59,10 @@ export class Bullets {
   hole(p, n, b, box) { const S = b?.spec; this.marks.add(p, n, S ? bigness(this.width(b)) : 0, S?.col, box); }
   width(b) { return b.spec.rad + (b.spec.grow || 0) * Math.min(b.s, 60); }
   mark(b, brk) { b.path.push({ p: this.at(b, V()), brk, s: b.s }); b.last = b.s; if (b.path.length > (b.spec.rail ? 200 : 60) && !b.dry) b.path.shift(); }
+  // The railgun's beam is generous: someone it just misses is hit too, unless there is a wall between them and the beam.
+  nearly(b, max, world, rays) {
+    for (const k of [1, 2]) { b.wide = b.spec.wide * k; const t = rays(b.p, b.d, max, b); b.wide = 0; if (!t || k > 1 && b.s + t.t < 35) continue; const q = b.p.clone().addScaledVector(b.d, t.t), w = t.target?.pos; if (w) { const c = V().set(w.x, Math.min(Math.max(q.y, w.y + .3), w.y + 1.6), w.z).sub(q), L = c.length(); if (L > .1 && world.ray(q, c.divideScalar(L), L - .1)) continue; } return { ...t, zone: 'body' }; } return null;
+  }
   // Move one bullet forward by `left` metres: swerve, seek, portals, bounces, hits.
   // a bullet that goes through people remembers whom it has already been through
   fly(b, left, world, rays, hit) {
@@ -70,7 +74,7 @@ export class Bullets {
           if (seeks && b.s > 5.3) { const g = this.seek?.(b); if (g) { v.copy(g).sub(b.p); const D = v.length(); v.divideScalar(D); const c = Math.acos(Math.min(1, Math.max(-1, v.dot(b.d)))), a = Math.min(c, .0252, .11 * S.homing - b.won); if (c > .001) { b.won += a; b.d.applyAxisAngle(ax.crossVectors(b.d, v).normalize(), a).normalize(); } } } }
           L = Math.min(L, b.next - b.s); }
         if (S.drop) { b.nd ??= b.s; if (b.s >= b.nd - 1e-6) { b.nd += 3.6; b.d.y -= S.drop * 3.6 / (S.speed * S.speed); b.d.normalize(); } L = Math.min(L, b.nd - b.s); } // gravity, also in fixed steps
-        const w = world.ray(b.p, b.d, L), max = w ? w.t : L, t = rays(b.p, b.d, max, b), pr = portalRay(world.portals, b.p, b.d, w ? w.t + .05 : L);
+        const w = world.ray(b.p, b.d, L), max = w ? w.t : L, t = rays(b.p, b.d, max, b) || (S.wide ? this.nearly(b, max, world, rays) : null), pr = portalRay(world.portals, b.p, b.d, w ? w.t + .05 : L);
         if (pr && (!t || pr.t < t.t)) { b.p.addScaledVector(b.d, pr.t); b.s += pr.t; left -= pr.t; this.mark(b); hit('portalOut', { p: b.p.clone(), P: pr.P, b }); const P = pr.P; b.p.applyMatrix4(P.M).addScaledVector(P.link.n, .02); b.d.applyQuaternion(P.Q); b.off.applyQuaternion(P.Q); b.up.applyQuaternion(P.Q); b.holes++; if (b.holes > 12) b.live = false; this.mark(b, true); hit('portal', { p: b.p.clone(), P: P.link, b }); continue; }
         if (t && S.pierce && !b.dry && (b.thru ||= new Set()).size < S.pierce) { b.thru.add(t.id); b.s += t.t; b.p.addScaledVector(b.d, t.t); left -= t.t; this.mark(b); hit('target', { ...t, p: b.p.clone(), d: b.d.clone(), b }); continue; }
         if (t) { b.live = false; b.s += t.t; b.p.addScaledVector(b.d, t.t); hit('target', { ...t, p: b.p.clone(), d: b.d.clone(), b }); continue; }
