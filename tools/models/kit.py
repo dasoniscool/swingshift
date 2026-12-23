@@ -102,7 +102,9 @@ def fillet(pts, res=5): # pts: (a, b[, radius])
         r = p[2] if len(p) > 2 else 0; v = Vector(p[:2])
         if not r: out.append(v); continue
         a = (Vector(pts[i-1][:2])-v); b = (Vector(pts[(i+1)%n][:2])-v); la, lb = a.length, b.length; a.normalize(); b.normalize()
-        ang = a.angle(b); t = min(r/math.tan(ang/2), la*.49, lb*.49); r2 = t*math.tan(ang/2); c = v+(a+b).normalized()*(r2/math.sin(ang/2)); s, e = v+a*t-c, v+b*t-c
+        ang = a.angle(b)
+        if ang > PI-.03: out.append(v); continue
+        t = min(r/math.tan(ang/2), la*.49, lb*.49); r2 = t*math.tan(ang/2); c = v+(a+b).normalized()*(r2/math.sin(ang/2)); s, e = v+a*t-c, v+b*t-c
         tot = s.angle_signed(e)
         for q in range(res+1): out.append(c+Matrix.Rotation(-tot*q/res, 2)@s)
     return out
