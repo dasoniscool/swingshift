@@ -47,29 +47,3 @@ def build():
         for s in(-1,1):
             q=.075+.012*i; pts=[(s*q*math.sin(t*1.95)*1.05, -.012+q*.75*(1-math.cos(t*1.95)), z-.018*t) for t in (0.05,.25,.45,.65,.85,(1.,.72,.9)[(i+(s>0))%3])]; R.append(sweep(pts,[.0075]*5+[.0045],[.0045]*5+[.003],'bone'))
     m=rough(blob([ball(.05,(0,.012,-.02),'meat',(1.1,.55,1.2)),ball(.038,(.03,.02,.03),'meat',(1,.6,1)),ball(.03,(-.045,.03,-.03),'meat',(1,.7,1))],'meat',.008,3,.5),.012,30,5); join('GRib',R+[m]+strips(.05,5,12,.04))
-def sword(): # katana: grip centre at the origin, blade forward (+Y), edge down
-    G=[]; n=44; L=.86; vs=[]; fs=[]; mi=[]
-    for i in range(n+1):
-        t=i/n; y=.150+L*t; up=.040*t*t; w=.0165*(1-.18*t); tip=max(0,(t-.93)/.07); lo=-w+tip**1.6*(w*1.85); hi=w*.86; th=.0034*(1-.25*t)*(1-tip*.6)
-        if i==n: lo=hi-.0004
-        mid=lo+(hi-lo)*.62; ed=lo+(hi-lo)*.20; vs+= [(0,y,lo+up),(th*.55,y,ed+up),(th,y,mid+up),(th*.62,y,hi-.0006+up),(0,y,hi+up),(-th*.62,y,hi-.0006+up),(-th,y,mid+up),(-th*.55,y,ed+up)]
-    for i in range(n):
-        for k in range(8):
-            a=i*8+k; b=i*8+(k+1)%8; fs.append((a,b,b+8,a+8)); mi.append(1 if k in(0,7) else 0)
-    fs.append(tuple(range(8))[::-1]); mi.append(0); b=mesh('blade',vs,fs,['katana','kedge'],mi); finish(b,'katana',0,wn=False); G.append(b)
-    G+=[box((.0092,.030,.036),(0,.137,0),'brass',.0016)]
-    # guard: a rounded square with four windows
-    g=lathe([(.0,-.0030),(.0400,-.0030,),(.0425,0),(.0400,.0030),(.0,.0030)],(0,.118,0),'gunmetal','Y',40,.0012,'gunedge'); G.append(g)
-    G+=[torus(.0405,.0030,(0,.118,0),'brass','Y',40,8)]
-    # grip: oval core, crossed wrap, end cap
-    grip=lathe([(.0145,-.118),(.0158,-.09),(.0150,0),(.0156,.09),(.0165,.112)],(0,0,0),'polymer','Y',24); grip.scale=(.80,1,1.22); apply(grip); G.append(grip)
-    for k in range(9):
-        y=-.100+k*.0243
-        for s in(-1,1):
-            for f in(-1,1): G.append(box((.0032,.0310,.0070),(f*.0122,y,0),'kwrap',.0012,rot=(s*.72,0,0)))
-        G.append(box((.0200,.0068,.0050),(0,y+.0121,.0186),'kwrap',.0015)); G.append(box((.0200,.0068,.0050),(0,y+.0121,-.0186),'kwrap',.0015))
-    cap=lathe([(.0,-.012),(.0140,-.011),(.0172,-.004),(.0172,.012),(.0,.012)],(0,-.126,0),'brass','Y',24,.0008); cap.scale=(.84,1,1.24); apply(cap); G.append(cap)
-    G+=[box((.0030,.020,.008),(s*.0136,.030,0),'brass',.0012) for s in(-1,1)]
-    # a tassel cord off the end
-    G.append(sweep([(0,-.134,-.004),(.004,-.150,-.022),(.002,-.156,-.050),(-.004,-.154,-.078)],[.0030,.0028,.0028,.0050],[.0030,.0028,.0028,.0050],'kwrap'))
-    r=join('Sword',G); empty('SwTip',(0,.150+L,.040),r); empty('SwBase',(0,.150,0),r)

@@ -17,7 +17,7 @@ const HOLD = { gun: [1.42, .10, -.05, 1.18, -.55, .22], ak: [.62, .12, .95, 1.10
 export const SUNLIT = { value: new T.Vector4(0, 0, 0, 0) }, lamp = (p, k) => { if (k >= SUNLIT.value.w) SUNLIT.value.set(p.x, p.y, p.z, k); };
 export const rim = m => { m.onBeforeCompile = s => { s.uniforms.uSun = SUNLIT; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uSun;').replace('#include <opaque_fragment>', 'if(uSun.w>.004){ vec3 sl=(viewMatrix*vec4(uSun.xyz,1.)).xyz+vViewPosition; float sd=dot(sl,sl); outgoingLight+=(diffuseColor.rgb+vec3(.02))*vec3(2.6,1.15,.30)*uSun.w*max(dot(normal,sl/sqrt(sd+1e-4))*.8+.2,0.)/(1.+sd*.10); } float rm=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.6); outgoingLight+=(diffuseColor.rgb*.75+vec3(.05,.08,.11))*rm*(.5+.5*normal.y);\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'rim'; return m; };
 export const BODY = { PARTS, GEO, HIP, SH, HJ, UA, FA, TH, SN };
-const LONG = { doom: -6.4, comet: -6.4, quake: -5.2, wheel: -10.7, blades: -7, harvest: -9.4, storm: -9.5 }; // the endings of the hammer: how much longer a dummy stays away
+const LONG = { doom: -6.4, comet: -6.4, quake: -5.2, wheel: -10.7, blades: -7, harvest: -9.4, storm: -9.5, iai: -11.2 }; // the endings of the hammer: how much longer a dummy stays away
 export class Targets {
   constructor(models, level) {
     this.g = new T.Group(); const N = this.N = Math.max(level.targets.length, 1); this.count = level.targets.length; this.mesh = {}; this.col = new T.Color();

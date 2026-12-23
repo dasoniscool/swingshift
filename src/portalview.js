@@ -48,7 +48,7 @@ export class PortalView {
   render(target) {
     const R = this.R, gl = R.getContext(), S = this.scene, st = R.state.buffers.stencil, W = target.width, H = target.height; this.stats = 0; S.updateMatrixWorld(); const auto = S.matrixWorldAutoUpdate, bg = S.background, ac = R.autoClear; R.autoClear = false; R.setRenderTarget(target); if (bg?.isColor) R.setClearColor(bg, 1); st.setMask(255); R.clear(true, true, true); this.mClear.uniforms.c.value.copy(bg?.isColor ? bg : new T.Color(0));
     S.matrixWorldAutoUpdate = false; S.background = null; /* a colour background would clear everything on each pass */ const smp = target.samples; target.samples = 0; // three resolves multisampling after every render() call; only the last one needs it
-    const live = [...this.list].filter(([P]) => P.link && this.list.has(P.link)); this.live = live;
+    const live = this.off ? [] : [...this.list].filter(([P]) => P.link && this.list.has(P.link)); this.live = live;
     if (!live.length) { for (const e of this.list.values()) e.cover.visible = true; this.before?.(this.cam); target.samples = smp; R.render(S, this.cam); this.stats = 1; }
     else {
       gl.enable(gl.STENCIL_TEST); st.setLocked(true); gl.stencilMask(255); gl.enable(gl.SCISSOR_TEST); this.gl = gl; this.level(this.cam, 0, null, [0, 0, W, H], W, H, () => { target.samples = smp; });
