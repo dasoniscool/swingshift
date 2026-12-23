@@ -1,7 +1,7 @@
 // The soft parts: intestines and sinews are ropes that hang between pieces, stretch, tear and drape over whatever they fall on. Also the blood that lands on your screen.
 import * as T from 'three';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), rnd = (a = 1) => (Math.random() * 2 - 1) * a, cl = T.MathUtils.clamp, v1 = V(), v2 = V(), v3 = V(), v4 = V(), v5 = V(), STEP = 1 / 60;
-const MAX = 16, RINGS = 60, SIDES = 7, VR = RINGS * SIDES, COS = Array.from({ length: SIDES }, (_, i) => [Math.cos(i / SIDES * 6.2832), Math.sin(i / SIDES * 6.2832)]);
+const MAX = 28, RINGS = 60, SIDES = 7, VR = RINGS * SIDES, COS = Array.from({ length: SIDES }, (_, i) => [Math.cos(i / SIDES * 6.2832), Math.sin(i / SIDES * 6.2832)]);
 export class Ropes {
   constructor(scene, mat, gore) {
     this.gore = gore; this.list = []; this.free = Array.from({ length: MAX }, (_, i) => MAX - 1 - i); const g = this.geo = new T.BufferGeometry(), ix = [];
@@ -12,7 +12,7 @@ export class Ropes {
   add(a, b, { at, n = 20, L = 1.1, r = .021, dir = null, gut = true, life = 12, slack = 1.45, sp = 1.6 } = {}) {
     if (!this.free.length) { const old = this.list.shift(); if (!old) return null; this.wipe(old.slot); this.free.push(old.slot); } const slot = this.free.pop(), from = at || this.hold(a, V()), to = b ? this.hold(b, V()) : from, p = [];
     for (let i = 0; i < n; i++) { const u = i / (n - 1), x = from.clone().lerp(to, u).add(v1.set(rnd(.012), rnd(.012), rnd(.012))), v = V(rnd(.5), rnd(.4), rnd(.5)); if (dir) v.addScaledVector(dir, sp * (.3 + u * .9)); p.push({ p: x, o: x.clone().addScaledVector(v, -STEP) }); }
-    const R = { slot, a, b, p, seg: L / (n - 1), r, gut, life, t: 0, acc: 0, still: 0, slack, seed: Math.random() * 40, fresh: true, grow: gut ? .22 : 1 }; this.list.push(R); this.range(); return R;
+    const R = { slot, a, b, p, seg: L / (n - 1), r, gut, life: this.gore.keep?.() ? 1e9 : life, t: 0, acc: 0, still: 0, slack, seed: Math.random() * 40, fresh: true, grow: gut ? .22 : 1 }; this.list.push(R); this.range(); return R;
   }
   hold(e, out) { return out.copy(e.p).applyMatrix4(e.q.M || e.q.m0); }
   gone(e) { return e.c.gone || e.q.dead; }
