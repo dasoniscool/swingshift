@@ -178,5 +178,5 @@ export class Homer {
 }
 // the two colours of somebody's suit
 export function suitOf(g) { const a = g?.attributes?.color, L = new Map(); if (a) for (let i = 0; i < a.count; i += 3) { const c = [a.getX(i), a.getY(i), a.getZ(i)], s = Math.max(...c) - Math.min(...c), k = c.map(x => Math.round(x * 8)).join(), o = L.get(k) || { n: 0, c }; o.n += .15 + s * 2; L.set(k, o); } const S = [...L.values()].sort((x, y) => y.n - x.n).map(o => new T.Color(...o.c)); return [S[0] || new T.Color(.8, .1, .06), S[1] || new T.Color(.9, .9, .9)]; }
-// both endings behind one door: which one plays is up to the body
-export const both = (sun, bat) => ({ sun, bat, get on() { return sun.on || bat.on; }, start: (b, ...a) => (b?.kind === 'slug' ? bat : sun).start(b, ...a), stop() { sun.stop(); bat.clear(); }, update(dt) { sun.update(dt); bat.update(dt); }, warm(s) { sun.warm(s); bat.warm(s); } });
+// all endings behind one door: which one plays is up to the body
+export const both = (sun, bat, ham) => ({ sun, bat, ham, get on() { return sun.on || bat.on || ham.on; }, start: (b, ...a) => (b?.kind === 'slug' ? bat : b?.kind === 'doom' ? ham : sun).start(b, ...a), stop() { sun.stop(); bat.clear(); ham.clear(); }, update(dt) { sun.update(dt); bat.update(dt); ham.update(dt); }, warm(s) { sun.warm(s); bat.warm(s); ham.warm(s); } });
