@@ -27,9 +27,12 @@ export function gait(t, D) {
   return { x, F };
 }
 export function actAt(t, D = 1.9) { const a = SCRIPT.at(t), g = gait(t, D), H = .895; let drop = a[12]; for (const f of g.F) { f[1] += .055; const need = H - f[1] - Math.sqrt(Math.max(.04, .832 ** 2 - f[0] ** 2)); drop = Math.max(drop, need); } for (const f of g.F) { const [p, q] = leg(f[0], H - drop - f[1]), back = Math.max(0, -Math.sin(p + q)); f[1] += back * .115; } const st = Math.sin((t - GO) / WALK * steps(D) * Math.PI) * (t < GO + WALK ? 1 : 0), sh = t > 3 && t < 4.4 ? 1 : 0; return { p: V(a[0] + Math.sin(t * 71) * .004 * sh, a[1] + Math.sin(t * 63) * .004 * sh, a[2]), b: V(a[3], a[4], a[5]).normalize(), e: V(a[6], a[7], a[8]), lh: a[9], twist: a[10], lean: a[11], drop, lunge: a[13], nod: a[14], turn: a[15], free: 1 - a[16], left: V(-.25, -.50, -.04 - .17 * st), feet: g.F, heat: a[17], sun: a[18], white: t > 4.2 ? .5 : .15 + .15 * sm((t - 1.75) / .8), part: 1 }; }
-// where it can be played: two free places on level floor with headroom, or null
+// where it can be played: right here, or the nearest place that has level floor, headroom and space for two; or null. The first picture is a cut, so nobody sees them being moved there
 export function plan(A, K, size, W) {
-  const g = W.ray(v1.copy(A).setY(A.y + .8 * size), DOWN, 3.2 * size); if (!g || g.n.y < .92 || g.box.glass) return null; const a = V(A.x, g.p.y, A.z), base = V(K.x - A.x, 0, K.z - A.z); if (base.lengthSq() < .04) base.set(0, 0, 1); base.normalize(); const clear = (p, d, L) => [.35, .95, 1.6].every(h => !W.ray(v2.copy(p).setY(p.y + h * size).clone(), d, L));
+  const c = V(A.x, A.y + .8 * size, A.z); for (const r of [0, 1.2, 2.4, 4, 6, 8.5]) for (let i = 0; i < (r ? 8 : 1); i++) { const a = i * .785 + r, d = V(Math.cos(a), 0, Math.sin(a)); if (r && W.ray(c, d, r + .4 * size)) continue; const p = room(v1.copy(A).addScaledVector(d, r).clone(), K, size, W); if (p) return p; } return null;
+}
+function room(A, K, size, W) {
+  const g = W.ray(v1.copy(A).setY(A.y + .8 * size), DOWN, 60); if (!g || g.n.y < .92 || g.box.glass) return null; const a = V(A.x, g.p.y, A.z), base = V(K.x - A.x, 0, K.z - A.z); if (base.lengthSq() < .04) base.set(0, 0, 1); base.normalize(); const clear = (p, d, L) => [.35, .95, 1.6].every(h => !W.ray(v2.copy(p).setY(p.y + h * size).clone(), d, L));
   if (W.ray(v2.copy(a).setY(a.y + .5 * size).clone(), UP, 1.9 * size)) return null;
   for (const r of [0, .4, -.4, .8, -.8, 1.3, -1.3, 1.9, -1.9, 2.5, -2.5, 3.14]) { const d = base.clone().applyAxisAngle(UP, r), D = NEAR * size; if (!clear(a, d, D + .45 * size)) continue; const k = a.clone().addScaledVector(d, D), f = W.ray(v2.copy(k).setY(k.y + .6).clone(), DOWN, 1.2); if (!f || Math.abs(f.p.y - a.y) > .12 || f.box.glass || W.ray(v2.copy(k).setY(k.y + .5 * size).clone(), UP, 2.35 * size)) continue; let run = 0; for (const L of [1.9, 1.4, .9, .5]) if (clear(k, d, (L + .3) * size)) { const s = k.clone().addScaledVector(d, L * size), h = W.ray(v2.copy(s).setY(s.y + .6).clone(), DOWN, 1.2); if (h && Math.abs(h.p.y - a.y) < .12) { run = L; break; } } const s = k.clone().addScaledVector(d, run * size); return [...a.toArray(), ...k.toArray(), ...s.toArray()].map(f2); } return null;
 }
@@ -38,7 +41,7 @@ export class Finish {
   // body: what is left of the loser (a Melt with a scene), av: the winner's figure, me: 'win' | 'lose' | null (just watching: no camera)
   start(body, av, me, net, done) {
     if (!body?.film || !av || this.on) return false; const G = this.G, c = body.o.scene; this.body = body; this.av = av; this.me = me; this.net = net; this.done = done; this.a = V(c[0], c[1], c[2]); this.k = V(c[3], c[4], c[5]); this.s = V(c[6], c[7], c[8]); this.f = this.k.clone().sub(this.a).setY(0).normalize(); this.u = body.size; this.z = av.size || this.u; this.on = true; this.bits.length = 0; this.said = {}; this.shotN = -1; this.yaw = Math.atan2(this.f.x, this.f.z);
-    this.keep = av.act; av.act = (b, dt) => this.act(b, dt); this.D = this.s.distanceTo(this.k) / this.z; this.side(); if (me === 'lose') G.cine.roll(this, net); G.au.duck?.(4.6); return true;
+    av.visible = true; this.keep = av.act; av.act = (b, dt) => this.act(b, dt); this.D = this.s.distanceTo(this.k) / this.z; this.side(); if (me === 'lose') G.cine.roll(this, net); G.au.duck?.(4.6); return true;
   }
   get t() { return this.body.t; } warm(show) { this.q.begin(.01); this.q.put(0, V(), V(), .01, [1, 1, 1]); this.q.end(); show(this.q.mesh); }
   // where the winner is and what the legs do: two heavy steps
