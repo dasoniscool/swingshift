@@ -2,7 +2,7 @@
 // With o.scene it is the slow version the duel finisher plays (finish.js keeps time by this body's clock), without it the quick one of the thrown sun.
 import * as T from 'three'; import { rim } from './targets.js'; import { N3, clock } from './sun.js'; import { Ash } from './ash.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = T.MathUtils.clamp, R = (a = 1) => (Math.random() * 2 - 1) * a, UP = V(0, 1, 0), DOWN = V(0, -1, 0), v1 = V(), v2 = V(), v3 = V(), q1 = new T.Quaternion(), e1 = new T.Euler(), m1 = new T.Matrix4(), one = V(1, 1, 1), sm = u => { u = cl(u, 0, 1); return u * u * (3 - 2 * u); };
-const KIN = [['DChest', 'DPelvis'], ['DHead', 'DChest'], ['UL', 'DChest'], ['UR', 'DChest'], ['FL', 'UL'], ['FR', 'UR'], ['TL', 'DPelvis'], ['TR', 'DPelvis'], ['SL', 'TL'], ['SR', 'TR']], ALL = ['DPelvis', ...KIN.map(k => k[0])];
+export const KIN = [['DChest', 'DPelvis'], ['DHead', 'DChest'], ['UL', 'DChest'], ['UR', 'DChest'], ['FL', 'UL'], ['FR', 'UR'], ['TL', 'DPelvis'], ['TR', 'DPelvis'], ['SL', 'TL'], ['SR', 'TR']], ALL = ['DPelvis', ...KIN.map(k => k[0])];
 // joint angles. Leaning back, arms and thighs forward: + ; knees and leaning forward: - . Arms away from the body: left -, right + (third number)
 const POSE = {
   stagger: { DPelvis: [.10, 0, 0], DChest: [.30, .10, 0], DHead: [.35, -.1, 0], UL: [.5, 0, -.8], UR: [.7, 0, .7], FL: [.6, 0, 0], FR: [.8, 0, 0], TL: [.30, 0, -.06], TR: [-.05, 0, .06], SL: [-.55, 0, 0], SR: [-.35, 0, 0] },
