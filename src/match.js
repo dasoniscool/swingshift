@@ -5,6 +5,7 @@ export const HMAPS = { street: 'Town', garden: 'Garden', kitchen: 'Kitchen' }; /
 export const fresh = () => ({ phase: 'lobby', round: 0, goal: 5, map: MAPS[0], hmap: 'street', game: 'rounds', ns: 1, hb: 0, sb: 0, seed: 1, t: 0, P: {}, offers: {}, picks: {}, won: null, champ: null });
 // prop hunt: how many players seek, and whether both sides have somebody
 export function sides(s) { const n = Object.keys(s.P).length; let k = Math.min(s.ns, n); if (n - k + s.hb < 1) k = Math.max(0, n - 1); if (k + s.sb < 1) k = Math.min(1, n); return { ns: k, ok: n - k + s.hb > 0 && k + s.sb > 0 }; }
+export const armed = k => typeof k === 'string' && Object.hasOwn(BY, k) && BY[k].tier === 4;
 export class Match {
   constructor(state, send, random = Math.random) { this.s = state || fresh(); this.send = send; this.rand = random; this.wait = 0; }
   get ids() { return Object.keys(this.s.P); } get playing() { return this.ids.filter(i => this.s.P[i].in); }
@@ -19,7 +20,8 @@ export class Match {
   check() { if (this.playing.filter(i => this.s.P[i].alive).length <= 1 && !this.wait) this.wait = .4; } // a short grace so two people can take each other out
   end() { const s = this.s, left = this.playing.filter(i => s.P[i].alive); s.won = left.length === 1 ? left[0] : null; if (s.won) s.P[s.won].score++; s.phase = 'over'; s.t = T.over; if (s.won && s.P[s.won].score >= s.goal) s.champ = s.won; this.push(); }
   offer() { const s = this.s, r = rng(Math.floor(this.rand() * 1e9)); s.phase = 'pick'; s.t = T.pick; s.offers = {}; s.picks = {}; for (const i of this.playing) if (i !== s.won) s.offers[i] = deal(r, s.P[i].cards); this.push(); this.picked(); }
-  pick(id, k) { const s = this.s, o = s.offers[id]; if (s.phase !== 'pick' || !o || s.picks[id] !== undefined || !(k in o)) return; s.picks[id] = k; s.P[id].cards.push(o[k]); this.push(); this.picked(); }
+  // k: which of the three cards; or the name of a weapon, as somebody's very first card (the admin file offers that)
+  pick(id, k) { const s = this.s, o = s.offers[id]; if (s.phase !== 'pick' || !o || s.picks[id] !== undefined) return; const free = armed(k) && !s.P[id].cards.length; if (!free && ![0, 1, 2].includes(k)) return; s.picks[id] = k; s.P[id].cards.push(free ? k : o[k]); this.push(); this.picked(); }
   picked() { const s = this.s; if (Object.keys(s.offers).every(i => s.picks[i] !== undefined)) s.t = Math.min(s.t, 1.7); }
   tick(dt) {
     const s = this.s; if (s.phase === 'lobby' || s.phase === 'end' || s.phase === 'hunt') return; s.t -= dt; if (this.wait > 0 && s.phase === 'fight') { this.wait -= dt; if (this.wait <= 0) { this.wait = 0; this.end(); } return; }
@@ -32,7 +34,7 @@ export function spawnOf(s, id, n = SPAWNS) { const L = Object.keys(s.P).filter(i
 export function clean(s) {
   if (!s || typeof s !== 'object' || !['lobby', 'hunt', 'count', 'fight', 'over', 'pick', 'end'].includes(s.phase)) return null; const num = (x, d = 0) => Number.isFinite(x) ? x : d, id = x => typeof x === 'string' && /^[a-z0-9]{4,16}$/.test(x) ? x : null, P = {}, offers = {}, picks = {};
   for (const [k, p] of Object.entries(s.P || {}).slice(0, 8)) if (id(k) && p) P[k] = { name: cleanName(p.name), color: Math.abs(num(p.color) | 0) % 8, score: num(p.score) | 0, cards: (Array.isArray(p.cards) ? p.cards : []).filter(c => BY[c]).slice(0, 60), alive: !!p.alive, in: !!p.in, kills: num(p.kills) | 0, role: p.role === 'seek' || p.role === 'hide' ? p.role : null, sk: num(p.sk) | 0 };
-  for (const [k, o] of Object.entries(s.offers || {})) if (P[k] && Array.isArray(o) && o.length === 3 && o.every(c => BY[c])) offers[k] = o; for (const [k, v] of Object.entries(s.picks || {})) if (offers[k] && [0, 1, 2].includes(v)) picks[k] = v;
+  for (const [k, o] of Object.entries(s.offers || {})) if (P[k] && Array.isArray(o) && o.length === 3 && o.every(c => BY[c])) offers[k] = o; for (const [k, v] of Object.entries(s.picks || {})) if (offers[k] && ([0, 1, 2].includes(v) || armed(v))) picks[k] = v;
   return { phase: s.phase, round: num(s.round) | 0, goal: Math.min(Math.max(num(s.goal, 5) | 0, 1), 15), map: MAPS.includes(s.map) ? s.map : MAPS[0], hmap: Object.hasOwn(HMAPS, s.hmap) ? s.hmap : 'street', game: s.game === 'hunt' ? 'hunt' : 'rounds', ns: Math.min(Math.max(num(s.ns, 1) | 0, 0), 4), hb: Math.min(Math.max(num(s.hb) | 0, 0), 10), sb: Math.min(Math.max(num(s.sb) | 0, 0), 4), seed: num(s.seed) | 0, t: num(s.t), P, offers, picks, won: P[s.won] ? s.won : null, champ: P[s.champ] ? s.champ : null };
 }
 export const cleanName = n => String(n ?? '').replace(/[^\p{L}\p{N} _.\-!?]/gu, '').trim().slice(0, 14) || 'Player';
