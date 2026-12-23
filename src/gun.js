@@ -27,7 +27,7 @@ export class Gun {
     if (this.single) { if (this.cd <= 0 && (fire || this.buf > 0)) { this.buf = 0; this.cd = 1; this.mag = this.cap; this.emit('shot', false); } return; } // prop hunt: one bullet a second
     if (this.cd > 0) return; if (this.mag <= 0) { if (press) this.emit('dry'); if (this.buf > 0 || !fire || this.kind === 'rpg') this.startReload(); return; }
     if (this.kind === 'rpg') { if (fire || this.buf > 0) { this.buf = 0; this.cd = this.mag > 1 ? .5 / this.rate : .30; this.mag--; this.emit('shot', this.mag === 0); } return; }
-    if (this.kind === 'plasma') { if (fire || this.buf > 0) { this.buf = 0; this.cd = .46 / this.rate; this.mag--; this.emit('shot', this.mag === 0); } return; }
+    if (this.kind === 'plasma') { if (fire || this.buf > 0) { this.buf = 0; this.cd = .354 / this.rate; this.mag--; this.emit('shot', this.mag === 0); } return; }
     if (this.auto) { if (fire || this.buf > 0) { this.buf = 0; this.cd = Math.max(this.cd, -dt) + .092 / this.rate; this.mag--; this.emit('shot', this.mag === 0); this.heat = Math.min(1, this.heat + .085); this.rest = 0; } return; } // keeps its rhythm at any frame rate
     if (this.bq > 0) { this.bq = Math.min(this.bq, this.mag) - 1; this.cd = this.bq ? .055 : .13 / this.rate; this.mag--; this.emit('shot', this.mag === 0); return; } // the rest of a burst
     if (this.buf > 0 || fire && this.cd < -.055 / this.rate) { this.buf = 0; this.bq = Math.min(this.burst || 0, this.mag - 1); this.cd = this.bq ? .055 : .105 / this.rate; this.mag--; this.emit('shot', this.mag === 0); }

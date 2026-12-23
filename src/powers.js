@@ -1,6 +1,6 @@
 // What the second hundred cards do: counting shots and hits, casting spells from the spellbook, and everything on the E key.
 // A match and the Power TV each have one of these. Whoever fires decides what is hit; the person who is hit works out what it does to them.
-import { V, UP, H, R, cl, TAU, spin, face } from './spells.js'; import { BOOK, RAINBOW } from './spellbook.js'; import { BY } from './cards.js'; import { iconSvg } from './carddemo.js'; import { BIG } from './size.js';
+import { V, UP, H, R, cl, TAU, spin, face } from './spells.js'; import { BOOK, RAINBOW } from './spellbook.js'; import { BY } from './cards.js'; import { iconSvg } from './carddemo.js'; import { BIG } from './size.js'; import { NEAR } from './plasma.js';
 export const NAMES = Object.keys(BOOK), MORE = { burn: 1024, heavy: 2048, dizzy: 4096, gone: 8192, ice: 16384 }; // extra states other people can see
 const f2 = n => Math.round(n * 100) / 100, num = (...a) => a.every(Number.isFinite), $ = s => document.querySelector(s), v1 = V(), SUIT = [3, 2, 4, 5], KIND = [['FIRE', '#ff7a3a'], ['ICE', '#8fe6ff'], ['THUNDER', '#9fb8ff'], ['GOLD', '#ffd23a']];
 // how special bullets look, the same on every screen: colour, thickness, extra width
@@ -158,12 +158,19 @@ export class Powers {
       if (W.carpet && b.s - (b.cn ??= 3) > 7 / W.carpet ** .5) { b.cn = b.s; this.cast('drop', b.p.clone().setY(b.p.y - .25), b.d.clone().multiplyScalar(5).setY(-3), 1, null, { pot: b.pot }); } if (W.prox && b.s > 3.5) for (const f of this.foes(O.me)) if (f.c.distanceTo(b.p) < 3.4 + .5 * W.prox && !this.wall(b.p, f.c)) { b.live = false; O.rocketBlast({ p: b.p.clone(), d: b.d.clone() }, b, null); G.au.playAt('tick', 1, b.p, G.cam, 60); break; }
     }
   }
+  // An orb that is about to pass someone goes off where it is closest to them. One that flies straight at them still hits them for full damage.
+  nearby(dt) {
+    const O = this.O, G = this.G; for (const b of G.bullets.list) {
+      if (!b.live || b.spec.rocket !== 2 || b.t < .05) continue; const mine = b.own; if (!mine && !this.lab) continue; const who = mine ? this.foes(O.me) : [this.self()];
+      for (const f of who) { if (!f) continue; const past = v1.copy(b.p).sub(f.c).dot(b.d), D = f.c.distanceTo(b.p); if (past < 0 || D > NEAR + .45 * f.size + b.spec.speed * dt) continue; const p = b.p.clone().addScaledVector(b.d, -Math.min(past, b.spec.speed * dt, b.s)); if (p.distanceTo(f.c) > NEAR + .45 * f.size || this.wall(p, f.c)) continue; b.live = false; b.p.copy(p); const h = { p, d: b.d.clone() }; mine ? O.rocketBlast(h, b, null) : O.foeBlast(h, b, false); break; }
+    }
+  }
   steer(r, d) { if (d.length !== 9 || !num(...d.slice(2))) return; for (const b of this.G.bullets.list) if (b.live && b.who === r.id && b.sd === d[2] && b.spec.rocket) { b.p.set(d[3], d[4], d[5]); b.d.set(d[6], d[7], d[8]).normalize(); b.off.multiplyScalar(.5); } }
 
   // ── what everybody can see: blades, drones, chains, needles, stars round a dizzy head
   flags() { return (this.froze > 0 ? MORE.ice : 0) | (this.ballT > 0 ? MORE.heavy : 0) | (this.dizzyT > 0 ? MORE.dizzy : 0) | (this.goneT > 0 ? MORE.gone : 0); }
   draw(dt) {
-    const O = this.O, S = this.S, G = this.G, me = this.self(), list = me ? [[me, O.St.pw, this.flags()]] : [], T = G.time; for (const r of O.R.values()) { const b = this.other(r); if (b) list.push([b, r.St.pw || NIL, r.t ? (r.t.ball > 0 ? MORE.heavy : 0) | (r.t.dizzy > 0 ? MORE.dizzy : 0) : r.flags]); }
+    this.nearby(dt); const O = this.O, S = this.S, G = this.G, me = this.self(), list = me ? [[me, O.St.pw, this.flags()]] : [], T = G.time; for (const r of O.R.values()) { const b = this.other(r); if (b) list.push([b, r.St.pw || NIL, r.t ? (r.t.ball > 0 ? MORE.heavy : 0) | (r.t.dizzy > 0 ? MORE.dizzy : 0) : r.flags]); }
     for (const [b, W, fl] of list) {
       const own = b === me, k = b.size / BIG; if (W.blades) for (let i = 0; i < 3; i++) { const a = T * 3.4 + i * TAU / 3, p = V(b.pos.x + Math.cos(a) * 2.05, b.c.y - .15 + Math.sin(T * 2 + i * 2) * .14, b.pos.z + Math.sin(a) * 2.05); S.thing('blade', p, spin(-Math.PI / 2, 0, T * 15), .46); if (Math.random() < dt * 14) S.glow(p, [1.2, 1.5, 2], .03, .25, { fade: true }); }
       if (W.drone) { let q = this.dr.get(b.id); if (!q) this.dr.set(b.id, q = { p: b.c.clone().add(V(0, 1.5, 0)), d: V(0, 0, -1), lt: 0 }); const s = Math.sin(b.yaw), c = Math.cos(b.yaw), to = V(b.pos.x + c * 1.15 - s * .5, b.c.y + .95 * k + Math.sin(T * 2.3) * .13, b.pos.z - s * 1.15 - c * .5); if (q.p.distanceTo(to) > 12) q.p.copy(to); q.p.lerp(to, 1 - Math.exp(-7 * dt)); q.lt -= dt; const f = q.lt > 0 && q.look ? q.look.clone().sub(q.p).normalize() : V(-s, 0, -c); q.d.lerp(f, 1 - Math.exp(-12 * dt)).normalize(); S.thing('drone', q.p, face(q.d, Math.sin(T * 1.7) * .1), .62); if (Math.random() < dt * 8) S.glow(q.p.clone().setY(q.p.y - .15), [.4, 2.4, 2], .05, .2); }
