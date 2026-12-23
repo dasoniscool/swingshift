@@ -3,7 +3,7 @@
 import * as T from 'three'; import { Path, sm } from './hamswing.js'; import { Reel, mix, near, puls } from './reel.js'; import { Stage, Curtain, LAMPS, people, flesh, steel, lights } from './stage.js'; import { WT, THROWS, O, S, HUB, KS, TIP, at, wheelAt, turn, rate, headAt, lastHit, lastWay, pinned } from './strapped.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = T.MathUtils.clamp, R = (a = 1) => (Math.random() * 2 - 1) * a, UP = V(0, 1, 0), FWD = V(0, 0, -1), Z = V(0, 0, 1), v1 = V(), v2 = V(), v3 = V(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), m1 = new T.Matrix4(), m2 = new T.Matrix4(), PI = Math.PI, RING = .0852;
 // ── the moves. Seconds before or after letting go; the hand in arm's reach of the chest (right, up, back), for the right hand: the left one is its mirror image
-const HOW = {
+export const HOW = {
   over: { hand: [[-.30, [.20, -.12, -.30]], [-.17, [.24, .20, -.04]], [-.085, [.20, .36, .12]], [0, [.07, .20, -.51]], [.07, [-.08, -.18, -.45]], [.16, [-.17, -.44, -.20]]], body: [-.72, .16, .03, .72, -.40, .11] },
   side: { hand: [[-.30, [.24, -.18, -.28]], [-.17, [.47, -.04, -.04]], [-.085, [.50, .04, .17]], [0, [.10, .05, -.54]], [.07, [-.28, .01, -.41]], [.16, [-.46, -.06, -.12]]], body: [-.92, .02, .08, .92, -.18, .14] },
   back: { hand: [[-.30, [.06, -.12, -.36]], [-.17, [-.18, -.02, -.26]], [-.085, [-.33, .03, -.08]], [0, [.14, .06, -.53]], [.07, [.45, .09, -.33]], [.16, [.55, .04, -.06]]], body: [.86, .04, .06, -.62, -.10, .08] },

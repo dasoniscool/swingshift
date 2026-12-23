@@ -1,6 +1,6 @@
 // Online play without a game server: browsers connect straight to each other (WebRTC). Two free public message brokers only
 // pass the introductions along; those are encrypted with a key made from the room code.
-const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], ROOT = 'swingshift/v27/', ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], ROOT = 'swingshift/v28/', ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 export const MAX = 8, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ', CODE = /^[A-HJKMNP-Z]{5}$/;
 const enc = new TextEncoder(), dec = new TextDecoder(), rnd = (n, s) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => s[b % s.length]).join('');
 export const newCode = () => rnd(5, LETTERS), newId = () => 'p' + rnd(9, 'abcdefghijkmnpqrstuvwxyz23456789');
