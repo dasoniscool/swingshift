@@ -38,7 +38,7 @@ export class Avatar {
   // the same moves as in first person, seen from outside
   blade(dt, at, aim, size, w) {
     this.kn += dt; const t = this.kn, go = this.kk > 2, D = go ? .34 : .46, p = V(), b = V(), h = V(); if (t > D) return; moveAt(this.kk, t, p, b, h); const k = cl(Math.min(t / .03, (D - t) / .12), 0, 1), hand = this.arm(-1, at(p.x * 1.25 - .03, p.y * 1.25 + .14, p.z * 1.2 - .04), k); w.visible = !(go && t >= RELEASE) && k > .3; if (!w.visible) return;
-    b.applyQuaternion(aim); h.applyQuaternion(aim); const z = b.clone().negate(), y = h.addScaledVector(b, -h.dot(b)).normalize(), x = V().crossVectors(y, z), q = new T.Quaternion().setFromRotationMatrix(m1.makeBasis(x, y, z)); w.matrix.compose(hand, q, v4.setScalar(size * 1.12));
+    b.applyQuaternion(aim); h.applyQuaternion(aim); const z = b.clone().negate(), y = h.addScaledVector(b, -h.dot(b)).normalize(), x = V().crossVectors(y, z), q = new T.Quaternion().setFromRotationMatrix(m1.makeBasis(x, y, z)); w.matrix.compose(hand, q, v4.setScalar(size * 1.34));
   }
   // where the axe is, in arm's reach of the chest: p the lower hand, b along the shaft, e the way the edge looks; and what the body does with it
   axePose() {
