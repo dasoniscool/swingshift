@@ -53,7 +53,7 @@ const single = L => { if (L.length === 1) return L[0]; const A = [[], [], []]; f
 // what a message says about how someone died -> what the body needs to know. at: where the body stands on this screen
 export function manner(m, at) {
   const ok = a => Array.isArray(a) && a.every(Number.isFinite), g = m?.g; if (g === 1) return { kind: 'punch', hard: m.d > 75 }; if (g === 2) return { kind: 'blast', from: ok(m.x) && m.x.length === 3 ? V(...m.x) : null, pw: Number.isFinite(m.y) ? cl(m.y, 0, 1) : .3 };
-  if (g === 3 && Array.isArray(m.c)) { const f = m.c.slice(0, 2).map(a => Slash.unpack(a, at)).filter(f => f && f.e.distanceTo(at) < 500); if (f.length) return { kind: 'slice', fans: f }; } if (g === 4) return { kind: 'ash' }; return { kind: 'bullet' };
+  if (g === 3 && Array.isArray(m.c)) { const f = m.c.slice(0, 2).map(a => Slash.unpack(a, at)).filter(f => f && f.e.distanceTo(at) < 500); if (f.length) return { kind: 'slice', fans: f }; } if (g === 4) return { kind: 'ash' }; if (g === 5) return { kind: 'bullet', big: 1 }; return { kind: 'bullet' };
 }
 const LINES = MOST + 16, SEAM = { v: `#include <common>
 varying vec3 vWP;`, f: `#include <common>

@@ -89,3 +89,9 @@ body.out #pow,body.out .pin{display:none}
 /* railgun: a ring that fills while it charges, and dimly while it cools */
 #cross.chg::after{content:'';position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:conic-gradient(var(--qc) calc(var(--q)*360deg),#0b152040 0);-webkit-mask:radial-gradient(closest-side,#0000 83%,#000 86%);mask:radial-gradient(closest-side,#0000 83%,#000 86%);transform:scale(var(--qs,1));filter:drop-shadow(0 0 3px #1c7dff)}
 #cross.full::after{animation:qf .16s steps(2) infinite}@keyframes qf{50%{opacity:.55}}
+/* sniper scope: black tube around the glass, thin cross, marks for how far the bullet drops */
+#scope{position:absolute;inset:0;visibility:hidden;opacity:0;--x:0vh;--y:0vh}#scope.on{visibility:visible;opacity:1;animation:sc .10s ease-out}@keyframes sc{0%{opacity:.2}}
+#scope .glass{position:absolute;inset:-14vh;background:radial-gradient(circle at calc(50% + var(--x)) calc(50% + var(--y)),#0000 38vh,#0a1018a0 45vh,#040609 46.6vh),radial-gradient(circle at 50% 50%,#0000 45.6vh,#5a7cff38 46.4vh,#ff8a4a30 46.9vh,#030406 47.4vh)}
+#scope svg{position:absolute;left:50%;top:50%;width:100vh;height:100vh;transform:translate(-50%,-50%);fill:none}#scope text{fill:#fff;font-size:18px;paint-order:stroke;stroke:#080a0e;stroke-width:4px}#scope b.on{color:#ff6a5a}
+#scope b,#scope em{position:absolute;left:calc(50% + 15vh);top:calc(50% + 11vh);font-weight:400;font-style:normal;font-size:19px;color:#ffe6c2;text-shadow:0 0 4px #000,0 0 2px #000}#scope em{left:auto;right:calc(50% + 15vh);opacity:.8}
+body.scoped #cross,body.scoped #lock,body.scoped #bar,body.scoped #pow{visibility:hidden}body.out #scope{display:none}

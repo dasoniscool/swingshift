@@ -25,6 +25,8 @@ def materials():
     # railgun: olive plates, black rubber, yellow markings, blue coils
     mat('olive',(88,96,90),.46,.45); mat('oliveedge',(158,168,156),.34,.6); mat('railm',(62,66,70),.34,.85); mat('railedge',(150,158,166),.26,.95); mat('hazard',(255,186,34),.42,.05); mat('hazedge',(255,222,120),.34,.05); mat('ink',(20,21,24),.6)
     M['rcoil']=mat('glow_rail',(120,190,255),.3,0,(40,130,255),5.); M['rvent']=mat('glow_vent',(60,24,14),.5,0,(255,90,20),.6); M['rscreen']=mat('rail_screen',(10,20,34),.2,0,(30,110,255),1.2)
+    # sniper rifle: desert stock, black steel, blue-violet lens coating
+    mat('tan',(138,118,90),.62,.02); mat('tanedge',(186,164,130),.55,.02); mat('scope',(24,25,29),.48,.35); mat('scopedge',(84,87,96),.38,.6); mat('lens',(34,24,70),.05,.3,(70,40,190),.35)
     # glove + sleeve
     mat('glove',(47,51,63),.82); mat('glove2',(30,32,41),.9); mat('palm',(58,57,64),.92); mat('sleeve',(196,204,214),.92); mat('sleeve2',(150,160,173),.92); mat('cuff',(24,104,204),.7)
     # sword

@@ -2,7 +2,7 @@
 // what they do lives in powers.js, what it looks like in spells.js. `arm`: only offered to, and only working for, somebody holding that weapon.
 // `key`: gives you something on the E key, with that many seconds between uses.
 const C = (id, name, tier, col, text, good, bad, f, icon, o) => ({ id, name, tier, col, text, good, bad, f: f || (() => {}), icon, ...o });
-const GUN = { arm: 'gun' }, AK = { arm: 'ak' }, RPG = { arm: 'rpg' }, PLA = { arm: 'plasma' }, RAI = { arm: 'rail' }, E = key => ({ key });
+const GUN = { arm: 'gun' }, AK = { arm: 'ak' }, RPG = { arm: 'rpg' }, PLA = { arm: 'plasma' }, RAI = { arm: 'rail' }, SNI = { arm: 'snipe' }, E = key => ({ key });
 export const NEW = [
   // ── what a hit does
   C('chain', 'Chain Lightning', 2, '#8fb8ff', 'Hits arc across to whoever stands nearby.', ['Jumps to 2 more people', '40% damage each'], [], null, 'M3 4l7 3-3 4 8 2-3 4 9 4M17 3l-2 4M5 17l3-2'),
@@ -133,4 +133,13 @@ export const NEW = [
   C('skewer', 'Kebab', 2, '#ff9d7a', 'Stand in a line, please.', ['Goes through everyone', 'and through one wall'], ['-10% damage'], s => { s.pierce = 3; s.skew++; s.dmg *= .9; }, 'M1 12h22M20 9l3 3-3 3M5 7h3v10H5zM11 7a3 5 0 100 10 3 5 0 000-10M15 7h3v10h-3z', RAI),
   C('hotwire', 'Hot Wire', 3, '#4fa0ff', 'The beam forgets to leave.', ['Stays in the air for 2.5s', '12 damage every touch'], [], null, 'M1 9c4-5 6 5 11 0s7 5 11 0M1 16c4-5 6 5 11 0s7 5 11 0M4 3l2 3M18 21l2-2', RAI),
   C('rod', 'Lightning Rod', 3, '#c0b0ff', 'Close enough counts.', ['Lightning jumps from the impact', '22 damage to anyone within 10m'], [], null, 'M12 9a3 3 0 100 6 3 3 0 000-6zM9 10L4 7l1-4M15 10l5-3-1-4M9 14l-5 3 1 4M15 14l5 3-1 4M12 9V2M12 15v7', RAI),
+  // ── only for the sniper rifle
+  C('straight', 'Straight Pull', 1, '#d8c39a', 'Practised in front of a mirror.', ['Works the bolt 70% faster', 'Stays zoomed in meanwhile'], [], s => { s.work *= 1.7; }, 'M2 13h13M15 10v6h4v-6zM10 13l3 6M13 19a2 2 0 100 4 2 2 0 000-4M8 5L3 8l5 3M3 8h13', SNI),
+  C('flatline', 'Flat Line', 1, '#8df0ff', 'Gravity is for other people.', ['Bullets never drop', '60% faster, +10% damage'], [], s => { s.bspeed *= 1.6; s.drop = 0; s.dmg *= 1.1; }, 'M1 12h17M14 8l4 4-4 4M22 5v14M3 5h9M3 19h9', SNI),
+  C('mule', 'Mule Kick', 1, '#ffb27a', 'Aim down. Go up.', ['Every shot throws you backwards', '+10% damage'], [], s => { s.dmg *= 1.1; }, 'M20 4L9 9l3 4zM9 9l-6 9M3 18l1-6M3 18l6-2M14 16l3 5M18 13l4 3', SNI),
+  C('hipfire', 'No Scope Artist', 2, '#ff7ad0', 'Real ones never look through it.', ['Noscopes: +40% damage', 'and half as wild'], [], null, 'M12 5a7 7 0 100 14 7 7 0 000-14zM12 2v5M12 17v5M2 12h5M17 12h5M4 4l16 16', SNI),
+  C('fullturn', 'Full Rotation', 2, '#ffe14d', 'Three hundred and sixty of them.', ['Spin all the way round in the air:', 'dead straight and double damage'], ['Lasts 1.5 seconds'], null, 'M20 12a8 8 0 11-3-6M20 2v6h-6M12 9v6M9 12h6', SNI),
+  C('bankshot', 'Bank Shot', 2, '#9dff8a', 'Called it.', ['Bounces twice', '+50% damage per bounce'], [], s => { s.bounce += 2; s.trick += .84; }, 'M2 5l8 14 7-12 5 8M22 15v-5M22 15l-5-1M5 21h10M12 4h9', SNI),
+  C('tungsten', 'Tungsten Core', 3, '#c3cbe6', 'Walls are a suggestion.', ['Goes through 2 walls', 'and everybody behind them'], ['-10% damage'], s => { s.pierce = 3; s.skew += 2; s.dmg *= .9; }, 'M1 12h22M19 8l4 4-4 4M7 3v18M10 3v18M14 5v14', SNI),
+  C('shards', 'Bone Shards', 3, '#f4ecd6', 'Everybody nearby gets a piece.', ['A kill bursts into bone splinters', '32 damage to anyone within 9m'], [], null, 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 1l1 5h-2zM12 23l1-5h-2zM1 12l5-1v2zM23 12l-5-1v2zM4 4l4 3-1 1zM20 4l-4 3 1 1zM4 20l4-3-1-1zM20 20l-4-3 1-1z', SNI),
 ];

@@ -417,4 +417,63 @@ def railgun(): # two long rails with a rack of coils between them. Same grip as 
     join('RgMag',m,O,g)
     for i in range(3): join('RgSlug%d'%i,[cyl(.0036,.0200,(sx*.0212,.1030,-.0465-i*.0155),'rcoil','Y',.0010,n=12) for sx in(-1,1)],(0,.1030,-.0465-i*.0155),bpy.data.objects['RgMag'])
     empty('RgMuzzle',(0,Y1+.012,Z),g); empty('RgPort',(-.030,-.0100,.1140),g)
-def build(): pistol(); casing(); grapple(); portalgun(); ak(); rocket(); launcher(); plasma(); railgun()
+def sniper(): # long bolt-action rifle after the photo: thumbhole stock, free floating fluted barrel, big scope. Same grip as the other guns
+    g=empty('Sniper'); P=[]; ZB=.0560; ZS=.1190
+    # one-piece stock: fore-end, action bed, thumbhole, butt
+    b=prof([(-.0480,-.1010,.008),(.0060,-.1010,.006),(.0330,-.0130,.006),(.0420,.0020,.010),(.2000,.0020,.004),(.3620,.0180,.010),(.3700,.0300,.006),(.3700,.0500,.005),(-.0350,.0500,.010),(-.0620,.0420,.012),(-.2900,.0420,.004),(-.2900,-.0560,.008),(-.2100,-.0560,.014),(-.1880,-.0400,.016),(-.1300,-.0560,.030),(-.0900,-.0980,.022)],.0360,'tan',raw=True,res=6)
+    cut(b,prof([(-.0370,-.0640,.012),(-.0290,-.0350,.020),(-.0290,.0080,.014),(-.0800,.0160,.022),(-.1080,-.0100,.024),(-.0930,-.0500,.022),(-.0640,-.0720,.014)],.0900,'tan',raw=True,res=7),
+        cb((.0250,.4600,.0400),(0,.1600,.0560)),cb((.0246,.0800,.0800),(0,.1300,.0200)),cb((.0300,.0130,.0400),(.0180,-.0170,.0520)),
+        *[prof([(.2150,.0250,.006),(.3300,.0330,.005),(.3300,.0400,.004),(.2150,.0400,.004)],.0050,'tan',raw=True,x=sx*.0190) for sx in(-1,1)],
+        *[cb((.0040,.0030,.0260),(sx*.0185,-.2550+i*.0100,-.0200)) for sx in(-1,1) for i in range(5)],
+        *[cb((.0030,.2060,.0022),(sx*.0180,.0920,.0220)) for sx in(-1,1)],tidy=False)
+    finish(b,'tan',.0042,4,'tanedge',40); P.append(b)
+    for sx in(-1,1):
+        P+=[cyl(.0064,.0022,(sx*.0186,y,z),'scope','X',.0005,n=22,edge='scopedge') for y,z in((-.1300,.0290),(-.1880,.0100),(.0600,.0310),(.1850,.0310),(-.0230,-.0840))]
+        P+=[screw((sx*.0198,y,z),.0040,out=sx) for y,z in((-.1300,.0290),(-.1880,.0100),(.0600,.0310),(.1850,.0310),(-.0230,-.0840))]
+        P+=[box((.0014,.0300,.0052),(sx*.0183,.2350,.0115),'orange',.0005,edge='orangedge')]
+        # rough panels where the palm sits
+        P.append(prof([(-.0080,-.0200,.004),(.0230,-.0200,.004),(.0060,-.0860,.004),(-.0290,-.0850,.004)],.0030,'rubber',.0008,x=sx*.0170))
+        for r_ in range(9):
+            for q in range(5):
+                z=-.0265-r_*.0064; y=-.0030+q*.0062+(z+.0185)*.277+(.0031 if r_%2 else 0)
+                if y>.0215+(z+.0185)*.27: continue
+                P.append(box((.0014,.0040,.0040),(sx*.0187,y,z),'polyedge',.0005,rot=(PI/4,0,0),seg=1))
+    # cheek piece on two posts, spacers and ribbed rubber pad
+    P+=[prof([(-.2700,.0480,.006),(-.1500,.0480,.006),(-.1420,.0560,.010),(-.1650,.0670,.012),(-.2600,.0670,.010)],.0320,'scope',.0050,seg=4,edge='scopedge')]+[cyl(.0048,.0180,(0,y,.0440),'steel','Z',.0006,n=18) for y in(-.1750,-.2400)]
+    P+=[box((.0370,.0060,.0960),(0,-.2930-i*.0070,-.0070),'black' if i%2 else 'tan',.0020,edge='polyedge' if i%2 else 'tanedge') for i in range(2)]+[prof([(-.3330,-.0580,.010),(-.3030,-.0570,.004),(-.3030,.0430,.004),(-.3300,.0450,.012),(-.3260,.0000,.05)],.0400,'butt',.0044,seg=4,angle=50)]+[box((.0412,.0140,.0028),(0,-.3200,z),'rubber',.0008,seg=1) for z in[-.0450+i*.0105 for i in range(9)]]
+    P+=[prof([(-.2500,-.0560),(-.2300,-.0560),(-.2330,-.0680,.004),(-.2470,-.0680,.004)],.0120,'steel',.0014,edge='gunedge')]
+    # action: round receiver with an open port on the right, rail on top
+    r=cyl(.0165,.2350,(0,.0830,ZB),'gunmetal','Y',.0016,n=44,edge='gunedge'); cut(r,cc(.0098,.4000,(0,.0300,ZB),'Y',n=36),cb((.0300,.0820,.0200),(.0130,.0980,.0600)),cb((.0260,.0160,.0160),(.0150,-.0170,.0520)),tidy=True); P.append(r)
+    P+=[cyl(.0180,.0140,(0,.2060,ZB),'gunmetal','Y',.0016,n=44,edge='gunedge')]
+    rl=prof([(-.0300,.0705,.001),(.2300,.0705,.001),(.2300,.0790,.002),(-.0300,.0790,.002)],.0200,'scope',raw=True); cut(rl,*[cb((.0400,.0052,.0034),(0,-.0200+i*.0104,.0785)) for i in range(24)],tidy=False); finish(rl,'scope',.0008,2,'scopedge',30); P.append(rl)
+    # barrel: heavy at the root, six flutes, ringed brake with ports
+    P+=[lathe([(.0002,.2000),(.0136,.2000),(.0132,.2500),(.0112,.3000),(.0112,.3080)],(0,0,ZB),'gunmetal','Y',40,.0006,'gunedge')]
+    q=cyl(.0104,.3860,(0,.4960,ZB),'gunmetal','Y',.0008,n=48,edge='gunedge'); cut(q,*[cc(.0030,.3300,(math.cos(a)*.0118,.4860,ZB+math.sin(a)*.0118),'Y',n=16) for a in[PI/6+i*PI/3 for i in range(6)]]); P.append(q)
+    P+=[cyl(.0138,.0100,(0,.6910,ZB),'steel','Y',.0014,n=40,edge='gunedge'),torus(.0112,.0016,(0,.6830,ZB),'orange','Y',32,8)]
+    m=lathe([(.0056,.6960),(.0150,.6960),(.0162,.7000),(.0162,.7400),(.0148,.7460),(.0056,.7460)],(0,0,ZB),'gunmetal','Y',44,.0010,'gunedge',closed=True); cut(m,*[cb((.0600,.0090,.0150),(0,.7110+i*.0165,ZB)) for i in range(2)]); P.append(m)
+    # guard and floor plate, bipod lug
+    P.append(sweep([(0,.0230,-.0330),(0,.0480,-.0380),(0,.0800,-.0360),(0,.0900,-.0220),(0,.0920,-.0010)],[.0066]*5,[.0022]*5,'gunmetal',sq=1.5)); P.append(box((.0270,.0100,.0110),(0,.0880,-.0010),'gunmetal',.0018,edge='gunedge')); P.append(box((.0290,.0880,.0050),(0,.1300,.0005),'gunmetal',.0014,edge='gunedge')); cut(P[-1],cb((.0220,.0720,.0300),(0,.1300,0)))
+    P+=[cyl(.0050,.0120,(0,.3450,.0140),'steel','Z',.0008,n=20,edge='gunedge'),torus(.0080,.0016,(0,.3450,.0050),'steel','X',22,8)]
+    # scope: bell, tube, rings, turrets, eyepiece
+    P.append(lathe([(.0190,.0040),(.0212,.0050),(.0216,.0100),(.0212,.0460),(.0196,.0520),(.0150,.0720),(.0140,.0760),(.0140,.1840),(.0150,.1900),(.0236,.2300),(.0246,.2360),(.0246,.2940),(.0256,.2950),(.0256,.3050),(.0224,.3050),(.0220,.2960)],(0,-.0500,ZS),'scope','Y',52,.0006,'scopedge'))
+    P+=[torus(.0214,.0010,(0,-.0500+y,ZS),'rubber','Y',44,6) for y in[.0140+i*.0042 for i in range(8)]]+[torus(.0152,.0022,(0,.0290+i*.0044,ZS),'scopedge','Y',36,6) for i in range(2)]+[torus(.0247,.0011,(0,.2380,ZS),'orange','Y',48,8)]
+    for y in(.0420,.1300): # rings that hold it
+        P+=[lathe([(.0139,-.0100),(.0186,-.0100),(.0186,.0100),(.0139,.0100)],(0,y,ZS),'gunmetal','Y',40,.0010,'gunedge',closed=True), prof([(y-.0100,.0770),(y+.0100,.0770),(y+.0090,.1060),(y-.0090,.1060)],.0230,'gunmetal',.0018,edge='gunedge')]+[box((.0070,.0180,.0080),(sx*.0195,y,ZS),'gunmetal',.0014,edge='gunedge') for sx in(-1,1)]+[screw((sx*.0128,y+k,.0880),.0026,out=sx) for sx in(-1,1) for k in(-.0050,.0050)]
+    P.append(box((.0330,.0310,.0320),(0,.0860,ZS),'scope',.0080,seg=4,edge='scopedge'))
+    def knob(l,ax,s): # ribbed turret
+        o=[cyl(.0118,.0060,tuple(l[i]+ax[i]*.0190 for i in range(3)),'scope','XYZ'[[abs(v)>.5 for v in ax].index(True)],.0008,n=36,edge='scopedge'),cyl(.0104,.0150,tuple(l[i]+ax[i]*.0285 for i in range(3)),'scope','XYZ'[[abs(v)>.5 for v in ax].index(True)],.0016,n=18,edge='scopedge'),cyl(.0052,.0014,tuple(l[i]+ax[i]*.0362 for i in range(3)),'orange','XYZ'[[abs(v)>.5 for v in ax].index(True)],.0003,n=24)]; return o
+    P+=knob((0,.0860,ZS),(0,0,1),1)+knob((0,.0860,ZS),(1,0,0),1)+[cyl(.0092,.0110,(-.0215,.0860,ZS),'scope','X',.0012,n=28,edge='scopedge')]
+    join('SrBody',P,(0,0,0),g)
+    join('SrLens',[ball(.0222,(0,.2440,ZS),'lens',(1,.16,1),32),ball(.0188,(0,-.0440,ZS),'lens',(1,.14,1),32)],(0,0,0),g)
+    # the bolt: origin on its axis so it can turn; handle to the right with a big ball
+    B=[cyl(.0092,.1480,(0,.0580,ZB),'chrome','Y',.0010,n=32,edge='gunedge'),cyl(.0104,.0260,(0,-.0350,ZB),'gunmetal','Y',.0016,n=32,edge='gunedge'),cyl(.0060,.0060,(0,-.0500,ZB),'orange','Y',.0010,n=22),tube((0,-.0170,ZB),(.0360,-.0230,ZB-.0190),.0056,.0046,'steel'),tube((.0350,-.0228,ZB-.0185),(.0440,-.0250,ZB-.0245),.0046,.0060,'steel'),ball(.0112,(.0500,-.0262,ZB-.0280),'black',(1,1,1),26)]
+    join('SrBolt',B,(0,-.0170,ZB),g)
+    tr=sweep([(0,.0585,.0050),(0,.0580,-.0080),(0,.0600,-.0160),(0,.0650,-.0245)],[.0036,.0036,.0034,.0030],[.0034,.0028,.0024,.0018],'orange'); join('SrTrigger',[tr],(0,.0585,.0050),g)
+    # box magazine, a round lying in its lips
+    k=prof([(.0960,.0300,.001),(.1640,.0300,.001),(.1640,-.0420,.005),(.0960,-.0360,.005)],.0212,'scope',raw=True); cut(k,cb((.0160,.0640,.0140),(0,.1300,.0290)),*[prof([(.1060+i*.0170,.0120,.002),(.1140+i*.0170,.0120,.002),(.1140+i*.0170,-.0280,.002),(.1060+i*.0170,-.0280,.002)],.0026,'scope',raw=True,x=sx*.0108,res=3) for sx in(-1,1) for i in range(3)],tidy=False); finish(k,'scope',.0014,3,'scopedge',30)
+    join('SrMag',[k,box((.0250,.0740,.0080),(0,.1300,-.0410),'polymer',.0024,rot=(-.088,0,0),edge='polyedge'),box((.0258,.0120,.0036),(0,.1300,-.0410),'orange',.0010,rot=(-.088,0,0))],(0,.1300,.0200),g)
+    def rnd(y,z,k): return [lathe([(.0002,0),(.0052,.0004),(.0052,.0022),(.0044,.0030),(.0052,.0040),(.0050,.0330),(.0036,.0390),(.0036,.0440)],(0,y,z),'brass','Y',24)]+([lathe([(.0034,.0440),(.0034,.0480),(.0022,.0570),(.0002,.0620)],(0,y,z),'copper','Y',20)] if k else [])
+    join('SrRound',rnd(.0980,.0300,1),(0,.1300,.0300),g)
+    empty('SrMuzzle',(0,.7480,ZB),g); empty('SrPort',(.0180,.0900,ZB+.0060),g); empty('SrEye',(0,-.0500,ZS),g)
+    c=empty('BigCase'); join('BcBody',[lathe([(.0002,0),(.0052,.0004),(.0052,.0022),(.0044,.0030),(.0052,.0040),(.0050,.0330),(.0036,.0390),(.0036,.0440),(.0030,.0440),(.0030,.0400)],(0,-.0220,0),'brass','Y',22)],(0,0,0),c)
+def build(): pistol(); casing(); grapple(); portalgun(); ak(); rocket(); launcher(); plasma(); railgun(); sniper()

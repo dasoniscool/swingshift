@@ -58,11 +58,12 @@ export class FX {
   }
   // spent cases: tumble, bounce off whatever is below, ring once
   initCases(geo) { this.cg = new T.InstancedMesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: .28, metalness: .85, envMapIntensity: 2.4 }), 40); this.cg.count = 0; this.cg.frustumCulled = false; this.scene.add(this.cg); this.cases = []; }
-  ejectCase(p, vel, q0) { this.cases.push({ p: p.clone(), v: vel, q: q0.clone(), w: new T.Vector3(R(.4), R(.6), 1).normalize(), ws: 14 + Math.random() * 16, t: 3.2, n: 0 }); if (this.cases.length > 40) this.cases.shift(); }
+  initBig(geo) { this.cb = new T.InstancedMesh(geo, this.cg.material, 12); this.cb.count = 0; this.cb.frustumCulled = false; this.scene.add(this.cb); } // rifle cases
+  ejectCase(p, vel, q0, big) { this.cases.push({ big,  p: p.clone(), v: vel, q: q0.clone(), w: new T.Vector3(R(.4), R(.6), 1).normalize(), ws: 14 + Math.random() * 16, t: 3.2, n: 0 }); if (this.cases.length > 40) this.cases.shift(); }
   updateCases(dt, world, ping) {
     this.cases = this.cases.filter(c => (c.t -= dt) > 0); this.cases.forEach((c, i) => {
-      if (!c.rest) { c.v.y -= 15 * dt; const L = c.v.length() * dt, d = v.copy(c.v).normalize().clone(), h = world.ray(c.p, d, L + .02); if (h && c.v.dot(h.n) < 0) { c.p.addScaledVector(d, Math.max(h.t - .02, 0)); const k = c.v.dot(h.n); c.v.addScaledVector(h.n, -1.42 * k).multiplyScalar(.62); c.ws *= .55; if (c.n++ === 0) ping(); if (c.n > 5 || c.v.lengthSq() < .12 && h.n.y > .7) c.rest = true; } else c.p.addScaledVector(c.v, dt); c.q.premultiply(q.setFromAxisAngle(c.w, c.ws * dt)); }
-      this.cg.setMatrixAt(i, m4.compose(c.p, c.q, v.setScalar(1.15 * Math.min(1, c.t * 3)))); }); this.cg.count = this.cases.length; this.cg.instanceMatrix.needsUpdate = true;
+      if (!c.rest) { c.v.y -= 15 * dt; const L = c.v.length() * dt, d = v.copy(c.v).normalize().clone(), h = world.ray(c.p, d, L + .02); if (h && c.v.dot(h.n) < 0) { c.p.addScaledVector(d, Math.max(h.t - .02, 0)); const k = c.v.dot(h.n); c.v.addScaledVector(h.n, -1.42 * k).multiplyScalar(.62); c.ws *= .55; if (c.n++ === 0) ping(c.big); if (c.n > 5 || c.v.lengthSq() < .12 && h.n.y > .7) c.rest = true; } else c.p.addScaledVector(c.v, dt); c.q.premultiply(q.setFromAxisAngle(c.w, c.ws * dt)); }
+      }); let a = 0, b = 0; for (const c of this.cases) { m4.compose(c.p, c.q, v.setScalar((c.big ? 1.35 : 1.15) * Math.min(1, c.t * 3))); if (!c.big) this.cg.setMatrixAt(a++, m4); else if (b < 12) this.cb.setMatrixAt(b++, m4); } this.cg.count = a; this.cb.count = b; if (a) this.cg.instanceMatrix.needsUpdate = true; if (b) this.cb.instanceMatrix.needsUpdate = true;
   }
   // Bullet strike: a flash, spikes of light thrown off the surface, sparks along the bounce, chips of wall and a plume of dust. big: 0 for a normal bullet, 2 and up for a cannonball
   impact(p, n, d, { big = 0, col = null } = {}) {
