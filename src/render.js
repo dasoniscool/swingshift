@@ -1,10 +1,10 @@
 // Turns a level + its baked lightmap into three.js objects.
-import * as T from 'three';
+import { grab } from './grab.js'; import * as T from 'three';
 import { bake, decode, levelHash } from './bake.js'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const WARM = new T.Vector3(1, .58, .24); // the colour of gunfire on the walls; a flash can bring its own
 const lightFile = async id => { // {hash, any, data}: written by tools/bakeall.mjs
-  try { const j = window.__LIGHTS ? window.__LIGHTS[id] : await (await fetch(`public/lights/${id}.json`)).json(); if (!j) return null; const raw = Uint8Array.from(atob(j.data), c => c.charCodeAt(0)), b = await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer(); return { hash: j.hash, any: j.any, map: decode(new Uint8Array(b)) }; } catch { return null; }
+  try { const j = window.__LIGHTS ? window.__LIGHTS[id] : window.__WEB ? JSON.parse(new TextDecoder().decode(await grab(`lights/${id}.json`))) : await (await fetch(`public/lights/${id}.json`)).json(); if (!j) return null; const raw = Uint8Array.from(atob(j.data), c => c.charCodeAt(0)), b = await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer(); return { hash: j.hash, any: j.any, map: decode(new Uint8Array(b)) }; } catch { return null; }
 };
 
 const MAXL = 20;

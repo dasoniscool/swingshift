@@ -1,11 +1,11 @@
 // The giant kitchen: everything 14 times life size, and a hundred kinds of props to hide among.
 // Built and lit in Blender (tools/kitchen); this file unpacks it, draws it, and lays the props out afresh every round.
-import * as T from 'three';
+import { grab } from './grab.js'; import * as T from 'three';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = T.MathUtils.clamp, PI = Math.PI, v1 = V(), v2 = V(), v3 = V(), q1 = new T.Quaternion(), e1 = new T.Euler(), m1 = new T.Matrix4(), UP = V(0, 1, 0);
 export const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 // ── files
-export const raw = async f => { f = f.includes('/') ? f : 'kitchen/' + f; const E = window.__FILES; if (E) return Uint8Array.from(atob(E[f]), c => c.charCodeAt(0)); return new Uint8Array(await (await fetch('public/' + f)).arrayBuffer()); };
+export const raw = async f => { f = f.includes('/') ? f : 'kitchen/' + f; const E = window.__FILES; if (E) return Uint8Array.from(atob(E[f]), c => c.charCodeAt(0)); if (window.__WEB) return grab(f); return new Uint8Array(await (await fetch('public/' + f)).arrayBuffer()); };
 export const inflate = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
 export const picture = async (f, srgb) => { const t = new T.Texture(await createImageBitmap(new Blob([await raw(f)]), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.needsUpdate = true; return t; };
 export async function unpack(f) { // see tools/kitchen/pack.py
