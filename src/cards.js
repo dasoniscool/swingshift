@@ -84,6 +84,7 @@ export const weapon = L => L.filter(id => ARMS.has(id)).at(-1) || null, armOf = 
 // a card made for one weapon sleeps while you hold another; a weapon you left behind never comes back, so neither do its cards
 export const asleep = (id, L) => !!BY[id]?.arm && BY[id].arm !== armOf(L);
 const NEWS = new Set(NEW.map(c => c.id));
+export const PET = 152; // how fast the pet drone's bullets fly: 80% of a pistol bullet
 export const WIDE = 1.3; // everything the railgun touches is this much wider: the beam, its blasts, its lightning
 const FUSE = 82, VIOLET = [.62, .22, 1]; // an orb flies this many metres before it goes off by itself; the colour of plasma (both also in plasma.js)
 export const base = () => ({ hp: 100, size: BIG, speed: 1, jump: 1, grav: 1, airJumps: 0, dmg: 1, auto: 0, rocket: 0, rail: 0, charge: 0, wait: 0, skew: 0, rate: 1, mag: 12, reload: 1, bspeed: 190, rad: 0, pellets: 1, spread: 0, curveR: 0, curveL: 0, bounce: 0, ghost: 0, homing: 0, explode: 0, dot: 0, frost: 0, kick: 0, steal: 0, shield: 0, revive: 0, regen: 0, long: 0, berserk: 0, split: 0, martyr: 0, harpoon: 0, portal: 0, stomp: 0, fists: 0, returner: 0, jet: 0, head: 0, rush: 0, finale: 0, sky: 0, thorns: 0, dash: 0, rope: 0, soap: 0, opener: 0, streak: 0, exec: 0, close: 0, still: 0, stunt: 0, crit: 0, grow: 0, back: 0, echo: 0, rear: 0, fan: 0, light: 0, flinch: 0, pick: 0, balloon: 0, nova: 0, dodge: 0, low: 0, therapy: 0, loader: 0, zap: 0, quiet: 0, payback: 0, sticky: 0, trick: 0, jab: 0, pierce: 0, blast: 0, fuse: 0, pw: {}, arm: 'gun' });

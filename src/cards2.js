@@ -64,7 +64,7 @@ export const NEW = [
   C('body', 'Body Double', 2, '#8ee7ff', 'Shoot that one instead.', ['Badly hurt: you vanish for 1.6s', 'and leave a copy running'], ['Every 8s at most'], null, 'M9 7a3 3 0 100-6 3 3 0 000 6M4 21v-8l3-4h4l3 4v8M17 3c2 0 3 1 3 3s-1 2-2 2M18 10l3 3v3M20 19v2M17 21v-2'),
   // ── company
   C('blades', 'Ring of Blades', 2, '#dfe8f2', 'They go round and round.', ['3 blades circle you', '12 damage a touch'], [], null, 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 1l2 4h-4zM22 17l-4-1 2-4M2 17l4-1-2-4'),
-  C('drone', 'Pet Drone', 3, '#6fe0c8', 'It likes you. It does not like them.', ['Shoots the nearest enemy: 7', 'Every 1.2 seconds'], [], null, 'M8 10h8v6H8zM8 11L3 7M16 11l5-4M1 7h5M18 7h5M12 16v3M10 13h.1M14 13h.1'),
+  C('drone', 'Pet Drone', 3, '#6fe0c8', 'It likes you. It does not like them.', ['Shoots the nearest enemy', '4.5 damage, 2.5 shots a second'], [], null, 'M8 10h8v6H8zM8 11L3 7M16 11l5-4M1 7h5M18 7h5M12 16v3M10 13h.1M14 13h.1'),
   C('evil', 'Evil Eye', 2, '#ff4fa0', 'Staring is rude. And it burns.', ['Keep them in your crosshair', '11 damage a second'], [], null, 'M1 12c5-8 17-8 22 0-5 8-17 8-22 0zM12 8c2 2 2 6 0 8-2-2-2-6 0-8M12 1v3M5 3l1 3M19 3l-1 3'),
   // ── fists, ropes and reloads
   C('arm', 'Long Arm', 1, '#ffa04a', 'Your punch keeps going.', ['A giant fist flies 18m', '24 damage'], [], null, 'M2 9h6M1 12h6M2 15h6M10 7h9a3 3 0 010 10h-9zM13 7v10M16 7v5M19 7v5'),

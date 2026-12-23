@@ -43,7 +43,7 @@ export class Punch {
   catchShots(dt) {
     const G = this.G, L = G.rules(), B = G.bullets; if (!L || !L.fighting) return; const e = G.cam.position, d = this.look(), wide = 1 + .35 * (this.St.returner || 0), got = [];
     for (const b of B.list) {
-      const S = b.spec, own = !b.who; if (!b.live || own && (!S.rocket || b.gen || b.t < .05) || b.who === G.mp.me && this.net) continue; const step = Math.min(S.speed * dt * 1.3 + .4, 9), rad = ((S.rocket ? 2.35 : 1.75) + S.rad) * wide, c = v1.copy(e).addScaledVector(d, S.rocket ? 1.5 : 1.25).sub(b.p), t = cl(c.dot(b.d), 0, step), near = v2.copy(b.p).addScaledVector(b.d, t); if (near.distanceTo(c.add(b.p)) > rad) continue; // passes through the space in front of the fist during this frame
+      const S = b.spec, own = !b.who; if (!b.live || b.pet || own && (!S.rocket || b.gen || b.t < .05) || b.who === G.mp.me && this.net) continue; const step = Math.min(S.speed * dt * 1.3 + .4, 9), rad = ((S.rocket ? 2.35 : 1.75) + S.rad) * wide, c = v1.copy(e).addScaledVector(d, S.rocket ? 1.5 : 1.25).sub(b.p), t = cl(c.dot(b.d), 0, step), near = v2.copy(b.p).addScaledVector(b.d, t); if (near.distanceTo(c.add(b.p)) > rad) continue; // passes through the space in front of the fist during this frame
       const to = V().copy(near).sub(e), D = to.length(); if (D > .6 && to.dot(d) / D < .1 || D > .5 && G.W.ray(e, to.divideScalar(D), D - .4)) continue; got.push(b);
     }
     if (got.length) this.redirect(got);
