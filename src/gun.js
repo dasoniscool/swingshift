@@ -1,6 +1,6 @@
 // Pistol and rifle logic, and the bullets it fires. Bullets of the pistol, AK, sniper rifle and railgun are instant: they fly their whole path, bounces, swerves and portals included, in the frame they are fired. Rockets, orbs, seekers and the pet drone's darts really travel: each frame sweeps a short ray through the world.
 import * as T from 'three';
-import { RELOAD, RELOAD_AK, RELOAD_RL } from './viewmodel.js'; import { RELOAD_PL } from './vmplasma.js'; import { RELOAD_RG } from './vmrail.js'; import { RELOAD_SR, CYCLE } from './vmsniper.js'; import { RELOAD_RV } from './vmrev.js'; import { HOLD } from './rail.js'; import { portalRay } from './portals.js'; import { Streaks, Marks, bigness } from './tracers.js';
+import { RELOAD, RELOAD_AK, RELOAD_RL } from './viewmodel.js'; import { RELOAD_PL } from './vmplasma.js'; import { RELOAD_RG } from './vmrail.js'; import { RELOAD_SR, CYCLE } from './vmsniper.js'; import { RELOAD_RV } from './vmrev.js'; import { HOLD } from './rail.js'; import { portalRay } from './portals.js'; import { Streaks, Marks, bigness } from './tracers.js'; import { still, meets, hold, carry } from './still.js';
 const V = () => new T.Vector3(), v = V(), ax = V(), UP = new T.Vector3(0, 1, 0);
 export const PLAIN = { speed: 190, rad: 0, curve: 0, bounce: 0, ghost: 0, homing: 0, split: 0, col: [1, .46, .10], vis: 2.4, hit: 1 }; // hit: arrives at once
 export const instant = S => !!(S.rail || S.hit && !S.rocket);
@@ -60,7 +60,7 @@ const WAKE = 44; // sparks shed per frame at most, however many bullets are in t
 export class Bullets {
   constructor(scene, fx) { this.list = []; this.fx = fx; this.air = new Streaks(scene); this.marks = new Marks(scene); this.n = this.air.n; this.mesh = this.air.mesh; this.holes = this.marks.mesh; }
   clear() { this.list.length = 0; this.air.clear(); this.marks.clear(); }
-  fire(eye, dir, muzzle, spec = PLAIN, extra) { const tr = instant(spec) ? this.tint?.(extra) : null; /* the shooter's own colours */ if (tr) spec = { ...spec, col: tr.c || spec.col, tr }; const b = { o: eye.clone(), p: eye.clone(), d: dir.clone(), s: 0, off: muzzle.clone().sub(eye), live: true, t: 0, dead: 0, life: .7, fade: 1, sq: Math.random(), spec, up: UP.clone(), turn: 0, won: 0, bounces: spec.bounce, holes: 0, last: 0, side: spec.curve, ...extra }; b.path = [{ p: this.at(b, V()), s: b.s }]; b.eS = b.rS = b.s ? b.s + 2 : undefined; this.list.push(b); if (this.list.length > 220) this.list.splice(0, 1); return b; }
+  fire(eye, dir, muzzle, spec = PLAIN, extra) { const tr = instant(spec) ? this.tint?.(extra) : null; /* the shooter's own colours */ if (tr) spec = { ...spec, col: tr.c || spec.col, tr }; const b = { o: eye.clone(), p: eye.clone(), d: dir.clone(), s: 0, off: muzzle.clone().sub(eye), live: true, t: 0, dead: 0, life: .7, fade: 1, sq: Math.random(), spec, up: UP.clone(), turn: 0, won: 0, bounces: spec.bounce, holes: 0, last: 0, side: spec.curve, ...extra }; b.path = [{ p: this.at(b, V()), s: b.s }]; b.eS = b.rS = b.s ? b.s + 2 : undefined; this.list.push(b); if (this.list.length > (still.F.length ? 340 : 220)) this.list.splice(0, 1); return b; }
   // only a line in the air from point to point: it touches nothing
   line(pts, spec) { let s = 0; const path = pts.map((p, i) => ({ p: p.clone(), s: s += i ? p.distanceTo(pts[i - 1]) : 0 })), e = path.at(-1); this.list.push({ o: pts[0].clone(), p: e.p.clone(), d: e.p.clone().sub(path.at(-2).p).normalize(), s, last: s, off: V(), live: false, t: 0, dead: 0, life: .7, fade: 1, sq: Math.random(), spec: { ...PLAIN, ...spec }, up: UP.clone(), path, own: true, eS: 1.5, rS: 1e9 }); }
   at(b, out) { return out.copy(b.p).addScaledVector(b.off, Math.max(0, 1 - b.s / 14) ** 2); } // starts at the barrel, settles onto the crosshair line
@@ -83,6 +83,7 @@ export class Bullets {
           L = Math.min(L, b.next - b.s); }
         if (S.split && !b.child && b.s <= 18) L = Math.min(L, 18.02 - b.s); if (S.grow) L = Math.min(L, 6); // long steps must not skip what happens along the way
         if (S.drop) { b.nd ??= b.s; if (b.s >= b.nd - 1e-6) { b.nd += 3.6; b.d.y -= S.drop * 3.6 / (S.speed * S.speed); b.d.normalize(); } L = Math.min(L, b.nd - b.s); } // gravity, also in fixed steps
+        if (still.F.length && !b.dry && this.stop(b, L, world, rays)) return;
         const w = world.ray(b.p, b.d, L), max = w ? w.t : L, t = rays(b.p, b.d, max, b) || (S.wide ? this.nearly(b, max, world, rays) : null), pr = portalRay(world.portals, b.p, b.d, w ? w.t + .05 : L);
         if (pr && (!t || pr.t < t.t)) { b.p.addScaledVector(b.d, pr.t); b.s += pr.t; left -= pr.t; this.mark(b); hit('portalOut', { p: b.p.clone(), P: pr.P, b }); const P = pr.P; b.p.applyMatrix4(P.M).addScaledVector(P.link.n, .02); b.d.applyQuaternion(P.Q); b.off.applyQuaternion(P.Q); b.up.applyQuaternion(P.Q); b.holes++; if (b.holes > 12) b.live = false; this.mark(b, true); hit('portal', { p: b.p.clone(), P: P.link, b }); continue; }
         if (t && S.pierce && !b.dry && (b.thru ||= new Set()).size < S.pierce) { b.thru.add(t.id); b.s += t.t; b.p.addScaledVector(b.d, t.t); left -= t.t; this.mark(b); hit('target', { ...t, p: b.p.clone(), d: b.d.clone(), b }); continue; }
@@ -93,6 +94,12 @@ export class Bullets {
         } else { b.s += L; b.p.addScaledVector(b.d, L); left -= L; if (b.s - b.last > (live ? 1.7 : b.s < 15 ? 2.6 : S.drop ? 9 : 60)) this.mark(b); if (S.split && !b.child && b.s > 18) { b.child = true; hit('split', { p: b.p.clone(), b }); } }
     }
   }
+  // Somebody with Infinity on is in the way (and nothing else before them): from here on it only creeps
+  stop(b, L, world, rays) {
+    let best = null, F = null; for (const f of still.F) { if (f.mine ? b.own || !b.who : b.who === f.id) continue; const m = meets(f, b.p, b.d, best ? best.t : L); if (m) { best = m; F = f; } } if (!F) return false; if (best.t > .02 && (world.ray(b.p, b.d, best.t) || rays(b.p, b.d, best.t, b))) return false;
+    b.s += best.t; b.p.addScaledVector(b.d, best.t); this.mark(b); if (b.s < 14) { this.at(b, b.p); b.off.set(0, 0, 0); } b.held = hold(F, best.miss, this.width(b) + (b.spec.rocket === 2 ? .35 : b.spec.rocket ? .15 : 0)); b.held.again = b.freed && b.t - b.freed < 1.2; this.onHold?.(b, F); return true;
+  }
+  letGo(b) { b.held = null; b.freed = b.t; b.path = [{ p: b.p.clone(), s: b.s }]; b.last = b.s; b.off.set(0, 0, 0); b.sm = null; b.drawn = b.woke = false; b.eS = b.s + 1.2; b.rS = b.s + 3; if (instant(b.spec)) b.s = Math.min(b.s, FAR - 160), b.path[0].s = b.last = b.s; this.onGo?.(b); }
   home(b) { this.mark(b); b.off.set(0, 0, 0); b.back = true; b.side = 0; v.copy(b.o).sub(b.p); const D = v.length(); b.end = b.s + D + 4; if (D > .5) b.d.copy(v).divideScalar(D); } // boomerang: back to where it was fired from, and a little past it
   // Where would this bullet go? Same flight, nothing happens for real.
   trace(eye, dir, muzzle, spec, world, rays, extra) {
@@ -101,16 +108,16 @@ export class Bullets {
   }
   // rays: (o, d, max, bullet) => nearest body hit or null. hit(kind, info) tells the game what happened.
   update(dt, world, rays, hit) {
-    const A = this.air; A.begin(dt); this.marks.update(dt); let shed = WAKE; for (const b of this.list) {
-      const S = b.spec; b.t += dt; if (b.live) {
+    this.world = world; const A = this.air; A.begin(dt); this.marks.update(dt); let shed = WAKE; for (const b of this.list) {
+      const S = b.spec; b.t += dt; if (b.held && b.live && carry(b.held, b.p, b.d, dt, this.wallAt ||= (p, d, L) => this.world.ray(p, v.set(d.x, d.y, d.z).clone(), L))) this.letGo(b); if (b.live && b.held) ; else if (b.live) {
         this.fly(b, instant(S) ? Math.max(0, FAR - b.s) : (S.rocket === 1 && !b.gen ? Math.min(S.speed, 24 + b.t * 260) : S.speed) * dt, world, rays, hit); /* a rocket is thrown out first, then its motor catches */ if (b.s > 280) b.live = false;
       } else { b.dead += dt; b.fade -= dt / b.life; }
-      if (S.rocket || S.rail || b.hush) continue; // rockets are drawn by rockets.js, silent bullets not at all
-      const rad = this.width(b), big = bigness(rad), [cr, cg, cb] = S.col, head = this.at(b, V()), vis = 1 + ((S.vis || 1) - 1) * .42, now = instant(S), tr = S.tr, life = b.life = (S.vis ? .72 : .52) * (now ? .75 : 1) * (S.trail || 1) * (tr?.l ?? 1) * (1 + .4 * Math.min(big, 2)), al = Math.min(1, b.fade * 2.5) * Math.min(1, .62 + .19 * (S.vis || 1)), base = (.050 * vis + rad * 1.35) * (S.tiny || 1) * (tr?.w ?? 1), P = b.path, age = s => ((now ? Math.min((b.s - s) / SHOW, .1) : (b.s - s) / S.speed) + b.dead) / life, wide = s => base * Math.min(1, .16 + s / (7 + big * 5)); // the line it leaves behind follows the path it really took
+      const held = b.held; if (S.rocket || S.rail || b.hush) continue; // rockets are drawn by rockets.js, silent bullets not at all
+      const rad = this.width(b), big = bigness(rad), [cr, cg, cb] = S.col, head = this.at(b, V()), vis = 1 + ((S.vis || 1) - 1) * .42, now = instant(S), tr = S.tr, life = b.life = (S.vis ? .72 : .52) * (now ? .75 : 1) * (S.trail || 1) * (tr?.l ?? 1) * (1 + .4 * Math.min(big, 2)), al = Math.min(1, b.fade * 2.5) * Math.min(1, .62 + .19 * (S.vis || 1)), base = (.050 * vis + rad * 1.35) * (S.tiny || 1) * (tr?.w ?? 1), P = b.path, age = s => ((now ? Math.min((b.s - s) / SHOW, .1) : (b.s - s) / S.speed) + (held ? held.t : b.dead)) / life, wide = s => base * Math.min(1, .16 + s / (7 + big * 5)); // the line it leaves behind follows the path it really took
       for (let i = 0; i < P.length; i++) { const p = P[i], q = P[i + 1]; if (q ? q.brk : !b.live && b.s <= b.last) continue; const s0 = p.s ?? 0, s1 = q ? q.s ?? 0 : b.s, a1 = age(s1); if (a1 >= 1) continue; A.put(p.p, q ? q.p : head, cr * 1.1, cg * .92, cb * 1.2, al, wide(s0), wide(s1), 0, b.sq, age(s0), a1, s0, s1, tr); }
-      if (b.live || b.dead < .05) { const k = b.live ? 1 : 1 - b.dead / .05, L = Math.min(b.s, big > .3 ? 1.6 + rad * 9 : Math.min(8 + b.s * .05, Math.max(2, b.s - b.last + 1.5))); A.put(v.copy(b.d).multiplyScalar(-L).add(head), head, cr, cg, cb, 3.2 * k, (.034 * vis + rad * 1.05) * .5 * (S.tiny || 1), (.034 * vis + rad * 1.05) * (S.tiny || 1), 1, b.sq);
+      if (b.live ? !held : b.dead < .05) { const k = b.live ? 1 : 1 - b.dead / .05, L = Math.min(b.s, big > .3 ? 1.6 + rad * 9 : Math.min(8 + b.s * .05, Math.max(2, b.s - b.last + 1.5))); A.put(v.copy(b.d).multiplyScalar(-L).add(head), head, cr, cg, cb, 3.2 * k, (.034 * vis + rad * 1.05) * .5 * (S.tiny || 1), (.034 * vis + rad * 1.05) * (S.tiny || 1), 1, b.sq);
         const R = (big > .15 ? rad * 1.22 + .02 : .020 * vis) * (S.tiny || 1), style = S.grow ? 2 : big > .9 ? 1 : 0; A.put(v.copy(head).sub(b.d), head, cr, cg, cb, (style ? 1 : 1.5) * k, R, R, 2, b.sq, -b.s * .55, 1, style); }
-      if (this.fx && (b.live || now && !b.woke)) { b.woke = true; shed = this.wake(b, big, rad, shed); }
+      if (this.fx && (b.live && !held || now && !b.woke)) { b.woke = true; shed = this.wake(b, big, rad, shed); }
     }
     this.list = this.list.filter(b => b.live || b.fade > 0); A.end();
   }

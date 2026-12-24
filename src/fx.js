@@ -1,5 +1,5 @@
 // Particles, shards, rings, wind streaks and the grapple rope.
-import * as T from 'three';
+import * as T from 'three'; import { still, ease, loose } from './still.js';
 const R = (a = 1) => (Math.random() * 2 - 1) * a, v = new T.Vector3(), q = new T.Quaternion(), m4 = new T.Matrix4(), one = new T.Vector3(1, 1, 1);
 
 class Sprites { // camera-facing quads; stretch turns them into streaks along their velocity
@@ -15,12 +15,12 @@ class Sprites { // camera-facing quads; stretch turns them into streaks along th
       fragmentShader: `varying vec2 u; varying vec4 vc; varying float st; void main(){ float r=length(u); float a=st>.5?(1.-abs(u.x))*(1.-u.y*u.y):smoothstep(1.,.1,r); gl_FragColor=vec4(vc.rgb*${add ? 'vc.a*a' : '1.'},vc.a*a); }` }));
     this.mesh.frustumCulled = false; scene.add(this.mesh);
   }
-  add(o) { const p = this.p[this.i = (this.i + 1) % this.n]; Object.assign(p, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, g: 0, drag: 0, size: .05, grow: 0, st: 0, r: 1, gr: 1, b: 1, a: 1, life: 1, max: 1, floor: -1e9 }, o); p.max = p.life; }
-  update(dt) {
+  add(o) { const p = this.p[this.i = (this.i + 1) % this.n]; Object.assign(p, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, g: 0, drag: 0, size: .05, grow: 0, st: 0, r: 1, gr: 1, b: 1, a: 1, life: 1, max: 1, floor: -1e9, fz: loose(), dim: 0, dimK: 0 }, o); p.max = p.life; }
+  update(dt0) {
     let n = 0; const { o, d, c, s } = this;
     for (const p of this.p) {
-      if (p.life <= 0) continue; p.life -= dt; if (p.life <= 0) continue; const k = Math.exp(-p.drag * dt); p.vy -= p.g * dt; p.vx *= k; p.vy *= k; p.vz *= k; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < p.floor) { p.y = p.floor; p.vy *= -.4; } p.size += p.grow * dt;
-      const t = p.life / p.max; o.setXYZ(n, p.x, p.y, p.z); d.setXYZ(n, p.vx * p.st, p.vy * p.st, p.vz * p.st); c.setXYZW(n, p.r, p.gr, p.b, p.a * (p.fade ? Math.min(1, (1 - t) * 5) : 1) * Math.min(1, t * 1.6)); s.setX(n, p.size); n++;
+      if (p.life <= 0) continue; const dt = p.fz && still.F.length ? ease(p, dt0, p.fz) : dt0; if (p.dimK) { p.dimK = 0; p.dim = Math.min(1, p.dim + 5 * dt0); } p.life -= dt; if (p.life <= 0) continue; const k = Math.exp(-p.drag * dt); p.vy -= p.g * dt; p.vx *= k; p.vy *= k; p.vz *= k; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < p.floor) { p.y = p.floor; p.vy *= -.4; } p.size += p.grow * dt;
+      const t = p.life / p.max; o.setXYZ(n, p.x, p.y, p.z); d.setXYZ(n, p.vx * p.st, p.vy * p.st, p.vz * p.st); c.setXYZW(n, p.r, p.gr, p.b, p.a * (p.fade ? Math.min(1, (1 - t) * 5) : 1) * Math.min(1, t * 1.6) * (p.dim && p.size > .1 ? 1 - .88 * p.dim : 1)); s.setX(n, p.size); n++;
     }
     this.mesh.geometry.instanceCount = n; for (const a of [o, d, c, s]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
   }
@@ -85,7 +85,7 @@ export class FX {
   update(dt) {
     this.glow.update(dt); this.dust.update(dt);
     for (const r of this.rings) if (r.t > 0) { r.t -= dt; const k = 1 - Math.max(r.t, 0) / r.dur; r.m.scale.setScalar(r.r * (.15 + .85 * (1 - (1 - k) ** 3))); r.m.material.opacity = r.a * (1 - k); if (r.t <= 0) r.m.visible = false; }
-    this.shards = this.shards.filter(s => (s.t -= dt) > 0); this.shards.forEach((s, i) => { s.v.y -= 20 * dt; s.p.addScaledVector(s.v, dt); if (s.p.y < s.f + .03 && s.p.y > s.f - .5) { s.p.y = s.f + .03; s.v.y *= -.3; s.v.x *= .8; s.v.z *= .8; s.ws *= .8; } s.q.multiply(q.setFromAxisAngle(s.w, s.ws * dt)); this.sh.setMatrixAt(i, m4.compose(s.p, s.q, v.setScalar(s.s * Math.min(1, s.t * 2)))); }); this.sh.count = this.shards.length; this.sh.instanceMatrix.needsUpdate = true;
-    if (this.chips.length || this.ch.count) { this.chips = this.chips.filter(s => (s.t -= dt) > 0); this.chips.forEach((s, i) => { s.v.y -= 19 * dt; s.p.addScaledVector(s.v, dt); if (s.p.y < s.f + s.s * .6) { s.p.y = s.f + s.s * .6; s.v.y *= -.36; s.v.x *= .6; s.v.z *= .6; s.ws *= .45; } s.q.multiply(q.setFromAxisAngle(s.w, s.ws * dt)); this.ch.setMatrixAt(i, m4.compose(s.p, s.q, v.setScalar(s.s * Math.min(1, s.t * 4)))); }); this.ch.count = this.chips.length; this.ch.instanceMatrix.needsUpdate = true; }
+    this.shards = this.shards.filter(s => (s.t -= dt) > 0); this.shards.forEach((s, i) => { const all = dt; if (still.F.length) { dt = ease(s.p, all, s.fz ||= 1.7 + Math.random()); s.t += all - dt; } s.v.y -= 20 * dt; s.p.addScaledVector(s.v, dt); if (s.p.y < s.f + .03 && s.p.y > s.f - .5) { s.p.y = s.f + .03; s.v.y *= -.3; s.v.x *= .8; s.v.z *= .8; s.ws *= .8; } s.q.multiply(q.setFromAxisAngle(s.w, s.ws * dt)); this.sh.setMatrixAt(i, m4.compose(s.p, s.q, v.setScalar(s.s * Math.min(1, s.t * 2)))); dt = all; }); this.sh.count = this.shards.length; this.sh.instanceMatrix.needsUpdate = true;
+    if (this.chips.length || this.ch.count) { this.chips = this.chips.filter(s => (s.t -= dt) > 0); this.chips.forEach((s, i) => { const all = dt; if (still.F.length) { dt = ease(s.p, all, s.fz ||= 1.7 + Math.random()); s.t += all - dt; } s.v.y -= 19 * dt; s.p.addScaledVector(s.v, dt); if (s.p.y < s.f + s.s * .6) { s.p.y = s.f + s.s * .6; s.v.y *= -.36; s.v.x *= .6; s.v.z *= .6; s.ws *= .45; } s.q.multiply(q.setFromAxisAngle(s.w, s.ws * dt)); this.ch.setMatrixAt(i, m4.compose(s.p, s.q, v.setScalar(s.s * Math.min(1, s.t * 4)))); dt = all; }); this.ch.count = this.chips.length; this.ch.instanceMatrix.needsUpdate = true; }
   }
 }

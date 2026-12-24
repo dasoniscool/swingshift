@@ -72,7 +72,7 @@ export class Kunai {
   }
   fly(k) { this.air.push(k); k.roll = R(3); k.ring = 0; const l = this.lines.find(l => !l.k) || this.lines.reduce((a, b) => a.k.age > b.k.age ? a : b); l.k = k; k.age = 0; this.move(k, 1 / 240); }
   move(k, dt) {
-    const G = this.G, L = G.rules(); stepKunai(k, dt, G.W, !k.own || !L || !L.fighting ? null : (p, d, l) => { let best = null; for (const r of L.R.values()) { if (r.dead) continue; const h = r.av.ray(p, d, best ? best.t : l, .17); if (h && (!best || h.t < best.t)) best = { t: h.t, zone: h.zone, r }; } return best; }, (w, d) => { w.box.off = true; G.shatter(w.box, w.p, d.clone().multiplyScalar(16)); }, (kind, h) => kind === 'body' ? this.struck(k, h) : this.lodge(k, h));
+    const G = this.G, L = G.rules(); if (G.inf?.blade(k, dt)) return; stepKunai(k, dt, G.W, !k.own || !L || !L.fighting ? null : (p, d, l) => { let best = null; for (const r of L.R.values()) { if (r.dead) continue; const h = r.av.ray(p, d, best ? best.t : l, .17); if (h && (!best || h.t < best.t)) best = { t: h.t, zone: h.zone, r }; } return best; }, (w, d) => { w.box.off = true; G.shatter(w.box, w.p, d.clone().multiplyScalar(16)); }, (kind, h) => kind === 'body' ? this.struck(k, h) : this.lodge(k, h));
     while (k.ring < 3 && k.s > [5, 13, 26][k.ring]) { const s = [5, 13, 26][k.ring++], a = k.path[0].p, d = v1.copy((k.path.find(x => x.s > 1) || k.path.at(-1)).p).sub(a); if (d.lengthSq() > .01 && !k.holes) { d.normalize(); G.fx.ring(a.clone().addScaledVector(d, s), d.clone(), .42 + .12 * k.ring, 0x9dff7a, .26, .55); } }
   }
   struck(k, h) { // my own hit somebody
