@@ -40,6 +40,13 @@ export class FX {
     this.rope = new T.Mesh(rg, new T.MeshStandardMaterial({ color: 0x20242e, roughness: .5, metalness: .4, emissive: 0xff6a18, emissiveIntensity: .35 })); this.rope.frustumCulled = false; this.rope.visible = false; scene.add(this.rope);
   }
   ring(p, n, r, col = 0xffffff, dur = .4, a = .5) { const o = this.rings[this.ri = (this.ri + 1) % this.rings.length]; o.t = o.dur = dur; o.r = r; o.a = a; o.m.visible = true; o.m.position.copy(p).addScaledVector(n, .04); o.m.quaternion.setFromUnitVectors(v.set(0, 0, 1), n); o.m.material.color.set(col); }
+  // what a jetpack leaves behind: sparks of flame that die at once and a little smoke. a: a body (pos, yaw, vel, size)
+  exhaust(a, dt) {
+    a.fume = (a.fume || 0) + dt * 60; const z = a.size, s = Math.sin(a.yaw), c = Math.cos(a.yaw);
+    for (; a.fume >= 1; a.fume--) { const g = Math.random() < .5 ? -1 : 1, x = a.pos.x + (s * .17 + c * .06 * g) * z, y = a.pos.y + 1.02 * z, q = a.pos.z + (c * .17 - s * .06 * g) * z, w = -5 - Math.random() * 4;
+      this.glow.add({ x, y, z: q, vx: a.vel.x * .7 + R() * 1.2, vy: a.vel.y * .5 + w, vz: a.vel.z * .7 + R() * 1.2, drag: 2, size: .075 * z, grow: -.25, r: .10, gr: .50, b: 1.5, life: .12 + Math.random() * .16 });
+      if (Math.random() < .4) this.dust.add({ x, y: y - .4 * z, z: q, vx: a.vel.x * .3 + R() * 2, vy: w * .6, vz: a.vel.z * .3 + R() * 2, drag: 3, size: .12 * z, grow: .5, r: .8, gr: .84, b: .9, a: .22, life: .4 + Math.random() * .4 }); }
+  }
   puff(p, n, count, sp, size = .16, a = .28) { for (let i = 0; i < count; i++) { const t = v.set(R(), R(), R()); t.addScaledVector(n, -t.dot(n)).normalize().multiplyScalar(sp * (.4 + Math.random())).addScaledVector(n, sp * .25 * Math.random()); this.dust.add({ x: p.x + t.x * .05, y: p.y + t.y * .05, z: p.z + t.z * .05, vx: t.x, vy: t.y, vz: t.z, drag: 4, size, grow: size * 2.2, r: .85, gr: .9, b: .96, a: a * (.5 + Math.random() * .5), life: .35 + Math.random() * .4 }); } }
   sparks(p, n, count, sp, dir = null, hot = true) { for (let i = 0; i < count; i++) { const s = sp * (.3 + Math.random()); this.glow.add({ x: p.x, y: p.y, z: p.z, vx: (n.x + R(.8)) * s + (dir ? dir.x : 0), vy: (n.y + R(.8)) * s + (dir ? dir.y : 0), vz: (n.z + R(.8)) * s + (dir ? dir.z : 0), g: 16, drag: 1, size: .013, st: .035, r: hot.isColor ? hot.r * 4 : hot ? 4 : 1, gr: hot.isColor ? hot.g * 4 : hot ? 1.7 : 3, b: hot.isColor ? hot.b * 4 : hot ? .4 : 4, life: .15 + Math.random() * .4 }); } }
   glass(b, at, vel) {

@@ -8,6 +8,7 @@ export const T = {
   slideBoost: 4.5, slideMax: 17, slideFric: 3.2,
   wallJumpUp: 10.4, wallJumpOut: 11.6, wallJumpFwd: 3, wallSpeed: 13, climbT: .42, climbV: 7.8, wallUp: 11.9, range: 48, hookSpeed: 150, max: 46, reel: 1, slideJump: 1,
 };
+const JET = { up: 15, push: 75 }; // the jetpack: how fast it lifts, how hard it pushes to get there
 const UP = new Vector3(0, 1, 0), clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 const v1 = new Vector3(), v2 = new Vector3(), v3 = new Vector3();
 
@@ -23,8 +24,10 @@ export class Player {
     this.height = this.K.h; this.eye = this.K.eye; this.onGround = false; this.groundN = new Vector3(0, 1, 0);
     this.sliding = false; this.slideCd = 0; this.coyote = 0; this.jumpBuf = 0; this.airTime = 0;
     this.wall = null; this.wallT = 0; this.wallLock = 0; this.wallCoyote = 0; this.lastWall = null; this.sameWall = 0; this.climb = null; this.climbed = false; this.upY = null;
-    this.mantle = null; this.jumpCut = false; this.hook.state = 'idle'; this.stride = 0; this.reeling = false; this.fireHeld = false; this.fast = 0; this.fastT = 0; this.jumpsLeft = this.airJumps; this.dashesLeft = this.airDashes; this.slideHeld = false; this.float = 0; this.tp = this.tp || 0; this.slow = this.gk = this.haste = 1; this.base = null;
+    this.mantle = null; this.jumpCut = false; this.hook.state = 'idle'; this.stride = 0; this.reeling = false; this.fireHeld = false; this.fast = 0; this.fastT = 0; this.jumpsLeft = this.airJumps; this.dashesLeft = this.airDashes; this.slideHeld = false; this.float = 0; this.jet = false; this.jetT = 0; this.tp = this.tp || 0; this.slow = this.gk = this.haste = 1; this.base = null;
   }
+  // the jetpack stops lifting a little above the highest thing in the level, or nobody would ever come down
+  get lid() { return this.world.lid ??= Math.max(...this.world.solids.map(b => b.c.y + b.h.y)) + 14; }
   // body changes from power cards
   tune(b) { const s = b.size / BIG, t = T; this.K = { ...t, run: t.run * b.speed, wallSpeed: t.wallSpeed * b.speed, slideMax: t.slideMax * b.speed, jump: t.jump * b.jump, wallJumpUp: t.wallJumpUp * b.jump, wallUp: t.wallUp * b.jump, g: t.g * b.grav, r: t.r * s, h: t.h * s, hs: t.hs * s, eye: t.eye * s, eyeS: t.eyeS * s, max: 46 + 10 * (b.speed - 1) }; if (b.rope) { this.K.range *= 1 + .35 * b.rope; this.K.reel = 1 + .6 * b.rope; } if (b.soap) { this.K.slideFric = 0; this.K.slideMax *= 1 + .2 * b.soap; this.K.slideJump = 1 + .2 * b.soap; } this.airJumps = b.airJumps; this.airDashes = b.dash || 0; this.height = this.K.h; this.eye = this.K.eye; }
   forward(o = new Vector3()) { const c = Math.cos(this.pitch); return o.set(-Math.sin(this.yaw) * c, Math.sin(this.pitch), -Math.cos(this.yaw) * c); }
@@ -60,7 +63,8 @@ export class Player {
   step(dt, inp) {
     this.t = (this.t || 0) + dt;
     this.coyote -= dt; this.wallCoyote -= dt; this.slideCd -= dt; this.wallLock -= dt; this.jumpBuf -= dt;
-    this.held = !!inp.jump; if (inp.jumpP) this.jumpBuf = .14;
+    this.held = !!inp.jump; if (inp.jumpP) { this.jumpBuf = .14; this.jetT = .10; } // the jetpack waits a moment: a press just above the ground is still a jump
+    this.jetT -= dt; const jetWas = this.jet; this.jet = false;
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     this.wish.set(inp.x * c - inp.z * s, 0, -inp.x * s - inp.z * c); if (this.wish.lengthSq() > 1) this.wish.normalize();
     // remember the best speed of the last moment, so touching a wall can hand it back
@@ -69,8 +73,9 @@ export class Player {
     if (this.mantle) { this.stepMantle(dt); return; }
 
     const hooked = this.hook.state === 'on';
+    this.jet = this.pack && !!inp.jump && this.jetT <= 0 && !this.onGround && !hooked && !this.wall && !this.climb && !this.plunge; if (this.jet && !jetWas) this.emit('jet');
     if (this.onGround && !hooked) this.groundMove(dt, inp); else this.airMove(dt, inp, hooked);
-    this.tryJump(inp, hooked); this.tryDash(inp, hooked); this.float -= dt;
+    const jb = this.jumpBuf; this.tryJump(inp, hooked); if (jb > 0 && this.jumpBuf === 0) this.jetT = .30; /* a jump first, the pack when it is nearly spent */ this.tryDash(inp, hooked); this.float -= dt;
 
     // ducking: shrink from the top on the ground, tuck the legs in the air
     const want = inp.slide || this.sliding ? this.K.hs : this.K.h;
@@ -80,7 +85,7 @@ export class Player {
 
     const sp = this.vel.length(), most = Math.max(this.K.max, (this.plunge || 0) + 4); if (sp > most) this.vel.multiplyScalar(most / sp); /* plunge: the hammer is pulling you down faster than anything falls */
     this.move(dt, inp);
-    if (this.mantle) this.climb = null; else if (!this.plain && !this.climbCheck(dt, inp, hooked)) this.wallCheck(dt, inp, hooked);
+    if (this.mantle) this.climb = null; else if (!this.plain && !this.jet && !this.climbCheck(dt, inp, hooked)) this.wallCheck(dt, inp, hooked);
     if (this.onGround || hooked) { this.climbed = false; this.upY = null; }
     if (this.onGround || this.wall || hooked) { this.jumpsLeft = this.airJumps; this.dashesLeft = this.airDashes; }
     if (this.onGround) { this.airTime = 0; this.sameWall = 0; this.lastWall = null; } else this.airTime += dt;
@@ -148,7 +153,8 @@ export class Player {
       const C = this.climb, n = C.n; v.addScaledVector(n, -v.dot(n) - 1.5); const k = Math.exp(-7 * dt), tx = -n.z, tz = n.x, al = v.x * tx + v.z * tz; v.x -= tx * al * (1 - k); v.z -= tz * al * (1 - k); v.y = this.K.climbV * (1 - .62 * (C.t / this.K.climbT) ** 2); return;
     }
     let g = this.K.g * this.gk; if (v.y < 0) g *= 1.12; else if (this.jumpCut && !inp.jump) g *= 1.7;
-    if (this.float > 0) g *= .12; v.y -= g * dt; { const m = -Math.max(42, this.plunge || 0); if (v.y < m) v.y = m; }
+    const top = this.jet ? JET.up * clamp((this.lid - this.pos.y) / 4, 0, 1) : 0;
+    if (this.jet && v.y <= top) v.y = Math.min(top, v.y + JET.push * dt); else { if (this.float > 0) g *= .12; v.y -= g * dt; if (this.jet && v.y < top) v.y = top; } { const m = -Math.max(42, this.plunge || 0); if (v.y < m) v.y = m; }
     const cur = v.x * w.x + v.z * w.z, wl = w.length();
     if (wl > .01) { const add = clamp(this.K.run * this.slow * this.haste * wl - cur, 0, this.K.airAcc * dt); v.x += w.x / wl * add; v.z += w.z / wl * add; }
   }
