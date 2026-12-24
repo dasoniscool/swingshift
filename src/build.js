@@ -148,7 +148,8 @@ export function aim(t, P, oy, all, rot = 0) {
   const rel = cl(y - L * H + P.eye, .8, H * .74);
   if (t === 'w') { // the first grid line your view crosses
     const tx = Math.abs(fx) < 1e-6 ? 1e9 : ((fx > 0 ? i0 + 1 : i0) * S - pos.x) / fx, tz = Math.abs(fz) < 1e-6 ? 1e9 : ((fz > 0 ? j0 + 1 : j0) * S - pos.z) / fz, D = Math.min(tx, tz), l = climbs && pitch < .5 ? on.l : L + cl(Math.floor((rel + tp * D) / H), -1, 1), w = (n, l) => q % 2 ? { t, d: 0, i: i0 + dx * n + (dx > 0 ? 1 : 0), l, j: j0 } : { t, d: 1, i: i0, l, j: j0 + dz * n + (dz > 0 ? 1 : 0) }, st = (n, l) => { const r = get('r', 0, i0 + dx * n, l, j0 + dz * n); return r && r.d === q && r.e < 3; };
-    if (pitch < .5 && !on && st(1, l)) return w(1, l); /* stairs right in front: the wall goes behind them */ if (climbs && pitch < .5) { const a = w(0, on.l); return get('w', a.d, a.i, a.l, a.j) && st(1, on.l + 1) ? w(1, on.l + 1) : a; } return tx < tz ? { t, d: 0, i: fx > 0 ? i0 + 1 : i0, l, j: j0 } : { t, d: 1, i: i0, l, j: fz > 0 ? j0 + 1 : j0 };
+    if (pitch < .5 && !on && st(1, l)) return w(1, l); /* stairs right in front: the wall goes behind them */ if (climbs && pitch < .5) { const a = w(0, on.l); return get('w', a.d, a.i, a.l, a.j) && st(1, on.l + 1) ? w(1, on.l + 1) : a; } const at = (x, z, L1) => tx < tz ? { t, d: 0, i: (fx > 0 ? i0 + 1 : i0) + x, l: L1, j: j0 } : { t, d: 1, i: i0, l: L1, j: (fz > 0 ? j0 + 1 : j0) + z }, a = at(0, 0, l);
+    if (D < .42 && !get('w', a.d, a.i, a.l, a.j)) return at(Math.sign(fx), Math.sign(fz), climbs && pitch < .5 ? l : L + cl(Math.floor((rel + tp * (D + S)) / H), -1, 1)); /* you are standing on that line: it would come up inside you, so the next one */ return a;
   }
   if (t === 'r') {
     const d = (q + rot) % 4, far = pos.clone(), up = rel + tp * .7 * S > H ? 1 : 0; if (climbs && !up) return get('r', 0, i0 + dx, on.l + 1, j0 + dz) ? { t, d, i: i0 + dx * 2, l: on.l + 2, j: j0 + dz * 2 } : { t, d, i: i0 + dx, l: on.l + 1, j: j0 + dz };
