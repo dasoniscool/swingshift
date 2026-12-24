@@ -34,7 +34,7 @@ export function cleanLook(L) {
 // the two holes of the portal gun: a colour each, and what the rim is made of
 export const RIMS = [['std', 'Classic'], ['fire', 'Flames'], ['volt', 'Lightning'], ['star', 'Stardust'], ['rain', 'Rainbow']], RIM = { a: '#2d8cff', b: '#ff8a1f', m: 'std' }, PAIRS = [['Classic', '#2d8cff', '#ff8a1f'], ['Toxic', '#6dff3a', '#a63aff'], ['Bubblegum', '#ff5fd0', '#5ec8ff'], ['Lava', '#ff2f1a', '#ffb52e'], ['Ice', '#9fe8ff', '#3f5bff'], ['Royal', '#ffce3a', '#7a3cff'], ['Void', '#6a1cff', '#ff2c6b'], ['Mint', '#2effc0', '#ffe14d'], ['Ghost', '#ffffff', '#8d9aa8'], ['Watermelon', '#ff4a66', '#35d06a']];
 export const rimOf = L => ({ ...RIM, ...L?.portal?.r });
-export const kindOf = St => St?.rev ? 'rev' : St?.snipe ? 'snipe' : St?.rail ? 'rail' : St?.rocket === 2 ? 'plasma' : St?.rocket ? 'rpg' : St?.auto ? 'ak' : 'gun';
+export const kindOf = St => St?.staff ? 'staff' : St?.rev ? 'rev' : St?.snipe ? 'snipe' : St?.rail ? 'rail' : St?.rocket === 2 ? 'plasma' : St?.rocket ? 'rpg' : St?.auto ? 'ak' : 'gun';
 
 // ── paint
 const raw = new WeakMap(), bare = n => n.replace(/\.\d+$/, ''), white = new T.Color(1, 1, 1), FIN = { matte: [.86, .02, .5], satin: [.44, .12, 1], gloss: [.10, .0, 1.5], metal: [.30, .95, 1.1], chrome: [.05, 1, 1.5], shift: [.20, .55, 1.4], neon: [.5, 0, .6] };

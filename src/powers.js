@@ -1,7 +1,7 @@
 // What the second hundred cards do: counting shots and hits, casting spells from the spellbook, and everything on the E key.
 // A match and the Power TV each have one of these. Whoever fires decides what is hit; the person who is hit works out what it does to them.
-import { V, UP, H, R, cl, TAU, spin, face } from './spells.js'; import { BOOK as B1, RAINBOW } from './spellbook.js'; import { BOOK3 } from './spellbook3.js'; import { TRICKS, LOOKS, LIST } from './tricks.js'; import { BY, PET } from './cards.js'; import { iconSvg } from './carddemo.js'; import { BIG } from './size.js'; import { NEAR } from './plasma.js';
-const BOOK = { ...B1, ...BOOK3 }, DRAWS = Object.keys(TRICKS).filter(i => TRICKS[i].draw);
+import { V, UP, H, R, cl, TAU, spin, face } from './spells.js'; import { BOOK as B1, RAINBOW } from './spellbook.js'; import { BOOK3 } from './spellbook3.js'; import { STAFFBOOK } from './staffbook.js'; import { TRICKS, LOOKS, LIST } from './tricks.js'; import { BY, PET } from './cards.js'; import { iconSvg } from './carddemo.js'; import { BIG } from './size.js'; import { NEAR } from './plasma.js';
+const BOOK = { ...B1, ...BOOK3, ...STAFFBOOK }, DRAWS = Object.keys(TRICKS).filter(i => TRICKS[i].draw);
 export const NAMES = Object.keys(BOOK), MORE = { burn: 1024, heavy: 2048, dizzy: 4096, gone: 8192, ice: 16384, rail: 32768 }; // extra states other people can see
 const f2 = n => Math.round(n * 100) / 100, num = (...a) => a.every(Number.isFinite), $ = s => document.querySelector(s), v1 = V(), SUIT = [3, 2, 4, 5], KIND = [['FIRE', '#ff7a3a'], ['ICE', '#8fe6ff'], ['THUNDER', '#9fb8ff'], ['GOLD', '#ffd23a']];
 // how special bullets look, the same on every screen: colour, thickness, extra width
