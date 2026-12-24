@@ -1,0 +1,50 @@
+// What makes the robot somebody: its face, small habits when it stands about, how it leans into what it does, fingers, ankles, the antenna and the jets.
+import * as T from 'three'; import { MOODS, SHAPE, EAR, handAt, footAt, ankle, spring } from './robot.js';
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = T.MathUtils.clamp, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), sm = u => { u = cl(u, 0, 1); return u * u * (3 - 2 * u); }, hump = (t, a, b, c, d) => sm((t - a) / (b - a)) * (1 - sm((t - c) / (d - c))), UP = V(0, 1, 0), v1 = V(), v2 = V(), v3 = V(), q1 = new T.Quaternion(), e1 = new T.Euler(), m1 = new T.Matrix4(), one = V(1, 1, 1), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const NONE = () => ({ x: 0, y: 0, roll: 0, cx: 0, cy: 0, hx: 0, hy: 0, hz: 0, feet: 0, up: 0, arm: null, shape: 0, eyes: null, look: 0, down: 0 });
+// things it does when nothing happens: [seconds, what]. o collects how far each part moves
+const HABITS = {
+  look: [3.2, (t, o) => { const a = hump(t, .1, .5, 1.1, 1.5), b = hump(t, 1.5, 1.95, 2.5, 3.1); o.hy = .85 * a - .85 * b; o.cy = .22 * a - .22 * b; o.look = -.8 * a + .8 * b; o.hz = .06 * a - .06 * b; }],
+  wrist: [3.3, (t, o) => { const a = hump(t, .1, .55, 2.6, 3.2); o.arm = { at: [-.02, -.13, -.27], k: a }; o.hx = -.42 * a; o.hy = .16 * a; o.down = -.7 * a; o.cx = -.05 * a; o.shape = 'fist'; o.eyes = t > 1.5 && t < 2.5 ? 'happy' : null; o.hz = -.10 * a; }],
+  neck: [2.2, (t, o) => { const a = hump(t, .1, .4, .8, 1.0), b = hump(t, .95, 1.25, 1.6, 2.1); o.hz = .42 * a - .42 * b; o.hx = -.06 * (a + b); o.roll = -.03 * a + .03 * b; o.eyes = a + b > .6 ? 'sleepy' : null; }],
+  hop: [2.0, (t, o) => { const a = hump(t, .05, .3, 1.6, 1.95), b = Math.abs(Math.sin(t * 8.2)); o.y = -.050 * b * a; o.roll = .035 * Math.sin(t * 8.2) * a; o.cx = -.05 * a; o.hx = .04 * b * a; o.arm = { at: [-.17, -.14 + .03 * b, -.24], k: a }; o.shape = 'fist'; o.eyes = 'angry'; }],
+  tap: [3.0, (t, o) => { const a = hump(t, .1, .4, 2.6, 2.95); o.up = .042 * Math.max(0, Math.sin(t * 13)) * a; o.x = .030 * a; o.roll = -.045 * a; o.hz = .14 * a; o.hx = -.05 * a; o.arm = { at: [-.255, -.34, -.03], k: a }; o.shape = 'fist'; o.eyes = 'smug'; }],
+  ear: [2.6, (t, o, b) => { const a = hump(t, .1, .5, 2.0, 2.5); o.arm = { w: 1, p: V(-.175, .165 + .012 * Math.sin(t * 9), .005).applyMatrix4(b.m.DHead), k: a }; o.hz = .16 * a; o.hy = .22 * a; o.shape = 'vee'; o.look = .7 * a; if (t > .7 && t < 1.8) b.ant[1] += Math.sin(t * 40) * .9; }],
+  doze: [6.4, (t, o, b) => { const a = sm(t / 3.6) * (t < 4.3 ? 1 : 0), w = t > 4.3 ? Math.exp(-(t - 4.3) * 2.6) : 0; o.hx = -.62 * a + .22 * w + .03 * Math.sin(t * 2.2) * a; o.cx = -.12 * a + .06 * w; o.y = -.02 * a + .012 * w; o.hy = t > 4.5 ? .5 * Math.sin((t - 4.5) * 5) * Math.exp(-(t - 4.5) * 1.1) : 0; o.eyes = t < 4.3 ? 'sleepy' : t < 5.6 ? 'wide' : null; o.shut = t > 2.4 && t < 4.3; if (t > 4.3 && !b.woke) { b.woke = 1; b.ant[1] += 9; } }]
+};
+export const Lively = {
+  wake() { Object.assign(this, { sq: [0, 0], toe: [null, null], foot2: [0, 0], leanF: [0, 0], leanS: [0, 0], turn: [0, 0], ant: [0, 0], antZ: [0, 0], idleT: 0, hab: null, nextHab: 3.5, seed: this.seed ?? Math.random() * 60, md: null, eyeA: MOODS.calm.slice(0, 4), eyeB: [0, 0], bl: 9, nextBl: 1 + Math.random() * 3, burn: 0, burst: 0, ow: null, was: null, land: 0, grips: [0, 0], fd: NONE() }); this.hs ||= [new Float32Array(SHAPE.length - 1), new Float32Array(SHAPE.length - 1)]; },
+  mood(n, s = 1) { this.md = { n, t: s }; },
+  ouch(d) { this.ow = d ? v1.copy(d).setY(0).normalize().applyAxisAngle(UP, -this.yaw).clone() : V(Math.random() < .5 ? -1 : 1, 0, .4); this.mood('hurt', .5); },
+  touch(v) { if (v > 17) { this.mood('hurt', .35); this.ant[1] += 5; } },
+  // leaning into starts, stops and bends. [forward, to the side, where the head already looks]
+  sway(dt) {
+    const W = this.was, o = this.swayO ||= [0, 0, 0]; if (!W || dt <= 0) { if (!W) this.was = { v: this.vel.clone(), yaw: this.yaw }; return o; } const a = v1.copy(this.vel).sub(W.v), jump = a.length(), dy = a.y; a.divideScalar(Math.max(dt, .004)); if (jump > 60) a.set(0, 0, 0); const c = Math.cos(this.yaw), s = Math.sin(this.yaw), af = -(a.x * s + a.z * c), as = a.x * c - a.z * s, w = cl(wrap(this.yaw - W.yaw) / Math.max(dt, .004), -9, 9), g = this.ground ? 1 : .35;
+    if (dy > 3 && this.airT > .06 && jump < 60) { this.burst = .34; this.ant[1] -= 6; } else if (Math.hypot(this.vel.x - W.v.x, this.vel.z - W.v.z) > 7 && jump < 60) this.burst = Math.max(this.burst, .26); W.v.copy(this.vel); W.yaw = this.yaw;
+    o[0] = spring(this.leanF, -cl(af * .0060, -.20, .24) * g, 95, 13, dt); o[1] = spring(this.leanS, (-cl(as * .0045, -.16, .16) + cl(w * .030 * this.run, -.14, .14)) * g, 95, 13, dt); o[2] = spring(this.turn, cl(w * .055, -.34, .34), 120, 17, dt); return o;
+  },
+  fidget(dt, r, air, sl) {
+    const calm = r < .06 && air < .08 && sl < .05 && !this.script && this.rec < .03 && !this.reloading && !this.hook && this.pn > .5 && (this.kn > .6) && !this.climb && Math.abs(this.wall) < .1 && !this.duck && Math.max(this.batW, this.axeW, this.hamW, this.scyW, this.busW) < .03 && this.stag < .05 && !(this.item === 'staff' && (this.wz?.pen || this.wz?.ct < 1.2)) && this.item !== 'boogie' && !(this.inT < 1.5) && this.tw < .1 && !this.quiet, o = this.fd = NONE(); this.idleT = calm ? this.idleT + dt : 0;
+    if (!calm && this.hab) { this.hab.off = this.hab.off ?? 1; } if (!this.hab && calm && this.idleT > this.nextHab) { const L = this.idleT > 26 ? ['doze', 'neck', 'doze'] : ['look', 'wrist', 'neck', 'hop', 'tap', 'ear'].filter(k => k !== this.last), k = L[Math.random() * L.length | 0]; this.hab = { k, t: 0 }; this.last = k; this.woke = 0; }
+    const h = this.hab; if (!h) return o; h.t += dt; const [D, f] = HABITS[h.k]; f(h.t, o, this); if (h.off !== undefined) { h.off -= dt * 6; const k = Math.max(h.off, 0); for (const q in o) if (typeof o[q] === 'number') o[q] *= k; if (o.arm) o.arm.k *= k; o.eyes = null; } if (h.t > D || h.off <= 0) { this.hab = null; this.nextHab = this.idleT + 2.2 + Math.random() * 4.5; } return o;
+  },
+  // everything that hangs on the twelve big parts
+  loose(dt) {
+    const m = this.m, x = this.x, live = this.state === 'live', W = this.w, fd = this.fd, t = this.t || 0, size = this.size;
+    // the face
+    const md = this.md; if (md && (md.t -= dt) <= 0) this.md = null; const name = !live ? 'cross' : this.gr > .4 ? 'wide' : this.md ? this.md.n : W.air > .6 && this.vel.y < -15 ? 'wide' : this.hook ? 'happy' : W.slide > .5 ? 'smug' : this.focus ? 'aim' : fd.eyes || 'calm', M = MOODS[name] || MOODS.calm; for (let i = 0; i < 4; i++) this.eyeA[i] = damp(this.eyeA[i], M[i], 20, dt);
+    this.bl += dt; if (this.bl > this.nextBl) { this.bl = 0; this.nextBl = Math.random() < .22 ? .24 : 1.6 + Math.random() * 3.6; } const b = fd.shut ? 1 : this.bl < .15 ? Math.sin(this.bl / .15 * Math.PI) : 0; this.eyeB[0] = damp(this.eyeB[0], cl(-(this.turn?.[0] || 0) * 2.2 + fd.look, -1, 1), 16, dt); this.eyeB[1] = damp(this.eyeB[1], cl(this.pitch * .7 * (this.item ? .5 : 1) + fd.down, -.9, .9), 12, dt);
+    const U = this.eye.uniforms; U.uA.value.set(...this.eyeA); U.uB.value.set(this.eyeB[0], this.eyeB[1], live ? b : 0, M[4] || 0); U.uT.value = t % 1000; U.uK.value = this.dim ?? 1;
+    // fingers
+    const o = this.item, wl = W.wall, away = W.air > .5 && this.vel.y < -12 ? 'flat' : this.run > .5 && !W.slide ? 'fist' : 'rest', L = !live ? 'rest' : this.pn < .42 || this.kn < .5 ? 'fist' : this.inT < 1.5 ? (this.inT < .5 ? 'vee' : 'flat') : (this.toT ?? 9) < .5 ? 'flat' : fd.arm && fd.arm.k > .2 && fd.shape || this.grips[0] === 'fist' && Math.max(this.batW, this.axeW, this.hamW, this.scyW, this.busW) > .1 && 'fist' || this.grips[0] === 'flat' && 'flat' || this.grips[1] || (this.cw > .3 ? 'hold' : wl > .3 || W.slide > .4 ? 'flat' : away), R = !live ? 'rest' : this.grips[0] || (this.cw > .3 ? 'hold' : wl < -.3 ? 'flat' : away);
+    [L, R].forEach((n, i) => { const k = SHAPE.indexOf(n) - 1, h = this.hs[i]; for (let j = 0; j < h.length; j++) h[j] = damp(h[j], j === k ? 1 : 0, 24, dt); for (const G of [this.g, this.ghost]) for (const c of G.children) if (c.userData.x === (i ? 'HR' : 'HL') && c.morphTargetInfluences) for (let j = 0; j < h.length; j++) c.morphTargetInfluences[j] = h[j]; });
+    const pist = o === 'gun' || o === 'rev'; handAt(x.HL, m.FL, 0, 0, W.slide * (1 - (this.help || 0)) * -.5); handAt(x.HR, m.FR, pist ? .10 : 0, 0, 0);
+    // ankles
+    for (const [i, s] of [[1, 'L'], [0, 'R']]) { const S = m['S' + s], a = ankle(S, this.yaw + (this.hip || 0), live ? this.pos.y : -1e3, size, live ? Math.max(W.air, W.slide, this.cw || 0, this.gr || 0, Math.abs(wl) * .6) : 1, live ? this.toe[i] : null); this.foot2[i] = damp(this.foot2[i], a, 38, dt); footAt(x['A' + s], S, this.foot2[i]); }
+    // the antenna: a thin rod on a rubber foot, pulled about by its own weight
+    const E = v1.copy(EAR).applyMatrix4(m.DHead); if (!this.antP || E.distanceTo(this.antP) > 3) { this.antP = E.clone(); this.antV = V(); } if (dt > 0) { const vel = v2.copy(E).sub(this.antP).divideScalar(Math.max(dt, .004)); const acc = v3.copy(vel).sub(this.antV).divideScalar(Math.max(dt, .004)).clampLength(0, 220); this.antV.lerp(vel, .6); this.antP.copy(E); q1.setFromRotationMatrix(m1.extractRotation(m.DHead)).invert(); acc.applyQuaternion(q1); spring(this.ant, cl(-acc.z * -.0050, -.9, .9), 420, 7.5, dt); spring(this.antZ, cl(acc.x * .0050, -.9, .9), 420, 7.5, dt); }
+    x.AN.multiplyMatrices(m.DHead, m1.compose(EAR, q1.setFromEuler(e1.set(cl(this.ant[0], -1.1, 1.1), 0, cl(this.antZ[0], -1.1, 1.1))), one));
+    // the jets
+    this.burst = Math.max(0, this.burst - dt); this.burn = damp(this.burn, live && (this.thrust || this.burst > 0) ? 1 : live && this.hook && W.air > .3 ? .42 : 0, this.burst > 0 ? 34 : 9, dt); const J = this.jet.material.uniforms; J.k.value = this.burn; J.t.value = t % 100; x.JE.copy(m.DChest); for (const G of [this.g, this.ghost]) for (const c of G.children) if (c.userData.jet) c.visible = this.burn > .03 && live;
+  }
+};

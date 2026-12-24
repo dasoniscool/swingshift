@@ -59,7 +59,7 @@ export class Sword {
     G.au.play(big ? 'slash' : 'swing'); if (hits) { G.au.play('cut'); G.C.shake += .15; } if (big && hits) G.call(hits > 1 ? `${hits} SLICED` : 'SLICED'); if (big) G.punch.freeze(hits ? .16 : .07); else if (hits) G.punch.freeze(.05); this.show(S, big);
   }
   open(e, p) { v1.copy(p).sub(e); const l = v1.length(); return !this.G.W.ray(e, v1.divideScalar(l || 1), l - .05, { glass: false }); }
-  bodies() { const G = this.G, L = G.rules(), T3 = t => ({ t, m: t.m, geo: k => G.targets.mesh[k][2].geometry, pos: t.pos }); if (!L) return G.targets.list.filter(t => t.state === 'live').map(T3); return [...L.R.values()].filter(r => !r.dead && (r.t || r.av.vis)).map(r => r.t ? { ...T3(r.t), id: r.id } : { id: r.id, av: r.av, m: r.av.m, geo: k => r.av.solid(k), pos: r.av.pos }); }
+  bodies() { const G = this.G, L = G.rules(), T3 = t => ({ t, m: t.m, geo: k => G.targets.full[k][2], pos: t.pos }); if (!L) return G.targets.list.filter(t => t.state === 'live').map(T3); return [...L.R.values()].filter(r => !r.dead && (r.t || r.av.vis)).map(r => r.t ? { ...T3(r.t), id: r.id } : { id: r.id, av: r.av, m: r.av.m, geo: k => r.av.solid(k), pos: r.av.pos }); }
   // Light, scars and rubble, the same on every screen. It also breaks the glass it passes through.
   show(S, big, far) {
     const G = this.G, max = S.reach, D = S.sample(big ? 104 : 14).slice(0, STEPS + 1), n = D.length - 1; if (n < 1) return;

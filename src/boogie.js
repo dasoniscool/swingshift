@@ -21,7 +21,7 @@ export class Boogie {
   }
   reset() { this.c = null; this.cd = 0; this.n = 0; this.pf = false; this.w = 0; this.last = null; this.curse = 0; this.mark = null; this.auraA = 0; this.later = []; for (const f of [...this.flames, this.aura]) { f.t = 9; f.m.visible = false; } for (const g of this.ghosts) g.t = 9; this.drawGhosts(); }
   warm(show) { this.build(); for (const m of this.gmesh) { m.count = 1; show(m); } show(this.flames[0].m); }
-  build() { if (this.gmesh) return; const T2 = this.G.targets; this.gmesh = PARTS.map(k => { const s = T2.mesh[k][1].geometry, g = new T.BufferGeometry(); for (const n of ['position', 'normal']) g.setAttribute(n, s.attributes[n]); if (s.index) g.setIndex(s.index); const age = new T.InstancedBufferAttribute(new Float32Array(GHOSTS), 1); g.setAttribute('age', age); const m = new T.InstancedMesh(g, this.gm, GHOSTS); m.count = 0; m.visible = false; m.frustumCulled = false; m.userData.k = k; this.G.scene.add(m); return m; }); }
+  build() { if (this.gmesh) return; const T2 = this.G.targets; this.gmesh = PARTS.map(k => { const s = T2.full[k][1], g = new T.BufferGeometry(); for (const n of ['position', 'normal']) g.setAttribute(n, s.attributes[n]); if (s.index) g.setIndex(s.index); const age = new T.InstancedBufferAttribute(new Float32Array(GHOSTS), 1); g.setAttribute('age', age); const m = new T.InstancedMesh(g, this.gm, GHOSTS); m.count = 0; m.visible = false; m.frustumCulled = false; m.userData.k = k; this.G.scene.add(m); return m; }); }
 
   // ── whom are you looking at
   who(b) { return b.id ?? b.t; }
