@@ -12,7 +12,8 @@ export class Staff {
   get St() { return this.G.rules()?.St; } get has() { return !!this.St?.staff; } get view() { return this.G.vm.staff; } get drawing() { return this.view.drawing; } get k() { return KIND[this.mode]; }
   reset() { this.cd = 0; this.last = 1; this.ward = null; this.lock = null; this.pen = [0, 0]; this.wait = 0; this.sendT = 0; this.held = false; this.inkT = 0; this.told = 0; this.lockK = 0; if (this.G.vm) { const w = this.view; if (w.drawing || w.ink) { w.drawing = false; w.ink = null; } w.S.set(this.mode); } }
   forget() { this.mode = 'arcane'; this.reset(); } // the card was given back
-  tell(a) { const O = this.G.rules(); if (O?.linked && O.level) O.net.all('q', ['m', O.S.round, ...a]); }
+  tell(a) { this.G.body?.wz !== undefined || this.G.third?.on ? this.mine(a) : 0; const O = this.G.rules(); if (O?.linked && O.level) O.net.all('q', ['m', O.S.round, ...a]); }
+  mine(a) { const b = this.G.body; if (a[0] === 0) b.shape(ORDER[a[1]]); else if (a[0] === 1) b.scrawl(cl(a[1], -1, 1), cl(a[2], -1, 1), !!a[3]); else if (a[0] === 2) b.scrawl(null); else b.spell('look'); } // your own figure does it too
   // ── the pen
   move(dx, dy) { const s = .00125 * this.G.options2.sens ** .5; this.pen[0] = cl(this.pen[0] + dx * s, -REACH[0], REACH[0]); this.pen[1] = cl(this.pen[1] - dy * s, -REACH[1], REACH[1]); }
   start() { const w = this.view; if (w.drawing) { w.stroke(); this.lastP = null; } else { this.pen = [0, 0]; w.begin(); w.sync(this.pen); this.lastP = null; this.G.au.play('stDraw'); } this.wait = 0; this.down = true; this.ink = 0; }
@@ -34,7 +35,7 @@ export class Staff {
     const G = this.G, O = G.rules(), X = O.pw, St = O.St, w = this.view, cam = G.cam, d = cam.getWorldDirection(V()), mz = G.vm.gunMuzzle(cam, V()), K = this.k; if (O.touch?.(cam.position, d, mz)) { this.cd = this.last = .22; w.fire('arcane'); G.au.play('stSpark'); return; }
     if (!O.fighting || O.down) return; if (this.mode === 'circle' && this.ward) return; const f = this.find(); this.lock = f?.id ?? null; const many = 1 + .6 * ((St.n || 1) - 1), k = St.dmg * many; this.cd = this.last = K.cd / St.rate; let p = mz, q = d; if (this.mode === 'arcane' && !f) { const h = G.W.ray(cam.position, d, 80, { glass: false }); q = (h ? h.p.clone() : cam.position.clone().addScaledVector(d, 80)).sub(mz).normalize(); }
     if (this.mode === 'star') { if (f) p = f.pos.clone().setY(f.pos.y + .3); else { const h = G.W.ray(cam.position, d, 60, { glass: false }); p = h ? h.p.clone().addScaledVector(h.n, .4) : cam.position.clone().addScaledVector(d, 32); } } if (this.mode === 'circle') { p = X.self()?.c.clone() || mz; this.ward = { t: WARD.t, got: 0, by: null, k }; }
-    X.cast(K.spell, p, q, k, f?.id ?? null); w.fire(this.mode); const kick = { arcane: .18, star: .30, circle: .5, square: .8 }[this.mode]; G.C.recV += kick; G.C.shake += kick * .16; G.C.punch += kick * 3;
+    X.cast(K.spell, p, q, k, f?.id ?? null); w.fire(this.mode); G.body.spell(this.mode); const kick = { arcane: .18, star: .30, circle: .5, square: .8 }[this.mode]; G.C.recV += kick; G.C.shake += kick * .16; G.C.punch += kick * 3;
   }
   // ── the barrier: what is left of a blow
   absorb(n, d, by) { const W = this.ward; if (!W || W.t <= 0) return n; const take = Math.min(n, WARD.hold - W.got), O = this.G.rules(); W.got += take; if (by) W.by = by; O.pw.wards?.get(O.me)?.hit(d.clone().negate()); this.G.au.play('stBlock'); this.G.C.shake += .10; O.ui?.shout?.(`${Math.round(W.got)} CAUGHT`, '#3dffce', 500); if (W.got >= WARD.hold - .01) W.t = 0; return n - take; }
@@ -51,7 +52,7 @@ export class Staff {
     if (inp.fire && !w.busy && !w.S.changing && this.cd <= 0 && (press || !tv) && !(tv && this.tap === inp.fire && !press)) this.cast(); this.hud(true); this.mark(this.lock); w.guard = this.ward ? 1 : 0;
   }
   mark(id) { // a turning ring round whoever is meant
-    const el = $('#aimed'); if (!el) return; const f = id && this.G.rules()?.pw?.body(id); let on = false; if (f) { v.copy(f.c).project(this.G.cam); on = v.z < 1; if (on) { const D = f.c.distanceTo(this.G.cam.position), s = cl(26 * f.size / D * (95 / this.G.cam.fov), .45, 2.6); el.style.transform = `translate(${((v.x * .5 + .5) * innerWidth).toFixed(1)}px,${((-v.y * .5 + .5) * innerHeight).toFixed(1)}px) scale(${s.toFixed(2)})`; } } if (this.mo !== on) { this.mo = on; el.className = on ? 'on' : ''; } if (on && this.mc !== this.mode) { this.mc = this.mode; el.style.setProperty('--c', MODES[this.mode].hex); }
+    const el = $('#aimed'); if (!el) return; const f = id && this.G.rules()?.pw?.body(id); let on = false; if (f) { v.copy(f.c).project(this.G.eyes); on = v.z < 1; if (on) { const D = f.c.distanceTo(this.G.cam.position), s = cl(26 * f.size / D * (95 / this.G.cam.fov), .45, 2.6); el.style.transform = `translate(${((v.x * .5 + .5) * innerWidth).toFixed(1)}px,${((-v.y * .5 + .5) * innerHeight).toFixed(1)}px) scale(${s.toFixed(2)})`; } } if (this.mo !== on) { this.mo = on; el.className = on ? 'on' : ''; } if (on && this.mc !== this.mode) { this.mc = this.mode; el.style.setProperty('--c', MODES[this.mode].hex); }
   }
   hud(on) {
     const el = $('#rune'), bk = $('#book'); if (!el) return; if (this.ho !== on) { this.ho = on; el.className = on ? 'on' : ''; } if (!on) { if (this.bo) { this.bo = false; bk.className = ''; } return; } if (this.hm !== this.mode) { this.hm = this.mode; el.style.setProperty('--c', MODES[this.mode].hex); el.innerHTML = `<div>${svg(this.mode)}</div><b>${this.k.n}</b><small>Right click: draw</small>`; }

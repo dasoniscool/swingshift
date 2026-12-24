@@ -28,13 +28,14 @@ export class Player {
   // body changes from power cards
   tune(b) { const s = b.size / BIG, t = T; this.K = { ...t, run: t.run * b.speed, wallSpeed: t.wallSpeed * b.speed, slideMax: t.slideMax * b.speed, jump: t.jump * b.jump, wallJumpUp: t.wallJumpUp * b.jump, wallUp: t.wallUp * b.jump, g: t.g * b.grav, r: t.r * s, h: t.h * s, hs: t.hs * s, eye: t.eye * s, eyeS: t.eyeS * s, max: 46 + 10 * (b.speed - 1) }; if (b.rope) { this.K.range *= 1 + .35 * b.rope; this.K.reel = 1 + .6 * b.rope; } if (b.soap) { this.K.slideFric = 0; this.K.slideMax *= 1 + .2 * b.soap; this.K.slideJump = 1 + .2 * b.soap; } this.airJumps = b.airJumps; this.airDashes = b.dash || 0; this.height = this.K.h; this.eye = this.K.eye; }
   forward(o = new Vector3()) { const c = Math.cos(this.pitch); return o.set(-Math.sin(this.yaw) * c, Math.sin(this.pitch), -Math.cos(this.yaw) * c); }
+  sight(o = new Vector3()) { const y = this.yaw + (this.offY || 0), p = this.pitch + (this.offP || 0), c = Math.cos(p); return o.set(-Math.sin(y) * c, Math.sin(p), -Math.cos(y) * c); } // where the crosshair is, seen from the eyes (third.js sets the difference)
   eyePos(o = new Vector3()) { return o.copy(this.pos).setY(this.pos.y + this.eye); }
   chest(o = new Vector3()) { return o.copy(this.pos).setY(this.pos.y + this.height * .7); }
   get speed() { return Math.hypot(this.vel.x, this.vel.z); }
 
   // What would the hook hit right now? Anchors get generous aim assist.
   aim() {
-    const o = this.eyePos(new Vector3()), d = this.forward(new Vector3());
+    const o = this.eyePos(new Vector3()), d = this.sight(new Vector3());
     const hit = this.world.ray(o, d, this.K.range, { glass: false });
     if (portalRay(this.world.portals, o, d, hit ? hit.t + .05 : this.K.range)) return null; // the hook does not go through
     let best = null, bs = 1e9;
@@ -291,7 +292,7 @@ export class Player {
     if (pressed && inp.canHook && (h.state === 'idle' || h.state === 'back')) {
       const a = this.aim(); h.t = 0; h.from.copy(this.chest(v1)); h.pos.copy(h.from);
       if (a) { h.state = 'fly'; h.target.copy(a.p); h.n.copy(a.n); h.anchor = a.anchor; h.box = a.box; h.dur = a.dist / this.K.hookSpeed; }
-      else { h.state = 'miss'; h.anchor = h.box = null; h.target.copy(this.eyePos(v1)).addScaledVector(this.forward(v2), 30); h.dur = 30 / this.K.hookSpeed; }
+      else { h.state = 'miss'; h.anchor = h.box = null; h.target.copy(this.eyePos(v1)).addScaledVector(this.sight(v2), 30); h.dur = 30 / this.K.hookSpeed; }
       const o = this.eyePos(new Vector3()), d = h.target.clone().sub(o), L = d.length(); d.divideScalar(L);
       for (let g; (g = this.world.ray(o, d, L)) && g.box.glass;) { g.box.off = true; this.emit('glass', { box: g.box, at: g.p, vel: d.clone().multiplyScalar(14) }); } // hook punches through windows
       this.emit('fire', !!a);

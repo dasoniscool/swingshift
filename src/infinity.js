@@ -22,7 +22,7 @@ export class Infinity {
   // nothing can touch me at this moment
   get live() { const G = this.G; return this.on && (G.mode === 'play' || G.mode === 'mpmenu') && !G.dead() && !(G.mp?.level && G.mp.down) && G.cur.id !== 'menu' && !G.hunted(); }
   toggle() {
-    const G = this.G; if (!ADMIN || !this.on && (G.hunted() || G.dead() || G.mp?.level && G.mp.down)) return; this.on = !this.on; G.vm.infinity(this.on); G.au.play(this.on ? 'infOn' : 'infOff'); this.t = 0; this.wait = this.on ? .60 : 0; if (this.on) { this.waved = false; G.C.punch -= 3; }
+    const G = this.G; if (!ADMIN || !this.on && (G.hunted() || G.dead() || G.mp?.level && G.mp.down)) return; this.on = !this.on; G.vm.infinity(this.on); G.body.inT = 0; G.body.inOn = this.on; G.au.play(this.on ? 'infOn' : 'infOff'); this.t = 0; this.wait = this.on ? .60 : 0; if (this.on) { this.waved = false; G.C.punch -= 3; }
   }
   off() { this.on = false; this.k = 0; }
   // before anything flies this frame: where everybody with Infinity stands
@@ -69,7 +69,7 @@ export class Infinity {
     }
     this.slugs.count = n; this.slugs.visible = n > 0; if (n) { this.slugs.instanceMatrix.needsUpdate = true; this.slugs.instanceColor.needsUpdate = true; } Q.end();
     for (const k of G.punch?.kun?.air || []) if (k.held && k.live) { if (still.F.find(f => f.id === k.held.id)?.mine) { all++; push = Math.max(push, k.held.push); } if (Math.random() < dt * .8) air.ring(k.p, v1.copy(k.v).normalize().clone(), .3, AIR, .8, .2); }
-    const U = this.u, F = still.F.find(f => f.mine); U.t.value = time % 100; let busy = U.go.value.w < 1.2; U.go.value.w += dt; for (const p of U.p.value) { if (p.w < 1.4) busy = true; p.w += dt; } this.shell.visible = busy && !!F && G.vm.scene.visible; if (F) { this.shell.position.set(F.x, (F.y0 + F.y1) / 2 + .25, F.z); this.shell.scale.setScalar(2.05 * F.k0); }
+    const U = this.u, F = still.F.find(f => f.mine); U.t.value = time % 100; let busy = U.go.value.w < 1.2; U.go.value.w += dt; for (const p of U.p.value) { if (p.w < 1.4) busy = true; p.w += dt; } this.shell.visible = busy && !!F && (G.vm.scene.visible || G.third.hide); if (F) { this.shell.position.set(F.x, (F.y0 + F.y1) / 2 + .25, F.z); this.shell.scale.setScalar(2.05 * F.k0); }
     const live = this.live; this.n = all; this.push += (push - this.push) * (1 - Math.exp(-10 * dt)); G.au.still?.(live ? .35 + .65 * Math.min(1, all / 14) : 0, Math.min(1, this.push / 8)); if (this.el.on !== live) { this.el.on = live; this.el.classList.toggle('on', live); } const tx = all ? String(all) : ''; if (this.el.tx !== tx) { this.el.tx = tx; this.el.lastChild.textContent = tx; }
   }
 }

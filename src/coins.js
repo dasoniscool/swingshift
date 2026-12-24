@@ -14,7 +14,7 @@ export class Coins {
   add(p, vel, who, id) { const m = this.make(), c = { p: p.clone(), v: vel.clone(), who, id, t: 0, m, a: Math.random() * 6, w: 17 + Math.random() * 5, ax: V(R(1), R(.3), R(1)).normalize(), b: 0 }; this.list.push(c); if (this.list.length > 40) this.free(this.list.shift()); return c; }
   // ── mine
   toss() {
-    if (this.cd > 0) return false; const G = this.G, P = G.P; if (this.n < 1) { G.au.play('coinNone'); this.cd = .2; this.shake = 1; return false; } this.n--; this.cd = .16; G.vm.rev.flick(); G.au.play('coinToss');
+    if (this.cd > 0) return false; const G = this.G, P = G.P; if (this.n < 1) { G.au.play('coinNone'); this.cd = .2; this.shake = 1; return false; } this.n--; this.cd = .16; G.vm.rev.flick(); G.body.toss(); G.au.play('coinToss');
     const c = G.cam, dir = c.getWorldDirection(d).clone(), side = V(1, 0, 0).applyQuaternion(c.quaternion), p = c.position.clone().addScaledVector(dir, .75).addScaledVector(side, -.30).add(V(0, -.22, 0)), vel = dir.clone().multiplyScalar(12.5).addScaledVector(side, .75).add(V(0, 6.4, 0)).addScaledVector(P.vel, .85), w = G.W.ray(c.position, v.copy(p).sub(c.position).normalize(), p.distanceTo(c.position) + .1); if (w) p.copy(c.position).addScaledVector(dir, .1);
     const id = this.id = (this.id + 1) % 1e6; this.add(p, vel, null, id); this.tell([0, id, ...p.toArray().map(f2), ...vel.toArray().map(f2)]); return true;
   }
