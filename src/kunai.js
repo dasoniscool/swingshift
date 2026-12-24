@@ -58,7 +58,7 @@ export class Kunai {
     const pw = St.pw || {}, out = d.clone().setY(Math.max(d.y, .10)).normalize(), way = side.clone().multiplyScalar(SIDE[n]);
     for (const [id, p] of hits) {
       const foe = L.R.get(id), dmg = Math.min(CUT * this.more, .85 * (foe.St?.hp || 100));
-      L.strike(id, 'body', dmg, p, out, { kick: thrust ? 8 : 4, plain: true, quiet: true, cut: true, ...(pw.upper && { fx: [['up', 14 + 2 * pw.upper]] }) }); if (pw.upper) L.pw.cast('upper', p); G.mark(false, true); G.gore.hit(p, thrust ? d : v1.copy(way).multiplyScalar(.8).addScaledVector(d, .6).normalize().clone(), 'body', thrust ? 1.2 : 1); this.flesh(p, way, d, thrust); this.tell(3, ...p.toArray().map(f2), ...way.toArray().map(f3), ...d.toArray().map(f3), thrust ? 1 : 0);
+      L.strike(id, 'body', dmg, p, out, { kick: thrust ? 8 : 4, plain: true, quiet: true, cut: true, ...(pw.upper && { fx: [['up', 14 + 2 * pw.upper]] }) }); if (pw.upper) L.pw.cast('upper', p); G.mark(false, true); G.gore.hit(p, thrust ? d : v1.copy(way).multiplyScalar(.8).addScaledVector(d, .6).normalize().clone(), 'body', thrust ? 1.2 : 1, 1, thrust ? null : way); this.flesh(p, way, d, thrust); this.tell(3, ...p.toArray().map(f2), ...way.toArray().map(f3), ...d.toArray().map(f3), thrust ? 1 : 0);
     }
     if (hits.size) { G.au.play('kunHit', thrust ? 1 : 0); G.vm.kun.hit(1); P.freeze(.028); G.C.shake += .16; G.C.punch += thrust ? 3.5 : 2; return; }
     if (G.gore.graze(e, d, max, 40, true)) { G.au.play('kunHit', 0); G.vm.kun.hit(.7); this.flesh(e.clone().addScaledVector(d, 1.2), way, d, thrust); return; }
@@ -93,7 +93,7 @@ export class Kunai {
     if (k === 0 && [0, 1, 2, 3, 4].includes(d[3])) { r.av.kunai(d[3]); G.au.playAt('kunSwing', d[3], r.av.head, G.cam, 32); }
     else if (k === 1 && d.length === 10 && num(d.slice(3))) { const e = V3(4), q = unit(7); if (!q || e.distanceTo(r.av.pos) > 14) return; const f = makeKunai(e, q, v1.copy(r.av.head).sub(e).addScaledVector(UP, -.25).clampLength(0, 2)); f.who = r.id; f.id = d[3]; this.fly(f); G.au.playAt('kunThrow', 1, e, G.cam, 80); }
     else if (k === 2 && d.length === 11 && num(d.slice(3, 10))) { const p = V3(4), q = unit(7); if (!q || p.distanceTo(r.av.pos) > 640) return; const f = this.air.find(f => f.who === r.id && f.id === d[3]); if (f) { f.live = false; const c = f.path.findIndex(x => x.p.distanceToSquared(f.path[0].p) > p.distanceToSquared(f.path[0].p)); if (c > 0 && !f.holes) { f.path.length = c; f.path.push({ p: p.clone(), s: p.distanceTo(f.path[0].p) }); } } this.stuck = this.stuck.filter(o => !(o.own === r.id + ':' + d[3])); const v = G.mp.R.get(d[10]); this.bitten(p, q, 'body'); G.au.playAt('kunFlesh', 1, p, G.cam, 90); if (v && !v.dead && p.distanceTo(v.av.pos) < 5) this.stick(v, p.clone(), q, f); }
-    else if (k === 3 && d.length === 13 && num(d.slice(3))) { const p = V3(3), s = unit(6), q = unit(9); if (s && q && p.distanceTo(r.av.pos) < 12) { G.au.playAt('kunHit', d[12] ? 1 : 0, p, G.cam, 60); this.flesh(p, s, q, !!d[12]); G.gore.hit(p, q, 'body', 1); } }
+    else if (k === 3 && d.length === 13 && num(d.slice(3))) { const p = V3(3), s = unit(6), q = unit(9); if (s && q && p.distanceTo(r.av.pos) < 12) { G.au.playAt('kunHit', d[12] ? 1 : 0, p, G.cam, 60); this.flesh(p, s, q, !!d[12]); G.gore.hit(p, q, 'body', 1, 1, d[12] ? null : s); } }
   }
   // ── drawing and flying, in real time, also while you are only watching
   frame(dt) {

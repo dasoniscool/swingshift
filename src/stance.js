@@ -32,7 +32,7 @@ export const Bearing = {
     K.wall = { w: ww, nx, nz, tx, tz, dx, dz, cg, n };
     // ── whose leg carries the weight
     const st = (1 - rl2) * (1 - air) * (1 - sl) * calm * (1 - ww) * (1 - .6 * du), W = this.wt; if ((W.n -= dt) < 0) { W.s = W.s && Math.random() < .2 ? 0 : W.s ? -W.s : Math.random() < .5 ? -1 : 1; W.n = 2.6 + Math.random() * 4.6; } const X = spring(W.x, W.s * (1 - .66 * rd), 15, 6.6, dt), aX = Math.abs(X);
-    this.puff = damp(this.puff, r > .75 ? 1 : 0, r > .75 ? .35 : .16, dt); this.breath += dt * (1.7 + 2.6 * this.puff); const br = Math.sin(this.breath) * (1 + 1.6 * this.puff) * (1 - .7 * r);
+    const sore = cl((this.hurt?.n || 0) / 6, 0, 1); /* wounded: out of breath */ this.puff = damp(this.puff, Math.max(r > .75 ? 1 : 0, sore), r > .75 || sore > this.puff ? .35 + sore : .16, dt); this.breath += dt * (1.7 + 2.6 * this.puff); const br = Math.sin(this.breath) * (1 + 1.6 * this.puff) * (1 - .7 * r);
     // ── what a shot does
     const kb = dt > 0 ? spring(this.kb, 0, 230, 17, dt) : this.kb[0], step = A.kick > 1.4 ? sm(this.big / .10) * (1 - sm((this.big - .55) / .4)) : 0, dr = 1 - sm(this.drawT / .34);
     // ── every step

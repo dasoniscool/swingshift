@@ -15,7 +15,7 @@ const HABITS = {
 export const Lively = {
   wake() { this.settle(); Object.assign(this, { sq: [0, 0], toe: [null, null], foot2: [0, 0], leanF: [0, 0], leanS: [0, 0], turn: [0, 0], ant: [0, 0], antZ: [0, 0], idleT: 0, hab: null, nextHab: 3.5, seed: this.seed ?? Math.random() * 60, md: null, eyeA: MOODS.calm.slice(0, 4), eyeB: [0, 0], bl: 9, nextBl: 1 + Math.random() * 3, burn: 0, burst: 0, ow: null, was: null, land: 0, grips: [0, 0], fd: NONE() }); this.hs ||= [new Float32Array(SHAPE.length - 1), new Float32Array(SHAPE.length - 1)]; },
   mood(n, s = 1) { this.md = { n, t: s }; },
-  ouch(d) { this.ow = d ? v1.copy(d).setY(0).normalize().applyAxisAngle(UP, -this.yaw).clone() : V(Math.random() < .5 ? -1 : 1, 0, .4); this.mood('hurt', .5); },
+  ouch(d) { this.ow = d ? v1.copy(d).setY(0).normalize().applyAxisAngle(UP, -this.yaw).clone() : V(Math.random() < .5 ? -1 : 1, 0, .4); this.mood('hurt', .5 + .15 * Math.min(this.hurt?.n || 0, 8)); },
   touch(v) { if (v > 17) { this.mood('hurt', .35); this.ant[1] += 5; } },
   // leaning into starts, stops and bends. [forward, to the side, where the head already looks]
   sway(dt) {

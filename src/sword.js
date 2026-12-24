@@ -54,7 +54,7 @@ export class Sword {
     if (L && !L.fighting && L === G.mp) return; if (net) net.all('q', ['w', G.mp.S.round, big ? 1 : 0, ...a.map(n => +n.toFixed(3)), ...S.pack(O)]);
     for (const b of this.bodies()) {
       const f = bite(S, b.m, b.geo, p => this.open(S.e, p)); if (!f) continue; hits++; const p = f.touch, d = f.mid.clone(), dmg = big ? 999 : QUICK;
-      if (L) { if (b.av) b.av.still = .5; L.strike(b.id, 'body', dmg, p, d, { plain: true, quiet: true, fans: [f.pack(b.pos)] }); G.mark(false, true); } else { const how = { kind: 'slice', fans: [f] }; if (G.targets.damage(b.t, 'body', p, d, dmg, how)) G.downed(p, d.clone().negate(), false); else { G.gore.hit(p, d, 'body', 1.6); G.mark(false, true); } }
+      if (L) { if (b.av) b.av.still = .5; L.strike(b.id, 'body', dmg, p, d, { plain: true, quiet: true, fans: [f.pack(b.pos)] }); G.mark(false, true); } else { const how = { kind: 'slice', fans: [f] }; if (G.targets.damage(b.t, 'body', p, d, dmg, how)) G.downed(p, d.clone().negate(), false); else { G.gore.hit(p, d, 'body', 1.6, 1, f.n && d.clone().cross(f.n)); G.mark(false, true); } }
     }
     G.au.play(big ? 'slash' : 'swing'); if (hits) { G.au.play('cut'); G.C.shake += .15; } if (big && hits) G.call(hits > 1 ? `${hits} SLICED` : 'SLICED'); if (big) G.punch.freeze(hits ? .16 : .07); else if (hits) G.punch.freeze(.05); this.show(S, big);
   }
