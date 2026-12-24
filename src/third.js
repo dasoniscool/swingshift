@@ -49,7 +49,7 @@ export class Third {
   }
   // a shot, seen from outside: the arm jumps and fire comes out of the barrel
   shot(kind, big = 0) {
-    const G = this.G, b = G.body; b.shoot(); if (!this.hide) return; const m = b.muzzle, d = G.cam.getWorldDirection(v1), heavy = kind === 'snipe' || kind === 'rpg' || kind === 'rev' ? 1.5 : 1, col = kind === 'plasma' ? [2.2, 1, 5] : kind === 'rail' ? [1, 2.6, 6] : [6, 3.3, 1.1];
+    const G = this.G, b = G.body; b.raise(); b.shoot(); if (!this.hide) return; const m = b.muzzle, d = G.cam.getWorldDirection(v1), heavy = kind === 'snipe' || kind === 'rpg' || kind === 'rev' ? 1.5 : 1, col = kind === 'plasma' ? [2.2, 1, 5] : kind === 'rail' ? [1, 2.6, 6] : [6, 3.3, 1.1];
     for (const [t, s] of [[.05, .30], [.20, .20], [.34, .12]]) G.fx.glow.add({ x: m.x + d.x * t, y: m.y + d.y * t, z: m.z + d.z * t, vx: G.P.vel.x, vy: G.P.vel.y, vz: G.P.vel.z, size: s * heavy * (1 + .3 * Math.min(big, 2)) * (.8 + Math.random() * .4), grow: -2, r: col[0], gr: col[1], b: col[2], life: .055 });
   }
 }

@@ -23,6 +23,6 @@ export const Busted = {
       pos.needsUpdate = true; const Q = F.material.uniforms; Q.k.value = k; Q.g.value = A.pal || S.beam ? 1 : 0; Q.c.value.set(...(A.pal || GREEN).blade); Q.age.value = A.trail ? 0 : cl((t - S.hit - .1) / .26, 0, 1); } else this.busTr = null;
   },
   // over the shoulder. k: how much of the way there (the rest is where the hands have it)
-  slung(M, k = 1) { const z = BB.clone().negate(), y = BE.clone().addScaledVector(BB, -BE.dot(BB)).normalize().negate(), x = V().crossVectors(y, z), L = new T.Matrix4().makeBasis(x, y, z).setPosition(BP).premultiply(this.m.DChest); if (k >= .999) { M.copy(L); return; } const a = [V(), new T.Quaternion(), V()], b = [V(), new T.Quaternion(), V()]; M.decompose(...a); L.decompose(...b); M.compose(a[0].lerp(b[0], k), a[1].slerp(b[1], k), a[2]); },
+  slung(M, k = 1) { const z = BB.clone().negate(), y = BE.clone().addScaledVector(BB, -BE.dot(BB)).normalize().negate(), x = V().crossVectors(y, z), L = new T.Matrix4().makeBasis(x, y, z).setPosition(BP); if (this.hangP) L.premultiply(m1.makeRotationFromEuler(new T.Euler(this.hangP[0], 0, this.hangR[0]))); L.premultiply(this.m.DChest); if (k >= .999) { M.copy(L); return; } const a = [V(), new T.Quaternion(), V()], b = [V(), new T.Quaternion(), V()]; M.decompose(...a); L.decompose(...b); M.compose(a[0].lerp(b[0], k), a[1].slerp(b[1], k), a[2]); },
   busOff(W2) { if (this.ux) this.ux.visible = false; this.busTr = null; if (this.busU) this.busU.uG.value = 0; if (this.armed && !this.script) { W2.bust.visible = true; this.slung(W2.bust.matrix); } },
 };
