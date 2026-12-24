@@ -2,7 +2,7 @@
 // what they do lives in powers.js, what it looks like in spells.js. `arm`: only offered to, and only working for, somebody holding that weapon.
 // `key`: gives you something on the E key, with that many seconds between uses.
 const C = (id, name, tier, col, text, good, bad, f, icon, o) => ({ id, name, tier, col, text, good, bad, f: f || (() => {}), icon, ...o });
-const GUN = { arm: 'gun' }, AK = { arm: 'ak' }, RPG = { arm: 'rpg' }, PLA = { arm: 'plasma' }, RAI = { arm: 'rail' }, SNI = { arm: 'snipe' }, E = key => ({ key });
+const GUN = { arm: 'gun' }, AK = { arm: 'ak' }, RPG = { arm: 'rpg' }, PLA = { arm: 'plasma' }, RAI = { arm: 'rail' }, SNI = { arm: 'snipe' }, REV = { arm: 'rev' }, E = key => ({ key });
 export const NEW = [
   // ── what a hit does
   C('chain', 'Chain Lightning', 2, '#8fb8ff', 'Hits arc across to whoever stands nearby.', ['Jumps to 2 more people', '40% damage each'], [], null, 'M3 4l7 3-3 4 8 2-3 4 9 4M17 3l-2 4M5 17l3-2'),
@@ -133,6 +133,14 @@ export const NEW = [
   C('skewer', 'Kebab', 2, '#ff9d7a', 'Stand in a line, please.', ['Goes through everyone', 'and through one wall'], ['-10% damage'], s => { s.pierce = 3; s.skew++; s.dmg *= .9; }, 'M1 12h22M20 9l3 3-3 3M5 7h3v10H5zM11 7a3 5 0 100 10 3 5 0 000-10M15 7h3v10h-3z', RAI),
   C('hotwire', 'Hot Wire', 3, '#4fa0ff', 'The beam forgets to leave.', ['Stays in the air for 2.5s', '12 damage every touch'], [], null, 'M1 9c4-5 6 5 11 0s7 5 11 0M1 16c4-5 6 5 11 0s7 5 11 0M4 3l2 3M18 21l2-2', RAI),
   C('rod', 'Lightning Rod', 3, '#c0b0ff', 'Close enough counts.', ['Lightning jumps from the impact', '22 damage to anyone within 10m'], [], null, 'M12 9a3 3 0 100 6 3 3 0 000-6zM9 10L4 7l1-4M15 10l5-3-1-4M9 14l-5 3 1 4M15 14l5 3-1 4M12 9V2M12 15v7', RAI),
+  // ── only for the revolver
+  C('purse', 'Coin Purse', 1, '#ffd24a', 'It jingles when you run.', ['+1 coin'], [], s => { s.coins += 1; }, 'M8 3h8l-2 4h-4zM10 7C5 9 3 13 3 16c0 4 4 5 9 5s9-1 9-5c0-3-2-7-7-9M12 11v7M9.500 13h4M10 16h4', REV),
+  C('newmint', 'Royal Mint', 1, '#ffe28a', 'Fresh ones, still warm.', ['Coins come back twice as fast'], [], s => { s.mint *= 2; }, 'M12 6a6 6 0 100 12 6 6 0 000-12M12 9v6M3 8a10 10 0 015-5M8 3H5M8 3v3M21 16a10 10 0 01-5 5M16 21h3M16 21v-3', REV),
+  C('speedload', 'Speedloader', 1, '#9fd0ff', 'All thumbs, in a good way.', ['Loads rounds 60% faster'], [], s => { s.reload *= 1.6; }, 'M12 3a9 9 0 100 18 9 9 0 000-18M12 6v3M12 15v3M7 9l2 1.500M15 13.500l2 1.500M17 9l-2 1.500M9 13.500L7 15', REV),
+  C('weighted', 'Heavy Coin', 2, '#ffb52e', 'Solid gold. Very illegal.', ['Every coin a bullet touches:', '+35% damage on top'], [], s => { s.rico += .35; }, 'M8 5a6 6 0 100 12A6 6 0 008 5M8 8v6M16 8l5 3-5 3M12 20h9M14 17l-2 3 2 3', REV),
+  C('fanning', 'Fan the Hammer', 2, '#ff8a4a', 'Six problems, six answers.', ['+70% fire rate'], ['-12% damage', 'Less accurate'], s => { s.rate *= 1.7; s.dmg *= .88; s.spread += .014; }, 'M2 9h12v4H2M14 8h4l2 3 1 8h-4l-2-6M16 4l3 2M20 2l-1 4M22 7l-3-1', REV),
+  C('change', 'Loose Change', 3, '#ffe9a0', 'Keep it.', ['The last coin fires a second bullet', 'at the next opponent, or the same one'], ['The second one does 60%'], s => { s.twofer += 1; }, 'M5 12a3 3 0 106 0 3 3 0 00-6 0M11 11l9-6M16 4l4 1-1 4M11 13l9 6M19 15l1 4-4 1', REV),
+  C('bigiron', 'Big Iron', 3, '#c9d3e6', 'On your hip.', ['+45% damage', 'Goes through people'], ['-25% fire rate'], s => { s.dmg *= 1.45; s.rate *= .75; s.pierce = 3; }, 'M1 7h15v5H1zM16 6h4l3 4 1 9h-5l-2-7M1 9.500h15M9 12v3h6', REV),
   // ── only for the sniper rifle
   C('straight', 'Straight Pull', 1, '#d8c39a', 'Practised in front of a mirror.', ['Works the bolt 70% faster', 'Stays zoomed in meanwhile'], [], s => { s.work *= 1.7; }, 'M2 13h13M15 10v6h4v-6zM10 13l3 6M13 19a2 2 0 100 4 2 2 0 000-4M8 5L3 8l5 3M3 8h13', SNI),
   C('flatline', 'Flat Line', 1, '#8df0ff', 'One line. Everyone on it.', ['Goes through 1 person', '+15% damage'], [], s => { s.pierce++; s.dmg *= 1.15; }, 'M1 12h17M14 8l4 4-4 4M22 5v14M3 5h9M3 19h9', SNI),

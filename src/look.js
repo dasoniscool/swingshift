@@ -6,6 +6,7 @@ const B = (n, m, e = [], g) => ({ n, m, e, g }), OPT = { opt: B('Optic', ['opt',
 export const WEAPONS = {
   gun: { n: 'Pistol', o: 'Pistol', p: { body: B('Slide', ['gunmetal'], ['gunedge']), grip: B('Frame and grip', ['polymer', 'rubber'], ['polyedge']), trim: B('Accents', ['orange'], ['orangedge']), metal: B('Barrel and pins', ['chrome', 'steel']), glow: B('Glowing dots', ['glow_cyan', 'glow_orange'], [], 1), ...OPT } },
   ak: { n: 'AK-47', o: 'AK', p: { body: B('Receiver', ['gunmetal'], ['gunedge']), trim: B('Handguard and stock pad', ['orange'], ['orangedge']), grip: B('Stock and grip', ['polymer', 'rubber'], ['polyedge']), metal: B('Bolt and pins', ['chrome', 'steel']), glow: B('Glowing dots', ['glow_cyan', 'glow_orange'], [], 1), ...OPT } },
+  rev: { n: 'Revolver', o: 'Revolver', p: { body: B('Steel', ['rvsteel'], ['rvedge']), grip: B('Grip', ['rvgrip'], ['rvgripedge']), metal: B('Dark steel', ['rvdark', 'rvblack']), trim: B('Front sight', ['rvsight']) } },
   snipe: { n: 'Sniper Rifle', o: 'Sniper', p: { stock: B('Stock', ['tan'], ['tanedge']), body: B('Barrel and receiver', ['gunmetal'], ['gunedge']), cheek: B('Cheek rest, rail and magazine', ['scope', 'polymer'], ['scopedge']), grip: B('Grip and butt pad', ['rubber', 'butt', 'black'], ['polyedge']), trim: B('Accents', ['orange'], ['orangedge']), metal: B('Bolt and pins', ['chrome', 'steel']), ...OPT } },
   rail: { n: 'Railgun', o: 'Railgun', p: { shell: B('Side plates', ['olive'], ['oliveedge']), body: B('Rails', ['railm', 'gunmetal'], ['railedge', 'gunedge']), grip: B('Rubber and grip', ['black', 'rubber', 'polymer', 'butt'], ['polyedge']), trim: B('Markings', ['hazard', 'orange'], ['hazedge', 'orangedge']), metal: B('Steel', ['steel', 'chrome']), glow: B('Coils', ['glow_rail'], [], 1) } },
   plasma: { n: 'Plasma Cannon', o: 'Plasma', p: { shell: B('Plates', ['plate'], ['plateedge']), body: B('Frame', ['plate2', 'gunmetal'], ['plate2edge', 'gunedge']), grip: B('Rubber and grip', ['polymer', 'rubber', 'butt'], ['polyedge']), trim: B('Accents', ['orange'], ['orangedge']), metal: B('Steel', ['steel', 'chrome']), glow: B('Core and light strips', ['glow_line', 'glow_plasma', 'plasma_ball'], [], 1) } },
@@ -20,7 +21,7 @@ export const WEAPONS = {
   bust: { n: 'Buster Sword', o: 'Buster', p: { body: B('Steel', ['busdark', 'busplate']), metal: B('Ground edge', ['busblade'], ['busedge']), guard: B('Guard and pommel', ['busguard'], ['busrivet']), grip: B('Leather', ['buswrap', 'buswrap2']), glow: B('Materia', ['glow_mgreen', 'glow_mblue'], [], 1) } },
 };
 export const FINISH = [['orig', 'As built'], ['matte', 'Matte'], ['satin', 'Satin'], ['gloss', 'Gloss'], ['metal', 'Metal'], ['chrome', 'Chrome'], ['shift', 'Colour shift'], ['neon', 'Neon']], PATTERN = [['none', 'Plain'], ['stripes', 'Stripes'], ['camo', 'Camo'], ['carbon', 'Carbon'], ['hex', 'Hexagons'], ['fade', 'Fade'], ['veins', 'Veins'], ['lines', 'Contours'], ['specks', 'Specks']];
-export const TRAILS = [['off', 'Standard'], ['one', 'One colour'], ['two', 'Two colours'], ['rainbow', 'Rainbow']], HASTRAIL = ['gun', 'ak', 'snipe', 'rail'];
+export const TRAILS = [['off', 'Standard'], ['one', 'One colour'], ['two', 'Two colours'], ['rainbow', 'Rainbow']], HASTRAIL = ['gun', 'ak', 'rev', 'snipe', 'rail'];
 const has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k), HEX = /^#[0-9a-f]{6}$/, hex = (c, d) => typeof c === 'string' && HEX.test(c = c.toLowerCase()) ? c : d, one = (L, k) => L.some(q => q[0] === k) ? k : L[0][0], num = (x, a, b, d) => Number.isFinite(x) ? Math.round(Math.min(Math.max(x, a), b) * 100) / 100 : d;
 // Nothing from the network or an old save is trusted to have the right shape
 export function cleanLook(L) {
@@ -33,7 +34,7 @@ export function cleanLook(L) {
 // the two holes of the portal gun: a colour each, and what the rim is made of
 export const RIMS = [['std', 'Classic'], ['fire', 'Flames'], ['volt', 'Lightning'], ['star', 'Stardust'], ['rain', 'Rainbow']], RIM = { a: '#2d8cff', b: '#ff8a1f', m: 'std' }, PAIRS = [['Classic', '#2d8cff', '#ff8a1f'], ['Toxic', '#6dff3a', '#a63aff'], ['Bubblegum', '#ff5fd0', '#5ec8ff'], ['Lava', '#ff2f1a', '#ffb52e'], ['Ice', '#9fe8ff', '#3f5bff'], ['Royal', '#ffce3a', '#7a3cff'], ['Void', '#6a1cff', '#ff2c6b'], ['Mint', '#2effc0', '#ffe14d'], ['Ghost', '#ffffff', '#8d9aa8'], ['Watermelon', '#ff4a66', '#35d06a']];
 export const rimOf = L => ({ ...RIM, ...L?.portal?.r });
-export const kindOf = St => St?.snipe ? 'snipe' : St?.rail ? 'rail' : St?.rocket === 2 ? 'plasma' : St?.rocket ? 'rpg' : St?.auto ? 'ak' : 'gun';
+export const kindOf = St => St?.rev ? 'rev' : St?.snipe ? 'snipe' : St?.rail ? 'rail' : St?.rocket === 2 ? 'plasma' : St?.rocket ? 'rpg' : St?.auto ? 'ak' : 'gun';
 
 // ── paint
 const raw = new WeakMap(), bare = n => n.replace(/\.\d+$/, ''), white = new T.Color(1, 1, 1), FIN = { matte: [.86, .02, .5], satin: [.44, .12, 1], gloss: [.10, .0, 1.5], metal: [.30, .95, 1.1], chrome: [.05, 1, 1.5], shift: [.20, .55, 1.4], neon: [.5, 0, .6] };

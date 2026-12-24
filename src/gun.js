@@ -1,6 +1,6 @@
 // Pistol and rifle logic, and the bullets it fires. Bullets of the pistol, AK, sniper rifle and railgun are instant: they fly their whole path, bounces, swerves and portals included, in the frame they are fired. Rockets, orbs, seekers and the pet drone's darts really travel: each frame sweeps a short ray through the world.
 import * as T from 'three';
-import { RELOAD, RELOAD_AK, RELOAD_RL } from './viewmodel.js'; import { RELOAD_PL } from './vmplasma.js'; import { RELOAD_RG } from './vmrail.js'; import { RELOAD_SR, CYCLE } from './vmsniper.js'; import { HOLD } from './rail.js'; import { portalRay } from './portals.js'; import { Streaks, Marks, bigness } from './tracers.js';
+import { RELOAD, RELOAD_AK, RELOAD_RL } from './viewmodel.js'; import { RELOAD_PL } from './vmplasma.js'; import { RELOAD_RG } from './vmrail.js'; import { RELOAD_SR, CYCLE } from './vmsniper.js'; import { RELOAD_RV } from './vmrev.js'; import { HOLD } from './rail.js'; import { portalRay } from './portals.js'; import { Streaks, Marks, bigness } from './tracers.js';
 const V = () => new T.Vector3(), v = V(), ax = V(), UP = new T.Vector3(0, 1, 0);
 export const PLAIN = { speed: 190, rad: 0, curve: 0, bounce: 0, ghost: 0, homing: 0, split: 0, col: [1, .46, .10], vis: 2.4, hit: 1 }; // hit: arrives at once
 export const instant = S => !!(S.rail || S.hit && !S.rocket);
@@ -8,7 +8,7 @@ const FAR = 290, SHOW = 1500; // how far an instant bullet goes; its line fades 
 export class Gun {
   constructor(emit) { this.emit = emit; this.cap = 12; this.rate = 1; this.quick = 1; this.kind = 'gun'; this.self = 0; this.charge = 1.36; this.wait = .85; this.more = 0; this.work = 1; this.reset(); }
   get auto() { return this.kind === 'ak'; }
-  get R() { return this.kind === 'snipe' ? RELOAD_SR : this.kind === 'rail' ? RELOAD_RG : this.kind === 'plasma' ? RELOAD_PL : this.kind === 'rpg' ? RELOAD_RL : this.auto ? RELOAD_AK : RELOAD; }
+  get R() { return this.kind === 'rev' ? RELOAD_RV : this.kind === 'snipe' ? RELOAD_SR : this.kind === 'rail' ? RELOAD_RG : this.kind === 'plasma' ? RELOAD_PL : this.kind === 'rpg' ? RELOAD_RL : this.auto ? RELOAD_AK : RELOAD; }
   reset() { this.mag = this.cap; this.cd = 0; this.reload = null; this.buf = 0; this.held = false; this.heat = 0; this.rest = 9; this.was = this.mag; this.idle = 0; this.fill = 0; this.bq = 0; this.ch = 0; this.full = this.half = false; this.over = 0; this.last = 1; this.cyc = 9; this.open = false; }
   // the railgun: how far it is charged, 0..1
   get need() { return this.snap ? .01 : /* pointing at a screen: no waiting */ this.charge * (this.half ? .5 : 1); } get power() { return this.ch > 0 ? Math.min(1, this.ch / this.need) : 0; } get ready() { return this.cd > 0 ? 1 - this.cd / this.last : 1; }
@@ -17,14 +17,17 @@ export class Gun {
   startReload() { if (this.single || this.reload || this.mag >= this.cap) return; this.drop(); this.reload = { t: 0, empty: this.mag === 0, s: 0, n: 0 }; this.emit('reload'); }
   cancel() { this.reload = null; this.drop(); this.cyc = 9; }
   update(dt, on, fire) {
-    if (this.self) { this.idle = this.mag < this.was || this.reload ? 0 : this.idle + dt; this.was = this.mag; if (this.idle > .5 && this.mag < this.cap && (this.fill += dt * this.self) >= (this.kind === 'rpg' ? 1.9 : (this.kind === 'rail' ? 3.5 : this.kind === 'snipe' ? 5 : this.kind === 'plasma' ? 4 : 2.5) / this.cap)) { this.fill = 0; this.mag++; this.was = this.mag; } }
-    const RELOAD = this.R; this.cd -= dt; this.buf -= dt; this.rest += dt; if (this.rest > .13) this.heat = Math.max(0, this.heat - dt * 2.4); if (!on) { this.cancel(); this.held = fire; return; } const press = fire && !this.held; this.held = fire; if (press) this.buf = this.kind === 'snipe' ? .30 : .12;
+    if (this.self) { this.idle = this.mag < this.was || this.reload ? 0 : this.idle + dt; this.was = this.mag; if (this.idle > .5 && this.mag < this.cap && (this.fill += dt * this.self) >= (this.kind === 'rpg' ? 1.9 : (this.kind === 'rail' ? 3.5 : this.kind === 'snipe' || this.kind === 'rev' ? 5 : this.kind === 'plasma' ? 4 : 2.5) / this.cap)) { this.fill = 0; this.mag++; this.was = this.mag; } }
+    const RELOAD = this.R; this.cd -= dt; this.buf -= dt; this.rest += dt; if (this.rest > .13) this.heat = Math.max(0, this.heat - dt * 2.4); if (!on) { this.cancel(); this.held = fire; return; } const press = fire && !this.held; this.held = fire; if (press) this.buf = this.kind === 'snipe' || this.kind === 'rev' ? .30 : .12;
     if (this.kind === 'snipe' && this.cyc < CYCLE.end && !this.reload) { // the bolt has to be worked after every shot; after the last one it stays open
       const was = this.cyc; this.cyc += dt * this.rate * this.work; for (const k of ['up', 'back', 'fwd', 'lock']) if (was < CYCLE[k] && this.cyc >= CYCLE[k]) { if (this.open && k === 'fwd') break; this.emit('sr_' + k); } if (this.cyc < (this.open ? CYCLE.back + .10 : CYCLE.end)) return; this.cyc = 9;
     }
     const r = this.reload; if (r && this.kind === 'rpg') { // rockets go in one at a time through the top; firing cuts the loop short
       const was = r.t; r.t += dt * this.quick; const pass = t => was < t && r.t >= t; if (press && this.mag > 0) r.stop = true; if (pass(RELOAD.open)) this.emit('lidOpen'); if (pass(RELOAD.up)) this.emit('rocketUp'); if (pass(RELOAD.slide)) this.emit('rocketSlide'); if (pass(RELOAD.in)) { this.mag++; this.emit('rocketIn'); } if (r.t >= RELOAD.again && r.t < RELOAD.shut - .1 && this.mag < this.cap && !r.stop) { r.t = RELOAD.loop; r.n++; return; } if (pass(RELOAD.shut)) this.emit('lidShut');
       if (r.t >= RELOAD.dur || r.t > RELOAD.ready && (this.buf > 0 || fire)) this.reload = null; else return;
+    } else if (r && this.kind === 'rev') { // tip out whatever is left, then six rounds by hand, one after the other; pulling the trigger shuts it with what is in it
+      if (press && this.mag > 0 && r.t < RELOAD.open) { this.reload = null; this.buf = .12; this.emit('rv_shut'); return; } const was = r.t; r.t += dt * this.quick; const pass = t => was < t && r.t >= t; if (press && r.t > RELOAD.eject) r.stop = true; for (const k of ['latch', 'open', 'eject', 'grab', 'in', 'again', 'spin', 'shut']) if (pass(RELOAD[k])) { if (k === 'eject') this.mag = 0; if (k === 'in') this.mag++; this.emit(k === 'again' ? 'rv_turn' : 'rv_' + k); }
+      if (r.t >= RELOAD.again && r.t < RELOAD.spin && this.mag < this.cap && !r.stop) { r.t = RELOAD.loop; r.n++; return; } if (r.t >= RELOAD.dur || r.t > RELOAD.ready && (this.buf > 0 || fire)) this.reload = null; else return;
     } else if (r && this.kind === 'plasma') { // the core is one piece: pull the clamp, let the dead one fall, seat a fresh one, lock it, spin it up
       const was = r.t; r.t += dt * this.quick; const pass = t => was < t && r.t >= t; for (const k of ['grab', 'open', 'drop', 'fresh', 'seat', 'lock', 'spin']) if (pass(RELOAD[k])) { if (k === 'lock') this.mag = this.cap; this.emit('core_' + k); }
       if (r.t >= RELOAD.dur || r.t > RELOAD.ready && (this.buf > 0 || fire)) this.reload = null; else return;
@@ -41,6 +44,7 @@ export class Gun {
     if (this.single) { if (this.cd <= 0 && (fire || this.buf > 0)) { this.buf = 0; this.cd = 1; this.mag = this.cap; this.emit('shot', false); } return; } // prop hunt: one bullet a second
     if (this.cd > 0) return; if (this.mag <= 0) { if (press) this.emit('dry'); if (this.buf > 0 || !fire || this.kind === 'rpg') this.startReload(); return; }
     if (this.kind === 'rpg') { if (fire || this.buf > 0) { this.buf = 0; this.cd = this.mag > 1 ? .5 / this.rate : .30; this.mag--; this.emit('shot', this.mag === 0); } return; }
+    if (this.kind === 'rev') { if (this.buf > 0 || fire && this.cd < -.05) { this.buf = 0; this.cd = this.last = .44 / this.rate; this.mag--; this.emit('shot', this.mag === 0); } return; }
     if (this.kind === 'snipe') { if (this.buf > 0) { this.buf = 0; this.cyc = 0; this.mag--; this.open = this.mag === 0; this.emit('shot', this.open); } return; }
     if (this.kind === 'plasma') { if (fire || this.buf > 0) { this.buf = 0; this.cd = .354 / this.rate; this.mag--; this.emit('shot', this.mag === 0); } return; }
     if (this.kind === 'rail') { // tap: it charges and goes off by itself. Hold: it waits for you to let go, but not for ever
@@ -57,6 +61,8 @@ export class Bullets {
   constructor(scene, fx) { this.list = []; this.fx = fx; this.air = new Streaks(scene); this.marks = new Marks(scene); this.n = this.air.n; this.mesh = this.air.mesh; this.holes = this.marks.mesh; }
   clear() { this.list.length = 0; this.air.clear(); this.marks.clear(); }
   fire(eye, dir, muzzle, spec = PLAIN, extra) { const tr = instant(spec) ? this.tint?.(extra) : null; /* the shooter's own colours */ if (tr) spec = { ...spec, col: tr.c || spec.col, tr }; const b = { o: eye.clone(), p: eye.clone(), d: dir.clone(), s: 0, off: muzzle.clone().sub(eye), live: true, t: 0, dead: 0, life: .7, fade: 1, sq: Math.random(), spec, up: UP.clone(), turn: 0, won: 0, bounces: spec.bounce, holes: 0, last: 0, side: spec.curve, ...extra }; b.path = [{ p: this.at(b, V()), s: b.s }]; b.eS = b.rS = b.s ? b.s + 2 : undefined; this.list.push(b); if (this.list.length > 220) this.list.splice(0, 1); return b; }
+  // only a line in the air from point to point: it touches nothing
+  line(pts, spec) { let s = 0; const path = pts.map((p, i) => ({ p: p.clone(), s: s += i ? p.distanceTo(pts[i - 1]) : 0 })), e = path.at(-1); this.list.push({ o: pts[0].clone(), p: e.p.clone(), d: e.p.clone().sub(path.at(-2).p).normalize(), s, last: s, off: V(), live: false, t: 0, dead: 0, life: .7, fade: 1, sq: Math.random(), spec: { ...PLAIN, ...spec }, up: UP.clone(), path, own: true, eS: 1.5, rS: 1e9 }); }
   at(b, out) { return out.copy(b.p).addScaledVector(b.off, Math.max(0, 1 - b.s / 14) ** 2); } // starts at the barrel, settles onto the crosshair line
   hole(p, n, b, box) { const S = b?.spec; this.marks.add(p, n, S ? bigness(this.width(b)) : 0, S?.col, box); }
   width(b) { return b.spec.rad + (b.spec.grow || 0) * Math.min(b.s, 60); }
