@@ -7,10 +7,10 @@ const V = (x = 0, y = 0, z = 0) => new T3.Vector3(x, y, z), Q = (x, y, z, o = 'Y
 const quad = (a, m, b, t) => a.clone().multiplyScalar((1 - t) ** 2).addScaledVector(m, 2 * t * (1 - t)).addScaledVector(b, t * t);
 const aim = (f, p) => { const z = V(...f).normalize().negate(), y = V(...p).negate(); y.addScaledVector(z, -y.dot(z)).normalize(); return new T3.Quaternion().setFromRotationMatrix(new T3.Matrix4().makeBasis(V().crossVectors(y, z), y, z)); };
 // a smooth line through [seconds, value], flat at both ends and at every turn
-const curve = (...k) => t => { const n = k.length - 1; if (t <= k[0][0]) return k[0][1]; if (t >= k[n][0]) return k[n][1]; let i = 0; while (t > k[i + 1][0]) i++; const s = j => j <= 0 || j >= n || (k[j + 1][1] - k[j][1]) * (k[j][1] - k[j - 1][1]) <= 0 ? 0 : (k[j + 1][1] - k[j - 1][1]) / (k[j + 1][0] - k[j - 1][0]), d = k[i + 1][0] - k[i][0], u = (t - k[i][0]) / d, u2 = u * u, u3 = u2 * u; return k[i][1] * (2 * u3 - 3 * u2 + 1) + s(i) * d * (u3 - 2 * u2 + u) + k[i + 1][1] * (3 * u2 - 2 * u3) + s(i + 1) * d * (u3 - u2); };
+export const curve = (...k) => t => { const n = k.length - 1; if (t <= k[0][0]) return k[0][1]; if (t >= k[n][0]) return k[n][1]; let i = 0; while (t > k[i + 1][0]) i++; const s = j => j <= 0 || j >= n || (k[j + 1][1] - k[j][1]) * (k[j][1] - k[j - 1][1]) <= 0 ? 0 : (k[j + 1][1] - k[j - 1][1]) / (k[j + 1][0] - k[j - 1][0]), d = k[i + 1][0] - k[i][0], u = (t - k[i][0]) / d, u2 = u * u, u3 = u2 * u; return k[i][1] * (2 * u3 - 3 * u2 + 1) + s(i) * d * (u3 - 2 * u2 + u) + k[i + 1][1] * (3 * u2 - 2 * u3) + s(i + 1) * d * (u3 - u2); };
 
 export const T = { open: .26, grab: .62, out: .74, toss: 1.56, tip: 2.10, drop: 4.62, kick: 4.96, land: 5.74, snap: 5.96, shut: 6.09, slap: 6.50, d: 7.05 };
-export const TRICK = { d: T.d, tube: true, ev: [[.04, 'rv_cloth'], [T.open, 'lidOpen'], [T.grab, 'rv_grabcoin'], [T.out, 'rocketSlide'], [T.toss, 'rk_toss'], [T.toss + .2, 'rv_whirl'], [T.tip, 'rk_tip'], [3.36, 'rk_slip'], [T.drop, 'rk_slip'], [T.kick, 'rk_kick'], [T.kick + .16, 'rv_whirl'], [T.kick + .42, 'rv_whirl'], [T.land, 'rocketIn'], [T.shut, 'lidShut'], [T.slap, 'rv_catch']] };
+export const TRICK = { d: T.d, item: 'rpg', ev: [[.04, 'rv_cloth'], [T.open, 'lidOpen'], [T.grab, 'rv_grabcoin'], [T.out, 'rocketSlide'], [T.toss, 'rk_toss'], [T.toss + .2, 'rv_whirl'], [T.tip, 'rk_tip'], [3.36, 'rk_slip'], [T.drop, 'rk_slip'], [T.kick, 'rk_kick'], [T.kick + .16, 'rv_whirl'], [T.kick + .42, 'rv_whirl'], [T.land, 'rocketIn'], [T.shut, 'lidShut'], [T.slap, 'rv_catch']] };
 // how far the rocket leans on the finger, sideways and front to back: it lands wobbling, settles, nearly goes over once, is saved, and stands
 const LX = curve([T.tip, .16], [2.24, -.15], [2.42, .10], [2.64, -.07], [2.95, .05], [3.18, -.06], [3.52, .50], [3.80, -.27], [4.04, .13], [4.26, -.05], [4.46, .015], [T.drop, .03]), LZ = curve([T.tip, -.10], [2.32, .11], [2.60, -.08], [3.05, .06], [3.34, -.04], [3.60, .20], [3.88, -.16], [4.14, .07], [T.drop, 0]);
 export const lean = t => [LX(t), LZ(t)], roll = t => t < T.tip ? 0 : 2 * PI * 3.1 * (1 - Math.exp(-.62 * (Math.min(t, T.kick) - T.tip))); // and it turns about itself, slower and slower
@@ -22,7 +22,7 @@ const LIDO = t => { const u = t - T.open; return u <= 0 ? 0 : 2.0 * (1 - Math.ex
 const UPK = new Track([T.out - .04, ZERO], [T.out + .12, [0, .034, .012, -.20, 0, 0], 'i'], [T.out + .34, [-.030, .125, .045, -.40, .10, .10], 'o']);
 // your eyes follow it down and up again
 const NOD = curve([T.drop, 0], [T.kick - .02, -.34], [T.kick + .36, .21], [T.land - .10, .06], [T.land + .07, -.045], [T.snap + .2, 0]);
-const HOME = V(-.040, -.092, -.430), POINT = [[1.30, 1.55, 1.0, .05], [1.28, 1.55, 1.0, .02], [1.18, 1.48, .95, -.01], [.07, .09, .06, 0], [.42, .46, .70, .22]], TAIL = .099, HOLDQ = (() => { const f = V(.42, .30, -.86).normalize(), p = V(.86, .10, .46); p.addScaledVector(f, -p.dot(f)).normalize(); const y = p.negate(); return new T3.Quaternion().setFromRotationMatrix(new T3.Matrix4().makeBasis(f, y, V().crossVectors(f, y))); })(); // held out beside you, nose down
+const HOME = V(-.040, -.092, -.430); export const POINT = [[1.30, 1.55, 1.0, .05], [1.28, 1.55, 1.0, .02], [1.18, 1.48, .95, -.01], [.07, .09, .06, 0], [.42, .46, .70, .22]], TAIL = .099, HOLDQ = (() => { const f = V(.42, .30, -.86).normalize(), p = V(.86, .10, .46); p.addScaledVector(f, -p.dot(f)).normalize(); const y = p.negate(); return new T3.Quaternion().setFromRotationMatrix(new T3.Matrix4().makeBasis(f, y, V().crossVectors(f, y))); })(); // held out beside you, nose down
 const FOOT = V(.012, -.470, -.640), HIPV = V(.095, -.700, .075), TH = .42, SN = .42;
 // ── on the shoulder
 const SHO = [-.112, -.020, .200, -.036, -.066, .030];
@@ -109,3 +109,4 @@ export function trickBody(a, s, size, W) {
   if (t > T.land && !s.glad) { s.glad = true; a.mood('smug', 1.6); a.jolt && (a.kb[1] += 2.5); } if (t > T.kick && !s.k) { s.k = true; a.mood('happy', .8); }
 }
 export function trickOver(a) { if (a.rk) a.rk.visible = false; if (a.lid) a.lid.rotation.z = 0; a.lup = a.lshape = null; }
+TRICK.body = trickBody; TRICK.over = trickOver;

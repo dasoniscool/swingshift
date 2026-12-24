@@ -27,11 +27,12 @@ class Sprites { // camera-facing quads; stretch turns them into streaks along th
   clear() { for (const p of this.p) p.life = 0; }
 }
 
+const CLEAR = new T.Color(1, 1, 1), SMOKED = [new T.Color(.42, .16, 1.1), new T.Color(.20, .16, .42), new T.Color(1.1, .42, .12), new T.Color(.9, .95, 1.2)];
 export class FX {
   constructor(scene) {
     this.scene = scene; this.glow = new Sprites(scene, 1500, true); this.dust = new Sprites(scene, 360, false);
     const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute([-.5, -.4, .02, .55, -.3, .02, .05, .6, .02, -.5, -.4, -.02, .55, -.3, -.02, .05, .6, -.02], 3)); sg.setIndex([0, 1, 2, 5, 4, 3, 0, 3, 1, 3, 4, 1, 1, 4, 2, 4, 5, 2, 2, 5, 0, 5, 3, 0]); sg.computeVertexNormals();
-    this.sh = new T.InstancedMesh(sg.toNonIndexed(), new T.MeshStandardMaterial({ color: 0xbfeeff, roughness: .05, metalness: .2, transparent: true, opacity: .55, envMapIntensity: 2, side: T.DoubleSide, depthWrite: false }), 420); this.sh.geometry.computeVertexNormals(); this.sh.count = 0; this.sh.frustumCulled = false; scene.add(this.sh); this.shards = [];
+    this.sh = new T.InstancedMesh(sg.toNonIndexed(), new T.MeshStandardMaterial({ color: 0xbfeeff, roughness: .05, metalness: .2, transparent: true, opacity: .55, envMapIntensity: 2, side: T.DoubleSide, depthWrite: false }), 420); this.sh.geometry.computeVertexNormals(); this.sh.setColorAt(0, CLEAR); this.sh.count = 0; this.sh.frustumCulled = false; scene.add(this.sh); this.shards = [];
     this.ch = new T.InstancedMesh(new T.DodecahedronGeometry(1, 0).scale(1, .62, .8), new T.MeshStandardMaterial({ color: 0x8d949c, roughness: .9, flatShading: true }), 260); this.ch.count = 0; this.ch.frustumCulled = false; scene.add(this.ch); this.chips = [];
     this.rings = Array.from({ length: 24 }, () => { const m = new T.Mesh(new T.RingGeometry(.82, 1, 48), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide })); m.visible = false; scene.add(m); return { m, t: 0 }; }); this.ri = 0;
     // rope: a tube rebuilt every frame
@@ -52,6 +53,12 @@ export class FX {
   glass(b, at, vel) {
     const n = Math.min(210, 90 + b.size[0] * b.size[1] * 2.2); for (let i = 0; i < n; i++) { const x = b.pos[0] + R(b.size[0] / 2), y = b.pos[1] + R(b.size[1] / 2), z = b.pos[2] + R(b.size[2] / 2), d = Math.hypot(x - at.x, y - at.y, z - at.z), k = 1 / (1 + d * .22); this.shards.push({ p: new T.Vector3(x, y, z), v: new T.Vector3(vel.x * k * (.8 + Math.random() * .9) + R(2.5) + (x - at.x) * k * 2.5, vel.y * k * .5 + R(2.5) + (y - at.y) * k * 2.5 + 1, vel.z * k * (.8 + Math.random() * .9) + R(2)), q: new T.Quaternion().random(), w: new T.Vector3(R(), R(), R()).normalize(), ws: 3 + Math.random() * 12, s: .08 + Math.random() ** 2 * .34, t: 1.4 + Math.random() * 1.6, f: b.pos[1] - b.size[1] / 2 }); }
     if (this.shards.length > 420) this.shards.splice(0, this.shards.length - 420); this.sparks(at, v.set(0, .3, 0).clone(), 24, 7, vel.clone().multiplyScalar(.4), false);
+  }
+  // a dead plasma orb hits the floor: thin splinters, a ring of dust, and the last ember lets go
+  orb(p) {
+    for (let i = 0; i < 96; i++) { const a = Math.random() * 6.283, s = .3 + Math.random() ** 2 * 3.4, u = .8 + Math.random() * 3.6; this.shards.push({ p: new T.Vector3(p.x + Math.cos(a) * .03, p.y + .05, p.z + Math.sin(a) * .03), v: new T.Vector3(Math.cos(a) * s, u, Math.sin(a) * s), q: new T.Quaternion().random(), w: new T.Vector3(R(), R(), R()).normalize(), ws: 6 + Math.random() * 16, s: .030 + Math.random() ** 2 * .100, t: 2.4 + Math.random() * 2.2, f: p.y - .045, c: SMOKED[Math.random() < .45 ? 0 : Math.random() < .5 ? 1 : Math.random() < .3 ? 2 : 3] }); } if (this.shards.length > 420) this.shards.splice(0, this.shards.length - 420);
+    const n = new T.Vector3(0, 1, 0), c = p.clone().setY(p.y + .03), V1 = new T.Color(.62, .25, 1.25); this.ring(c, n, .95, 0xa468ff, .38, .8); this.sparks(c, n, 42, 3.4, null, V1); this.puff(c, n, 9, 1.0, .09, .24); this.glow.add({ x: c.x, y: c.y + .02, z: c.z, vx: 0, vy: 0, vz: 0, size: .55, grow: .8, r: 1.6, gr: .8, b: 3.4, life: .16 });
+    for (let i = 0; i < 14; i++) this.glow.add({ x: c.x + R(.05), y: c.y, z: c.z + R(.05), vx: R(.25), vy: .25 + Math.random() * .55, vz: R(.25), drag: 1.6, size: .050 + Math.random() * .045, grow: .05, r: .5, gr: .16, b: 1.2, a: .6, life: .5 + Math.random() * .7 }); // the smoke that was in it
   }
   streaks(dt, cam, vel, amount) { // thin lines of air rushing past
     this.sa = (this.sa || 0) + amount * dt * 95; const sp = vel.length(); if (sp < 1) { this.sa = 0; return; } const d = vel.clone().divideScalar(sp);
@@ -92,7 +99,7 @@ export class FX {
   update(dt) {
     this.glow.update(dt); this.dust.update(dt);
     for (const r of this.rings) if (r.t > 0) { r.t -= dt; const k = 1 - Math.max(r.t, 0) / r.dur; r.m.scale.setScalar(r.r * (.15 + .85 * (1 - (1 - k) ** 3))); r.m.material.opacity = r.a * (1 - k); if (r.t <= 0) r.m.visible = false; }
-    this.shards = this.shards.filter(s => (s.t -= dt) > 0); this.shards.forEach((s, i) => { const all = dt; if (still.F.length) { dt = ease(s.p, all, s.fz ||= 1.7 + Math.random()); s.t += all - dt; } s.v.y -= 20 * dt; s.p.addScaledVector(s.v, dt); if (s.p.y < s.f + .03 && s.p.y > s.f - .5) { s.p.y = s.f + .03; s.v.y *= -.3; s.v.x *= .8; s.v.z *= .8; s.ws *= .8; } s.q.multiply(q.setFromAxisAngle(s.w, s.ws * dt)); this.sh.setMatrixAt(i, m4.compose(s.p, s.q, v.setScalar(s.s * Math.min(1, s.t * 2)))); dt = all; }); this.sh.count = this.shards.length; this.sh.instanceMatrix.needsUpdate = true;
+    this.shards = this.shards.filter(s => (s.t -= dt) > 0); this.shards.forEach((s, i) => { const all = dt; if (still.F.length) { dt = ease(s.p, all, s.fz ||= 1.7 + Math.random()); s.t += all - dt; } s.v.y -= 20 * dt; s.p.addScaledVector(s.v, dt); if (s.p.y < s.f + .03 && s.p.y > s.f - .5) { s.p.y = s.f + .03; s.v.y *= -.3; s.v.x *= .8; s.v.z *= .8; s.ws *= .8; } s.q.multiply(q.setFromAxisAngle(s.w, s.ws * dt)); this.sh.setMatrixAt(i, m4.compose(s.p, s.q, v.setScalar(s.s * Math.min(1, s.t * 2)))); this.sh.setColorAt(i, s.c || CLEAR); dt = all; }); if (this.shards.length) this.sh.instanceColor.needsUpdate = true; this.sh.count = this.shards.length; this.sh.instanceMatrix.needsUpdate = true;
     if (this.chips.length || this.ch.count) { this.chips = this.chips.filter(s => (s.t -= dt) > 0); this.chips.forEach((s, i) => { const all = dt; if (still.F.length) { dt = ease(s.p, all, s.fz ||= 1.7 + Math.random()); s.t += all - dt; } s.v.y -= 19 * dt; s.p.addScaledVector(s.v, dt); if (s.p.y < s.f + s.s * .6) { s.p.y = s.f + s.s * .6; s.v.y *= -.36; s.v.x *= .6; s.v.z *= .6; s.ws *= .45; } s.q.multiply(q.setFromAxisAngle(s.w, s.ws * dt)); this.ch.setMatrixAt(i, m4.compose(s.p, s.q, v.setScalar(s.s * Math.min(1, s.t * 4)))); dt = all; }); this.ch.count = this.chips.length; this.ch.instanceMatrix.needsUpdate = true; }
   }
 }
