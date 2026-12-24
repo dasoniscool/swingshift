@@ -1,12 +1,12 @@
-# The double-bladed sword. Two blades, one long grip, and the grip comes apart in the middle: the front half flies, the chain between the halves is stored in the handle.
-# Grip along +Y, the origin in the middle where it splits. Blade A points forward and its cutting edge hangs down (-Z); half B is the same thing turned round, so whichever way it spins both edges lead.
+# The Tether Twinblades: a pair of swords, one for each hand, on one chain that hangs from the rings under their pommels.
+# Grip along +Y, the origin at the pommel. The blade points up and its cutting edge looks to -Z.
 from kit import *
 Y0=.262; L=.70; H=.0088 # where the blade starts, how long it is, half its thickness
 sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(max(0,min(1,(x-a)/(b-a))))
 def edge(u): # the belly: narrow at the guard, wide past the middle, then up to the point
     z=-(.034+.052*sm(.02,.66,u)); return z if u<.66 else z+(.086+.066)*(1-math.sqrt(max(0,1-((u-.66)/.34)**2)))
 def back(u): return .032-.010*math.sin(PI*min(u/.5,1))*.8+.034*sm(.45,1,u)-.016*math.exp(-((u-.80)/.09)**2)
-def half(flip):
+def half():
     G=[]; add=G.append; N=46; us=[(i/N) for i in range(N+1)]
     vs=[]; F=[]; mi=[]; K=8 # round each cross section: edge, bevel line, groove, ridge, back and the same on the other side
     for u in us:
@@ -52,18 +52,14 @@ def half(flip):
         c=mesh('cord',vs,F,'twincord'); 
         for p in c.data.polygons: p.use_smooth=True
         add(c)
-    # the collar where the halves meet, with claws that lock, and the socket the chain comes out of
-    lt([(.0085,.0012),(.0190,.0012),(.0212,.0040),(.0212,.0130),(.0186,.0155),(.0186,.0205),(.0206,.0230),(.0206,.0300),(.0175,.0345),(.0100,.0360)],'twingold',36,'twindark'); lt([(.0001,.0050),(.0100,.0050),(.0100,.0012),(.0086,.0008)],'twindark',24)
-    for i in range(6): a=i*PI/3; add(box((.0052,.0110,.0030),(math.sin(a)*.0214,.0086,math.cos(a)*.0214),'twindark',.0006,rot=(0,a,0)))
-    add(torus(.0172,.0013,(0,.0180,0),'glow_twin','Y',32,6))
-    g=bpy.data.objects['Twin']; o=join('TwinB' if flip else 'TwinA',G,(0,0,0),g)
-    if flip:
-        me=bpy.data.objects['TwinB'].data
-        for v in me.vertices: v.co=Vector((v.co.x,-v.co.y,-v.co.z))
-        me.update()
+    # the pommel: a gold cap with light round its waist, and under it the ring the chain hangs from
+    lt([(.0060,.0010),(.0105,.0016),(.0150,.0055),(.0196,.0115),(.0212,.0170),(.0196,.0225),(.0168,.0250),(.0168,.0285),(.0190,.0310),(.0190,.0335),(.0160,.0360),(.0100,.0372)],'twingold',36,'twindark'); add(torus(.0172,.0015,(0,.0268,0),'glow_twin','Y',32,6))
+    for i in range(6): a=i*PI/3+PI/6; add(box((.0040,.0120,.0030),(math.sin(a)*.0200,.0168,math.cos(a)*.0200),'twindark',.0006,rot=(0,a,0)))
+    add(box((.0085,.0100,.0130),(0,-.0010,0),'twindark',.0016)); add(torus(.0145,.0036,(0,-.0150,0),'twinedge','X',26,8))
+    return join('TwinA',G,(0,0,0),bpy.data.objects['Twin'])
 def build():
     mat('twinsteel',(120,126,138),.30,1.); mat('twinedge',(226,232,240),.16,1.); mat('twindark',(34,34,42),.42,.85); mat('twingold',(214,160,74),.26,1.); mat('twinhide',(26,18,22),.8); mat('twincord',(168,22,38),.72); mat('glow_twin',(255,60,70),.3,0,(255,30,46),4.)
-    empty('Twin'); half(False); half(True)
+    empty('Twin'); a=half(); b=a.copy(); b.name='TwinB'; C().collection.objects.link(b) # a pair: the same sword twice, one mesh in the file
     # one link of the chain: a stretched ring, long along Y
     R=.0165; r=.0046; P=[]; F=[]; n=14; k=5
     for i in range(n):

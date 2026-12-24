@@ -296,7 +296,7 @@ export class Gore {
   fell(o) {
     if (o.kind === 'slug') { const c = new Slug(this, o); this.add(c); c.life = 14; return c; } // the home run ending, homer.js
     if (o.kind === 'meteor' || o.kind === 'spike' || o.kind === 'comet' || o.kind === 'quake') { const c = new Caught(this, o); this.add(c); return c; } // out of the air, and by the wave: caught.js
-    if (o.kind === 'torn') { const c = new Mauled(this, o); this.add(c); return c; } // the ending by the Tether Twinblade, mauled.js
+    if (o.kind === 'torn') { const c = new Mauled(this, o); this.add(c); return c; } // the ending by the Tether Twinblades, mauled.js
     if (o.kind === 'storm') { const c = new Cleft(this, o); this.add(c); return c; } // the ending by the Buster Sword, cleft.js
     if (MORE_KINDS[o.kind]) { const c = new MORE_KINDS[o.kind](this, o); this.add(c); return c; } // the ending by the katana, duelled.js
     if (o.kind === 'harvest') { const c = new Reaped(this, o); this.add(c); return c; } // the ending by the scythe, reaped.js
