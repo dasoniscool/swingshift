@@ -9,7 +9,7 @@ export const dragged = t => { const u = cl(t / PULL, 0, 1); return u < .28 ? .16
 export class Twin {
   constructor(G, punch) { this.G = G; this.P = punch; this.has = false; this.air = []; this.pool = []; this.later = []; this.mine = null; this.n = 0; this.reset(); }
   slot() { let c = this.pool.find(c => !c.busy); if (!c && this.pool.length < 5) this.pool.push(c = new Chain(this.G.scene, this.G.models)); c ||= this.pool[0]; c.busy = true; return c; }
-  warm(show) { if (!this.pool.length && this.G.models?.TwinA) this.pool.push(new Chain(this.G.scene, this.G.models)); this.pool[0]?.warm(show); }
+  warm(show) { if (!this.pool.length && this.G.models?.Twin) this.pool.push(new Chain(this.G.scene, this.G.models)); this.pool[0]?.warm(show); }
   reset() { this.t = 99; this.i = 0; this.cd = 0; this.n = 0; this.rest = 9; this.later.length = 0; this.mine = null; for (const a of this.air) this.end(a); this.air.length = 0; for (const c of this.pool) { c.hide(); c.busy = false; } this.out = null; this.stop(true); }
   get St() { return this.P.St; } get net() { return this.P.net; } get round() { return this.G.mp.S.round; } say(...m) { if (this.net) this.net.all('q', ['d', this.round, ...m]); }
   get busy() { return !!this.St.twin && (!!this.out || this.t < MOVES[this.i].end - .10); }

@@ -1,6 +1,7 @@
 // The thrown half of the double-bladed sword and the chain it hangs on: as long as it has to be. Loose loops behind it on the way out, straight as a rod while somebody is dragged along, a whip on the way home. Used by the weapon (twin.js) and by its slow ending (torn.js).
 import * as T from 'three'; import { sm } from './hamswing.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = T.MathUtils.clamp, UP = V(0, 1, 0), Z = V(0, 0, 1), m1 = new T.Matrix4(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), v1 = V(), v2 = V(), v3 = V(), ex = V(), ey = V(), ez = V();
+export const half = (models, n) => models[n] || models.Twin?.getObjectByName(n); // the two halves lie inside the whole sword
 export const PITCH = .0758, LINKS = 460, N = 72; // metres from one link to the next at size 1
 // f: from the hand (0) to the blade (1). The shape is a line plus loops that die out towards both ends
 export function curve(a, b, o, P) {
@@ -11,7 +12,7 @@ export function curve(a, b, o, P) {
 export class Chain {
   constructor(scene, models) {
     this.scene = scene; this.P = []; const add = m => { m.visible = false; m.frustumCulled = false; scene.add(m); return m; }; let g, mat; models.TwinLink.traverse(o => { if (o.isMesh) { g = o.geometry; mat = o.material; } });
-    this.links = add(new T.InstancedMesh(g, mat, LINKS)); this.links.instanceMatrix.setUsage(T.DynamicDrawUsage); this.links.count = 0; this.blade = add(models.TwinA.clone()); this.blade.matrixAutoUpdate = false; this.blade.traverse(o => { o.frustumCulled = false; });
+    this.links = add(new T.InstancedMesh(g, mat, LINKS)); this.links.instanceMatrix.setUsage(T.DynamicDrawUsage); this.links.count = 0; this.blade = add(half(models, 'TwinA').clone()); this.blade.matrixAutoUpdate = false; this.blade.traverse(o => { o.frustumCulled = false; });
   }
   hide() { this.links.visible = this.blade.visible = false; }
   layer(n) { this.links.layers.set(n); this.blade.traverse(o => o.layers.set(n)); }

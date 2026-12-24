@@ -10,7 +10,7 @@ const CUT = [0, .94, 1.60, 2.66, 3.12, 4.18, 5.42, HIT[6] - .02, 7.22, 7.68, 8.7
 export const pace = t => { let k = 1; for (const [a, d, s] of [[HIT[0] - .01, .05, .16], [HIT[0] + .04, .24, .42], [HIT[1] - .01, .05, .14], [HIT[1] + .04, .28, .40], [HIT[2] - .01, .04, .16], [HIT[2] + .03, .16, .42], [HIT[3], .035, .2], [HIT[4], .03, .2], [HIT[5], .03, .2], [HIT[6] - .01, .06, .10], [HIT[6] + .05, .42, .28], [TT.home, .04, .3]]) if (t >= a && t < a + d) k = Math.min(k, s); return k; };
 export class TornFilm extends HarvestFilm {
   constructor(G) { super(G); this.A = TT; this.LOOKS = [[2.6, .3, .9, 2.8], [3.4, -.5, 1.0, 3.2], [2.2, -1.2, .6, 2.2]]; }
-  warm(show) { super.warm(show); if (!this.chain && this.G.models?.TwinA) this.chain = new Chain(this.G.scene, this.G.models); this.chain?.warm(show); }
+  warm(show) { super.warm(show); if (!this.chain && this.G.models?.Twin) this.chain = new Chain(this.G.scene, this.G.models); this.chain?.warm(show); }
   begin() { super.begin(); this.chain ||= new Chain(this.G.scene, this.G.models); this.n = -1; this.P = null; this.poseQ = [GUARD, GUARD]; this.poseB = REST; this.u0 = 0; this.tipA = V(); this.taut = 0; this.dr = this.pu = 0; }
   wrap() { super.wrap(); this.chain?.hide(); const a = this.av; if (a) { a.twinDown?.(); a.dbW = 0; a.dbHand = null; for (const x of a.dx || []) x.visible = false; } }
   move(t) { // every move goes on from wherever the last one left the hands
