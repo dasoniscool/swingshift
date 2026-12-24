@@ -147,13 +147,106 @@ def monolith(): # a square bar of black stone twisted like a rope, fire in its s
     for i in range(6): a=i*PI/3; b.append(box((.0095,.0095,.0095),(math.cos(a)*.118,HY+.026*(1 if i%2 else -1),math.sin(a)*.118),'ststone2',.0012,(i*.7,i*1.1,i*.4),None,2,'stember'))
     part('SquareBits',b,(0,HY,0),g)
 
+def blade(path,w,t,m,sub=6,inner=.8,lead=1.): # a flat, bevelled blade along a line in the XY plane. lead: which side carries the bright edge
+    L=cr(path,sub); k=len(L); f=lambda a:np.interp(np.linspace(0,1,k),np.linspace(0,1,len(a)),a); W=f(w); H=f(t) if isinstance(t,(list,tuple)) else np.full(k,t); T=np.gradient(L,axis=0); T/=np.linalg.norm(T,axis=1)[:,None]+1e-12; vs=[]; fs=[]; mi=[]
+    for i in range(k):
+        s=np.cross(T[i],(0,0,1))*lead; s/=np.linalg.norm(s)+1e-12
+        for a,b in((1,0),(.30,1),(-inner*.55,.8),(-inner,0),(-inner*.55,-.8),(.30,-1)): q=L[i]+s*W[i]*a; vs.append((q[0],q[1],q[2]+b*H[i]))
+    for i in range(k-1):
+        for j in range(6): fs.append((i*6+j,i*6+(j+1)%6,(i+1)*6+(j+1)%6,(i+1)*6+j)); mi.append(1 if j in(0,5) else 0)
+    fs+=[tuple(range(6))[::-1],tuple(range((k-1)*6,k*6))]; mi+=[0,0]; o=mesh('blade',vs,fs,m,mi); sel(o); bpy.ops.object.shade_smooth_by_angle(angle=math.radians(22)); mods(o); return o
+def plate(P,th,m,bev=.0022,z=0,edge=None): # a flat shape cut out of thick metal, its edges taken off
+    n=len(P); o=mesh('plate',[(x,y,z-th/2) for x,y in P]+[(x,y,z+th/2) for x,y in P],[tuple(range(n))[::-1],tuple(range(n,2*n))]+[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)],m); return finish(o,m,bev,2,edge)
+
+def lance(): # dark wood, a fan of black steel feathers at both ends, and a spear blade in two halves with a red prism between them
+    g=empty('StaffTri'); G=[]; fe=['stcrow','stcrowedge']
+    def sec(y,i): return [((.0112+.0011*math.sin(y*7)+.0009*noise.noise(Vector((math.cos(j*PI/8)*1.3,y*11,math.sin(j*PI/8)*1.3))))*math.cos(j*PI/8),(.0112+.0011*math.sin(y*7)+.0009*noise.noise(Vector((math.cos(j*PI/8)*1.3,y*11,math.sin(j*PI/8)*1.3))))*math.sin(j*PI/8)) for j in range(16)]
+    G.append(skin(list(np.linspace(-.52,.42,70)),sec,['stebony','stebony2'],lambda i,j:1 if (j*5+i//9)%7==0 else 0,60))
+    G.append(lathe([(.0112,-.105),(.0128,-.100),(.0128,.080),(.0112,.085)],(0,0,0),'sthide','Y',24))
+    for k in range(2): G.append(vine(helix(-.098,.078,.0128,6.5,k*PI,60),.0020,'sthide2' if k else 'stcrowedge',6,2,.7))
+    for y,r,w in((-.112,.0158,.012),(.092,.0158,.012),(-.30,.0142,.008),(.255,.0142,.008),(-.440,.0165,.020),(.405,.0172,.020)): G.append(lathe([(r*.74,y-w/2),(r*.95,y-w/2),(r,y-w*.2),(r*.90,y),(r,y+w*.2),(r*.95,y+w/2),(r*.74,y+w/2)],(0,0,0),'stcrow','Y',26,.0005,'stcrowedge'))
+    for i in range(3): a=i*2*PI/3+PI/2; G.append(vine([(math.cos(a)*.0118,y,math.sin(a)*.0118) for y in np.linspace(-.42,-.13,5)],.0011,'glow_sttri',6,3)); G.append(vine([(math.cos(a)*.0118,y,math.sin(a)*.0118) for y in np.linspace(.11,.385,5)],.0011,'glow_sttri',6,3))
+    for q in range(4): # the foot: feathers that point down, four fans round the shaft
+        F=[]
+        for i in range(6):
+            l=.050+.017*i; a=-PI/2+.98-.17*i; y0=-.452-.011*i; c,s=math.cos(a),math.sin(a); F.append(blade([(.007,y0,0),(.007+c*l*.45,y0+s*l*.40,0),(.007+c*l*(.92+.10*(i==0)),y0+s*l,0)],[.0050,.0098,.0082,.0004],[.0022,.0030,.0018,.0003],fe,5,.8,-1))
+        o=join('fan',F); o.rotation_euler=(0,q*PI/2,0); apply(o); G.append(o)
+    G.append(lathe([(.0120,-.440),(.0135,-.500),(.0105,-.580),(.0050,-.655),(.0003,-.715)],(0,0,0),'stcrow','Y',6,.0007,'stcrowedge'))
+    G.append(lathe([(.0125,.405),(.0190,.424),(.0175,.446),(.0110,.468),(.0070,.484),(.0004,.488)],(0,0,0),'stcrow','Y',6,.0007,'stcrowedge'))
+    for sz in(-1,1): G.append(blade([(0,.405,sz*.0165),(0,.438,sz*.0195),(0,.478,sz*.0100)],[.0040,.0100,.0004],.0024,fe,5,1.)); G.append(ball(.0042,(0,.436,sz*.0220),'glow_sttri',(1,1.5,.6),14))
+    body('TriBody',G,g)
+    for s in(-1,1): # the wings: three long feathers a side, each with two short ones on its back
+        for i in range(3):
+            a=PI/2-s*(.42+.36*i); l=.108-.008*i; c,q=math.cos(a),math.sin(a); r=(s*.0095,.432-.007*i,0); f=lambda u,v:(r[0]+c*l*u-q*l*v*-s,r[1]+q*l*u+c*l*v*-s,0); T=[blade([f(0,0),f(.40,.05),f(.75,.03),f(1.06,-.08)],[.0052,.0122,.0100,.0004],[.0024,.0034,.0024,.0003],fe,6,.75,s)]
+            T.append(blade([f(.10,-.03),f(.42,-.08),f(.74,-.17)],[.0038,.0080,.0003],[.0018,.0024,.0003],fe,5,.75,s)); T.append(vine([f(.06,.02),f(.42,.055),f(.80,.02)],[.0009,.0013,.0005],'glow_sttri',6,4)); T[-1].location.z=.0030; apply(T[-1],True); part('TriWing%d'%((0 if s<0 else 3)+i),T,r,g)
+    ys=list(np.linspace(.470,.822,34)); xo=lambda y:np.interp(y,[.470,.500,.540,.590,.630,.700,.770,.822],[.0100,.0300,.0375,.0420,.0385,.0265,.0145,.0012]); xi=lambda y:.0022*(1-(y-.47)/.36)+.0200*math.exp(-((y-.592)/.036)**2)
+    for s in(-1,1): # half a spear blade: thick at the slit, sharp outside
+        def cut(y,i): a,b=xi(y),max(xo(y),xi(y)+.0010); t=.0088*(1-((y-.47)/.36)**2)+.0004; P=[(a,-t),(a,t),(a+(b-a)*.42,t*.72),(b,0),(a+(b-a)*.42,-t*.72)]; return [(s*x,z) for x,z in P][::s]
+        T=[skin(ys,cut,['stcrow','stcrowedge','glow_sttri'],lambda i,j:([2,0,1,1,0] if s>0 else [1,1,0,2,0])[j],18)]; part('TriBlade%d'%(0 if s<0 else 1),T,(0,.592,0),g)
+    P=[(math.cos(i*2*PI/3+PI/2)*.0150,math.sin(i*2*PI/3+PI/2)*.0150) for i in range(3)]; o=mesh('prism',[(x,.592+y0,z) for y0 in(-.017,.017) for x,z in P]+[(0,.592-.036,0),(0,.592+.036,0)],[(i,(i+1)%3,3+(i+1)%3,3+i) for i in range(3)]+[((i+1)%3,i,6) for i in range(3)]+[(3+i,3+(i+1)%3,7) for i in range(3)],'sttrigem'); part('TriPrism',[o],(0,.592,0),g)
+    for i in range(3): # three splinters that fly round it and become the corners of the lens
+        T=[lathe([(.0003,-.020),(.0064,-.004),(.0003,.026)],(0,.592,0),'stcrow','Y',3,.0004,'stcrowedge'),lathe([(.0003,-.010),(.0030,.000),(.0003,.012)],(0,.592,.0052),'glow_sttri','Y',4,0)]; part('TriDart%d'%i,T,(0,.592,0),g)
+
+def storm(): # old oak and bronze: a trident whose prongs are bolts, a blue shell, a caged storm, and a loose ring that rings
+    g=empty('StaffBolt'); G=[]; br,be='stbronze','stbronzeedge'
+    def sec(y,i): return [((.0122+.0013*math.sin(j*PI/9*4+y*13)+.0012*noise.noise(Vector((math.cos(j*PI/9)*1.6,y*7,math.sin(j*PI/9)*1.6))))*math.cos(j*PI/9),(.0122+.0013*math.sin(j*PI/9*4+y*13)+.0012*noise.noise(Vector((math.cos(j*PI/9)*1.6,y*7,math.sin(j*PI/9)*1.6))))*math.sin(j*PI/9)) for j in range(18)]
+    G.append(skin(list(np.linspace(-.60,.40,90)),sec,['stoak','stoak2'],lambda i,j:1 if noise.noise(Vector((j*1.3,i*.045,2)))>.12 else 0,60))
+    for y,r,w in((-.118,.0168,.016),(.094,.0168,.016),(-.40,.0160,.024),(-.36,.0150,.008),(.265,.0152,.010),(.285,.0152,.010),(-.592,.0162,.018),(.396,.0205,.026),(.366,.0178,.010)): G.append(lathe([(r*.72,y-w/2),(r*.95,y-w/2),(r,y-w*.30),(r*.93,y-w*.12),(r*.93,y+w*.12),(r,y+w*.30),(r*.95,y+w/2),(r*.72,y+w/2)],(0,0,0),br,'Y',28,.0005,be))
+    for k in range(2): G.append(vine(helix(-.108,.084,.0142,8,k*PI,70),.0022,'sthide2' if k else 'sthide',6,2,.75))
+    G.append(lathe([(.0004,-.715),(.0050,-.690),(.0062,-.660),(.0128,-.628),(.0150,-.604),(.0110,-.596)],(0,0,0),br,'Y',8,.0006,be))
+    G.append(blade([(.012,-.405,0),(.032,-.398,0),(.046,-.420,0),(.044,-.448,0),(.030,-.462,0),(.020,-.455,0)],[.0050,.0072,.0070,.0062,.0048,.0004],[.0042,.0046,.0044,.0036,.0026,.0004],[br,be],6,.8,-1)) # the little hook near the foot
+    for i in range(3): # copper wire runs up from the hand to the head
+        G.append(vine(helix(.105,.352,.0142,1.6,i*2*PI/3,22),.0015,'stcopper',6,3))
+    G.append(lathe([(.0160,.400),(.0235,.416),(.0270,.440),(.0225,.462),(.0120,.476),(.0004,.480)],(0,0,0),br,'Y',26,.0006,be))
+    for sz in(-1,1): # the shell: nine ribs
+        for i in range(9): a=PI/2+(i-4)*.235; l=.054-.0016*abs(i-4)**1.6; c,s=math.cos(a),math.sin(a); G.append(vine([(c*.004,.420+s*.004,sz*.0220),(c*l*.55,.420+s*l*.55,sz*.0285),(c*l,.420+s*l,sz*.0225)],[.0024,.0056,.0066,.0036],'stshell' if i%2 else 'stshell2',8,4,.62))
+        G.append(ball(.0068,(0,.421,sz*.0245),be,(1,1,.7),14))
+    body('BoltBody',G,g)
+    zl=[(-.0060,.448),(-.030,.462),(-.060,.505),(-.052,.522),(-.074,.590),(-.058,.594),(-.086,.690),(-.066,.688),(-.099,.835),(-.040,.672),(-.056,.670),(-.034,.580),(-.049,.577),(-.030,.520),(-.012,.488)]
+    zm=[(-.0095,.560+.03),(-.0165,.640),(-.0040,.642),(-.0210,.716),(-.0325,.712),(.0020,.842),(.0310,.706),(.0190,.712),(.0165,.652),(.0245,.650),(.0095,.590)]
+    zr=[(.0060,.448),(.012,.488),(.030,.518),(.043,.560),(.036,.566),(.052,.628),(.041,.632),(.050,.700),(.027,.728),(.0215,.748),(.056,.738),(.082,.756),(.076,.706),(.078,.640),(.066,.637),(.074,.572),(.062,.566),(.062,.505),(.038,.462)]
+    def vein(L): return [tube((a[0],a[1],sz*.0070),(b[0],b[1],sz*.0070),.0016,.0016 if i<len(L)-2 else .0003,'glow_stvolt',6,0) for sz in(-1,1) for i,(a,b) in enumerate(zip(L,L[1:]))]
+    vl=[(-.028,.478),(-.042,.505),(-.050,.545),(-.060,.583),(-.054,.605),(-.060,.650),(-.069,.680),(-.060,.696),(-.074,.750),(-.088,.800)]; vm=[(.000,.606),(.004,.664),(-.006,.706),(.000,.800)]; vr=[(.026,.478),(.050,.520),(.052,.580),(.064,.622),(.060,.690),(.050,.722),(.066,.744)]
+    def prong(n,P,at,V=(),m=br): T=[plate(P,.0135,m,.0032,0,be)]+vein(V); T+= [ball(.0032,(at[0]*1.0,at[1]+.012,sz*.0072),be,(1,1,.6),10) for sz in(-1,1)]; part(n,T,at,g)
+    prong('BoltProng0',zl,(-.020,.470,0),vl); prong('BoltProng2',zr,(.020,.470,0),vr); part('BoltProng1',[plate(zm,.0120,br,.0032,0,be)]+vein(vm),(0,.596,0),g)
+    for k,sz in enumerate((-1,1)): o=blade([(0,.450,sz*.018),(0,.478,sz*.046),(0,.530,sz*.056),(0,.590,sz*.040)],[.0070,.0078,.0066,.0004],.0050,[br,be],6,1.); part('BoltProng%d'%(3+k),[o],(0,.455,sz*.020),g)
+    part('BoltCore',[ball(.0300,(0,.535,0),'stvolt',(1,1,1),28)],(0,.535,0),g)
+    for i,(y,r) in enumerate(((.500,.0360),(.535,.0415),(.570,.0360))): T=[ring(r,.0022,'stcopper',(0,y,0),'Y',44,8)]+[box((.0060,.0070,.0044),(math.cos(a)*r,y,math.sin(a)*r),be,.0008,(0,-a,0)) for a in np.arange(3)*2*PI/3+i]; part('BoltCoil%d'%i,T,(0,y,0),g)
+    part('BoltRing',[ring(.0195,.0024,be,(.0480,.4400,0),'Z',34,8)],(.0480,.4590,0),g)
+
+def moon(): # black metal that turned like smoke, a crescent blade floating round a violet moon
+    g=empty('StaffMoon'); G=[]; du=['stdusk','stduskedge']
+    G.append(lathe([(.0070,-.610),(.0108,-.590),(.0100,-.48),(.0112,-.30),(.0108,-.14),(.0116,-.02),(.0114,.08),(.0100,.18),(.0108,.30),(.0128,.385),(.0085,.410)],(0,0,0),'stdusk','Y',22))
+    for a0,a1,n,t in((-.40,-.25,3,1.7),(-.205,-.115,3,1.0),(.085,.270,3,2.2)): # knots of it winding round the shaft
+        for i in range(n): G.append(vine(helix(a0,a1,lambda u:.0118+.0030*math.sin(u*PI),t,i*2*PI/n,26),[.0004,.0042,.0058,.0060,.0054,.0040,.0004],'stdusk',8,3,.72)); 
+        G.append(vine(helix(a0+.012,a1-.012,lambda u:.0150+.0032*math.sin(u*PI),t*.9,.6,26),[.0002,.0014,.0018,.0014,.0002],'stduskedge',6,3))
+    G.append(vine(helix(-.108,.078,.0122,5.5,0,50),.0026,'sthide',6,2,.7)); G.append(vine(helix(-.108,.078,.0122,5.5,PI,50),.0018,'stduskedge',6,2,.7))
+    G.append(blade([(0,-.575,0),(.010,-.625,0),(.004,-.680,0),(.024,-.735,0)],[.0110,.0165,.0110,.0003],[.0095,.0088,.0052,.0004],du,8,.9)); G.append(blade([(.004,-.590,0),(-.020,-.600,0),(-.034,-.575,0),(-.040,-.545,0)],[.0090,.0085,.0055,.0003],[.0064,.0056,.0034,.0003],du,7,.8,-1)); G.append(blade([(.006,-.600,0),(.026,-.612,0),(.036,-.598,0)],[.0070,.0060,.0003],[.0052,.0042,.0003],du,6,.8)) # the barbed foot
+    # the neck swings out and back, and two horns of it hold the moon from below
+    G.append(vine([(0,.375,0),(.004,.410,0),(.018,.440,0),(.017,.470,0),(-.002,.496,0),(-.020,.514,.0),(-.031,.536,0)],[.0118,.0126,.0134,.0124,.0104,.0072,.0006],'stdusk',12,5,.86,.06)); G.append(vine([(.014,.452,0),(.026,.482,0),(.024,.512,.004),(.034,.538,.002),(.044,.556,0)],[.0080,.0090,.0070,.0046,.0004],'stdusk',10,5,.8,.06,None,3)); G.append(vine([(.010,.420,.004),(.028,.424,.006),(.040,.442,.004),(.036,.456,.002)],[.0070,.0064,.0040,.0004],'stdusk',8,5,.8)); G.append(vine([(.004,.480,.004),(.006,.506,.022),(.004,.536,.030)],[.0064,.0056,.0004],'stdusk',8,5)); G.append(vine([(.004,.480,-.004),(.006,.506,-.022),(.004,.536,-.030)],[.0064,.0056,.0004],'stdusk',8,5))
+    G.append(vine([(.0055,.408,.0100),(.0215,.440,.0110),(.0200,.470,.0105),(.0020,.496,.0085),(-.0180,.514,.0055)],[.0006,.0017,.0019,.0014,.0004],'glow_stluna',6,5))
+    body('MoonBody',G,g); C=(.004,.604)
+    def arc(R,a,b,n=11): return [(C[0]+math.cos(t)*R,C[1]+math.sin(t)*R,0) for t in np.linspace(a,b,n)]
+    T=[blade(arc(.0800,math.radians(302),math.radians(52),15),[.0003,.0070,.0130,.0180,.0215,.0235,.0235,.0215,.0180,.0130,.0075,.0003],[.0003,.0034,.0050,.0062,.0070,.0074,.0074,.0068,.0056,.0042,.0026,.0003],du,5,.78,-1)] # clockwise from under it, round the left, over the top
+    T.append(vine([(x,y,.0072) for x,y,z in arc(.0805,math.radians(272),math.radians(88),12)],[.0002,.0014,.0020,.0022,.0020,.0014,.0002],'glow_stluna',6,4)); T.append(vine([(x,y,-.0072) for x,y,z in arc(.0805,math.radians(272),math.radians(88),12)],[.0002,.0014,.0020,.0022,.0020,.0014,.0002],'glow_stluna',6,4))
+    for d in(232,204,150,126): a=math.radians(d); T.append(blade([(C[0]+math.cos(a)*.090,C[1]+math.sin(a)*.090,0),(C[0]+math.cos(a-.10)*.108,C[1]+math.sin(a-.10)*.108,0),(C[0]+math.cos(a-.26)*.121,C[1]+math.sin(a-.26)*.121,0)],[.0074,.0056,.0002],[.0040,.0028,.0002],du,5,.9,-1)) # thorns on its back
+    part('MoonBlade',T,(C[0],C[1],0),g); part('MoonOrb',[ball(.0350,(C[0],C[1],0),'stluna',(1,1,1),30)],(C[0],C[1],0),g)
+    T=[]
+    for i in range(8): # the phases: eight little moons in a ring, from new to full and back
+        a=i*PI/4; q=.0045+.0024*(1-abs(i-4)/4); p=(C[0]+math.cos(a)*.056,C[1],math.sin(a)*.056); T.append(ball(q,p,'glow_stluna' if i in(3,4,5) else 'stduskedge',(1,1,1),12)); 
+    part('MoonPhase',T,(C[0],C[1],0),g)
+
 def materials_():
+    mat('stcrow',(30,31,38),.36,.85); mat('stcrowedge',(128,136,156),.22,.95); mat('stebony',(74,44,32),.58); mat('stebony2',(44,26,22),.66); mat('glow_sttri',(255,120,140),.3,0,(255,50,90),4.5); mat('sttrigem',(255,90,130),.1,0,(255,50,90),3.)
+    mat('stoak',(124,92,48),.66); mat('stoak2',(84,60,32),.72); mat('stbronze',(150,104,52),.34,.95); mat('stbronzeedge',(236,190,110),.22,1.); mat('stcopper',(214,112,62),.26,1.); mat('stshell',(74,148,196),.30,.15); mat('stshell2',(44,98,156),.36,.15); mat('stvolt',(110,170,255),.1,0,(90,150,255),3.); mat('glow_stvolt',(190,220,255),.3,0,(110,160,255),4.5)
+    mat('stdusk',(36,32,48),.34,.88); mat('stduskedge',(150,138,184),.22,.95); mat('stluna',(170,90,255),.1,0,(150,70,255),3.); mat('glow_stluna',(210,170,255),.3,0,(160,90,255),4.5)
+    for n in('glow_sttri','glow_stluna','glow_stvolt'): M[n]=bpy.data.materials[n]
     mat('stsilver',(206,214,226),.20,.92); mat('stpearl',(238,242,250),.24,.55); mat('storb',(90,220,255),.1,0,(70,210,255),3.)
     mat('stnight',(16,24,66),.22,.35); mat('stgold',(226,164,62),.24,1.); mat('stgoldedge',(255,222,140),.16,1.); mat('glow_ststar',(255,236,180),.3,0,(255,214,120),4.5); mat('ststarcore',(255,244,214),.1,0,(255,220,140),4.)
     mat('stwood',(98,42,28),.62,.0); mat('stwood2',(64,26,20),.70,.0); mat('sthide',(34,20,20),.78); mat('sthide2',(60,34,30),.74); mat('stiron',(34,36,46),.40,.85); mat('stironedge',(96,104,124),.26,.95); mat('stteal',(40,240,200),.1,0,(30,240,190),3.); mat('glow_stteal',(120,255,224),.3,0,(40,255,200),4.5)
     mat('ststone',(40,36,42),.66,.10); mat('ststone2',(58,52,58),.58,.12); mat('ststoneedge',(150,138,140),.44,.25); mat('stember',(255,140,50),.3,0,(255,92,20),5.); mat('stcube',(255,170,80),.15,0,(255,110,30),3.)
     for n in('glow_ststar','glow_stteal'): M[n]=bpy.data.materials[n]
-SET={'arcane':arcane,'star':starfall,'circle':aegis,'square':monolith}
+SET={'arcane':arcane,'star':starfall,'circle':aegis,'square':monolith,'tri':lance,'bolt':storm,'moon':moon}
 def build(which=None):
     materials_()
     for k,f in SET.items():
