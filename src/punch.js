@@ -30,7 +30,7 @@ export class Punch {
     if (this.t < WINDOW + .08 * (this.St.returner || 0) && (!this.caught || this.t < this.caught)) this.catchShots(dt);
     if (!this.landed && this.t >= HIT && this.t < HIT + .08) this.land();
   }
-  swung(quick) { this.t = 0; this.landed = true; this.caught = 0; if (quick && this.G.time - this.jetT < COOL) return; /* a blade is quicker than a fist, what a punch sets off is not */ this.jetT = this.G.time; this.count++; this.G.rules()?.event('punch'); this.jet(); } // the bat or the kunai came round: it sends shots back like a fist does
+  swung(quick) { this.t = 0; this.landed = true; this.caught = 0; if (quick && this.G.time - this.jetT < COOL) return; /* a blade is quicker than a fist, what a punch sets off is not */ this.jetT = this.G.time; this.count++; this.G.rules()?.event('punch'); this.jet(); this.G.builds?.blow(this.St.ham || this.St.bust ? 150 : 75); } // the bat or the kunai came round: it sends shots back like a fist does
   jet() { const G = this.G; if (this.St.jet) { const d = this.look(), P = G.P; if (P.hook.state === 'on') P.release(false); P.vel.addScaledVector(d, 11 + 4 * this.St.jet); P.vel.y = Math.max(P.vel.y, d.y > -.3 ? 3.5 : P.vel.y); P.onGround = false; P.noSnap = .2; G.C.punch += 5; G.fx.puff(P.pos, UP, 12, 5, .14, .3); this.wave(G.cam.position.clone().addScaledVector(d, 2), d, 2.2, 0x6fd0ff, .32); } }
   get St() { return this.G.rules()?.St || NONE; } get net() { return this.G.rules() === this.G.mp ? this.G.mp.net : null; }
   look() { return this.G.cam.getWorldDirection(V()); }
@@ -46,7 +46,7 @@ export class Punch {
     }
     if (w && w.t < 2.3) { this.landed = true; this.wall(w, d, .5); }
   }
-  wall(w, d, k) { const G = this.G, L = G.rules(), p = w.p.clone(); G.vm.punchHit(.7); if (w.box.glass) { w.box.off = true; G.shatter(w.box, p, d.clone().multiplyScalar(11)); this.impact(p, d, k + .05, 0x9fe4ff); this.freeze(.05); return; } if (L?.box === w.box) { const c = L.local(p); if (c >= 0) L.press(c); } else if (L?.dum?.on && L.dum.box === w.box) L.dum.press(L.dum.local(p)); else this.crack(w); G.au.play('punchWall'); this.impact(p, d, k, 0xffc890, w.n); this.freeze(.045); if (!G.P.onGround) G.P.vel.addScaledVector(w.n, 4);
+  wall(w, d, k) { const G = this.G, L = G.rules(), p = w.p.clone(); G.vm.punchHit(.7); if (w.box.glass) { w.box.off = true; G.shatter(w.box, p, d.clone().multiplyScalar(11)); this.impact(p, d, k + .05, 0x9fe4ff); this.freeze(.05); return; } if (L?.box === w.box) { const c = L.local(p); if (c >= 0) L.press(c); } else if (L?.dum?.on && L.dum.box === w.box) L.dum.press(L.dum.local(p)); else if (w.box.bp) G.builds?.blow(50); else this.crack(w); G.au.play('punchWall'); this.impact(p, d, k, 0xffc890, w.n); this.freeze(.045); if (!G.P.onGround) G.P.vel.addScaledVector(w.n, 4);
   }
   crack(w) { const b = this.cracks[this.ci = (this.ci + 1) % 8]; b.t = 0; b.m.visible = true; b.m.position.copy(w.p).addScaledVector(w.n, .012 + .001 * this.ci); b.m.quaternion.setFromUnitVectors(Z, w.n); b.m.rotateZ(R(3)); b.m.scale.setScalar(this.G.rockets.room({ box: w.box, p: w.p, n: w.n }, .62)); b.m.material.uniforms.sd.value = Math.random() * 9; }
   // ── returning shots

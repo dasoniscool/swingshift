@@ -1,0 +1,21 @@
+// A few muted pictures of the building pieces. node tools/buildlook.mjs <folder> [which,...]
+import { launch } from './chrome.mjs'; const dir = process.argv[2], only = process.argv[3]?.split(','); const C = await launch('1120,630'), p = await C.page('index.html?mute&dev', 'look'); const S = async n => { if (!only || only.includes(n)) await p.shot(`${dir}/bl_${n}.jpg`); };
+try {
+  await p.until(() => window.__game?.mode === 'menu', 60000); await p.ev(async () => { __game.hold(true); await __game.play('sandbox'); }); await p.until(() => window.__game.mode === 'play', 60000);
+  const r = await p.ev(() => {
+    const g = __game, B = g.builds(), P = g.P; window.at = (x, y, z, yaw, pitch) => { P.spawn(new g.T.Vector3(x, y, z), yaw); P.pitch = pitch; g.step(.02); }; window.frames = n => { for (let i = 0; i < n; i++) g.adv(1 / 60, {}); }; window.pose = (x, y, z, yaw, pitch) => { P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.yaw = yaw; P.pitch = pitch; P.onGround = true; g.adv(1 / 600, {}); };
+    window.put = (t, i, l, j, m, e = 0, d = 0) => B.add({ t, i, l, j, d, e, m }, B.me, { full: true, hp: 9999 }); const W = g.W; window.base = P.pos.clone(); return { oy: B.oy, pos: P.pos.toArray(), n: W.solids.length, min: W.min };
+  }); console.log(JSON.stringify(r));
+  const free = await p.ev(() => { // the emptiest stretch of floor
+    const g = __game, W = g.W, V = (x, y, z) => new g.T.Vector3(x, y, z); let best = null; for (let i = -9; i < 6; i++) for (let j = -9; j < 9; j++) { let n = 0; for (let a = 0; a < 5; a++) for (let b = 0; b < 4; b++) for (const y of [1, 5, 9]) { const q = V((i + a + .5) * 7.2, y + __game.builds().oy, (j + b + .5) * 7.2); if (!W.ray(q, V(1, 0, 0), 3.6) && !W.ray(q, V(0, 0, 1), 3.6) && !W.ray(q, V(-1, 0, 0), 3.6) && !W.ray(q, V(0, 0, -1), 3.6) && W.ray(q, V(0, -1, 0), y + .3)) n++; } if (!best || n > best[0]) best = [n, i, j]; } window.I = best[1]; window.J = best[2]; return best; }); console.log('free', free);
+  await p.ev(() => { for (let m = 0; m < 3; m++) { put('w', I + m, 0, J, m, 0, 1); put('r', I + m, 0, J + 1, m, 0, 0); put('f', I + m, 1, J, m); put('c', I + m, 2, J, m); put('w', I + m, 1, J, m, [16, 18, 0b100110111 & 0][m] || [16, 18, 11][m], 1); } frames(70); const B = __game.builds(); const y = B.oy; pose((I + 1.5) * 7.2, y + 5, (J + 4.1) * 7.2, 0, -.02); }); await S('three');
+  await p.ev(() => { const B = __game.builds(); pose((I + .5) * 7.2 + 1, B.oy + 0, (J + 2.1) * 7.2, .1, .25); }); await S('near');
+  await p.ev(() => { const B = __game.builds(); B.clear(); for (let m = 0; m < 3; m++) for (let k = 0; k < 3; k++) { const q = put('w', I + m, k, J, m, 0, 1); q.hp = q.max * [.8, .5, .15][k]; } put('r', I + 3, 0, J, 0, 3, 0); put('r', I + 3, 1, J - 1, 1, 6, 0); frames(70); pose((I + 2) * 7.2, B.oy + 5, (J + 2.6) * 7.2, 0, .12); }); await S('hurt');
+  console.log(await p.ev(() => { const B = __game.builds(); B.clear(); put('f', I + 1, 0, J + 1, 0); put('r', I + 1, 0, J, 0, 0, 0); frames(60); pose((I + 1.5) * 7.2, B.oy + .1, (J + 1.7) * 7.2, .25, .05); B.press('Mouse3'); frames(40); pose((I + 1.5) * 7.2, B.oy + .1, (J + 1.7) * 7.2, .75, .05); return B.mode + B.t + B.ready; })); await S('hold');
+  await p.ev(() => { const B = __game.builds(); B.press('Mouse0'); B.release('Mouse0'); frames(7); }); await S('rise'); await p.ev(() => { frames(60); const B = __game.builds(); __game.P.pitch = .1; B.press('KeyF'); B.press('Mouse0'); frames(1); __game.P.pitch = .38; frames(4); }); await S('edit');
+  await p.ev(() => { const B = __game.builds(); B.release('Mouse0'); frames(12); }); await S('edited');
+  await p.ev(() => { const g = __game, B = g.builds(); B.press('Digit2'); frames(30); const q = [...B.all.values()].find(p => p.t === 'w'); B.smash(q, new g.T.Vector3(0, .1, -1).normalize()); frames(9); }); await S('burst');
+  await p.ev(() => { const g = __game, B = g.builds(); B.press('KeyQ'); g.opt.third = true; g.P.pitch = -.05; frames(50); }); await S('third');
+  await p.ev(() => { const g = __game, B = g.builds(); g.third().shoulder?.(); g.opt.third = false; frames(5); B.panel(() => {}); }); await S('keys');
+  console.log(JSON.stringify(await p.ev(() => ({ calls: __game.info().calls, tris: __game.info().triangles }))));
+} catch (e) { console.log(e.message); } console.log(C.errs.slice(0, 8).join('\n')); await C.close();

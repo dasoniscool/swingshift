@@ -156,7 +156,8 @@ export class Player {
     const top = this.jet ? JET.up * clamp((this.lid - this.pos.y) / 4, 0, 1) : 0;
     if (this.jet && v.y <= top) v.y = Math.min(top, v.y + JET.push * dt); else { if (this.float > 0) g *= .12; v.y -= g * dt; if (this.jet && v.y < top) v.y = top; } { const m = -Math.max(42, this.plunge || 0); if (v.y < m) v.y = m; }
     const cur = v.x * w.x + v.z * w.z, wl = w.length();
-    if (wl > .01) { const add = clamp(this.K.run * this.slow * this.haste * wl - cur, 0, this.K.airAcc * dt); v.x += w.x / wl * add; v.z += w.z / wl * add; }
+    if (this.crisp && Math.hypot(v.x, v.z) < this.K.run * 1.75) { const m = this.K.run * this.slow * this.haste, tx = w.x * m - v.x, tz = w.z * m - v.z, L = Math.hypot(tx, tz), k = L ? Math.min(1, (wl > .01 ? 78 : 30) * dt / L) : 0; v.x += tx * k; v.z += tz * k; } // with a building piece in your hands you steer in the air as you would on the ground
+    else if (wl > .01) { const add = clamp(this.K.run * this.slow * this.haste * wl - cur, 0, this.K.airAcc * dt); v.x += w.x / wl * add; v.z += w.z / wl * add; }
   }
 
   tryJump(inp, hooked) {

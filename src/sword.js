@@ -50,7 +50,7 @@ export class Sword {
   }
   // ── the cut
   go(S, a, big) {
-    const G = this.G, L = G.rules(), net = L && L === G.mp ? L.net : null; this.cd = this.cd0 = big ? BIG : COOL; this.t = 0; G.vm.slash(a, big); G.body3().slash(a, big); G.C.shake += big ? .55 : .10; G.C.punch += big ? 11 : 3; this.cut = big ? 1 : 0; let hits = 0;
+    const G = this.G, L = G.rules(), net = L && L === G.mp ? L.net : null; this.cd = this.cd0 = big ? BIG : COOL; this.t = 0; G.vm.slash(a, big); G.builds?.blow(big ? 300 : 75, big ? 7 : 4.6); G.body3().slash(a, big); G.C.shake += big ? .55 : .10; G.C.punch += big ? 11 : 3; this.cut = big ? 1 : 0; let hits = 0;
     if (L && !L.fighting && L === G.mp) return; if (net) net.all('q', ['w', G.mp.S.round, big ? 1 : 0, ...a.map(n => +n.toFixed(3)), ...S.pack(O)]);
     for (const b of this.bodies()) {
       const f = bite(S, b.m, b.geo, p => this.open(S.e, p)); if (!f) continue; hits++; const p = f.touch, d = f.mid.clone(), dmg = big ? 999 : QUICK;

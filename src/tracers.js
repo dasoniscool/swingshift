@@ -53,11 +53,12 @@ export class Marks { // holes and craters: they glow at first, then cool to blac
         float cr=0.; if(B>.15){ float N=7.+floor(vh.w*3.99), x=a/6.28318*N+vh.w*5., i=floor(x), j=h1(mod(i+N,N)+vh.w*91.), f=fract(x)-.5+(j-.5)*.6+(n1(r*9.+j*40.)-.5)*.42; float len=.45+.5*j; float wd=mix(.17,.03,clamp(r/len,0.,1.))*.45/max(r,.2), fw=min(fwidth(r)*N*.22/max(r,.15),.25); cr=smoothstep(wd+fw,max(wd-fw,0.),abs(f))*min(1.,wd/max(fw,.001)*1.2)*step(r,len)*smoothstep(R*.7,R*.9,r)*B; }
         float dark=max(max(hole*.97,scorch*smoothstep(1.,.8,r)),cr*.85); float hot=vh.y*exp(-age*mix(3.4,1.5,B)); vec3 glow=mix(vk,vec3(1.,.9,.7),.35*hot)*hot*(smoothstep(.13,.0,abs(r-R*.92))*2.6+cr*1.9+hole*.55*n3(vec3(u*11.+20.,vh.w*30.))); float al=max(dark,max(lip,0.)*.35); gl_FragColor=vec4(vec3(max(lip,0.)*.30)*(1.-hole)+glow,min(1.,al)); }` }), n); this.mesh.count = 0; this.mesh.frustumCulled = false; scene.add(this.mesh);
   }
-  clear() { this.mesh.count = 0; this.i = 0; }
+  clear() { this.mesh.count = 0; this.i = 0; this.on = []; }
+  off(p) { this.on?.forEach((q, i) => { if (q !== p) return; this.on[i] = null; this.mesh.setMatrixAt(i, m4.makeScale(0, 0, 0)); this.mesh.instanceMatrix.needsUpdate = true; }); } // the piece it was in is gone
   // box: what was hit, so that a wide crater never hangs over the edge of a thin beam
   add(p, n, big = 0, col = [1, .46, .10], box) {
     let s = (.34 + .10 * Math.random()) * (1 + big * 1.8); if (box?.h) { v.copy(p).sub(box.c); v2.copy(n); if (box.qi) { v.applyQuaternion(box.qi); v2.applyQuaternion(box.qi); } let e = 9; for (const k of ['x', 'y', 'z']) if (Math.abs(v2[k]) < .5) e = Math.min(e, box.h[k] - Math.abs(v[k])); s = Math.min(s, Math.max(.26, e * 2.1 + .06)); }
-    q1.setFromUnitVectors(Z, n).multiply(q2.setFromAxisAngle(Z, Math.random() * 6.283)); const i = this.i++ % this.n; this.mesh.setMatrixAt(i, m4.compose(v3.copy(p).addScaledVector(n, .012), q1, v.setScalar(s))); this.h.setXYZW(i, this.time, .55 + .45 * Math.min(big, 1), big, Math.random()); this.k.setXYZ(i, ...col); this.mesh.count = Math.max(this.mesh.count, i + 1); this.mesh.instanceMatrix.needsUpdate = this.h.needsUpdate = this.k.needsUpdate = true;
+    q1.setFromUnitVectors(Z, n).multiply(q2.setFromAxisAngle(Z, Math.random() * 6.283)); const i = this.i++ % this.n; (this.on ||= [])[i] = box?.bp; this.mesh.setMatrixAt(i, m4.compose(v3.copy(p).addScaledVector(n, .012), q1, v.setScalar(s))); this.h.setXYZW(i, this.time, .55 + .45 * Math.min(big, 1), big, Math.random()); this.k.setXYZ(i, ...col); this.mesh.count = Math.max(this.mesh.count, i + 1); this.mesh.instanceMatrix.needsUpdate = this.h.needsUpdate = this.k.needsUpdate = true;
   }
   update(dt) { this.time += dt; this.u.time.value = this.time; }
 }

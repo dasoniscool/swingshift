@@ -36,7 +36,7 @@ export class Third {
     // something stands between you and what you aim at: say where the shot would really end
     if ((this.scanT -= dt) <= 0) { this.scanT = .05; const l = this.at.distanceTo(eye), q = this.armed && l > 1.2 && W.ray(eye, to.clone(), l - .35); let show = null; if (q) { v2.copy(q.p).project(this.cam); if (v2.z < 1 && Math.hypot(v2.x * this.cam.aspect, v2.y) > .05) show = v2; } this.mark(!!show, show); }
   }
-  get armed() { const G = this.G; return G.bar.item?.id === 'gun' && !!G.vm.shown && G.vm.shown !== 'grapple' && G.vm.shown !== 'portal'; }
+  get armed() { const G = this.G; return G.holding() === 'gun' && !!G.vm.shown && G.vm.shown !== 'grapple' && G.vm.shown !== 'portal'; }
   mark(on, p) { if (this.xo !== on) { this.xo = on; this.x.className = on ? 'on' : ''; } if (on) this.x.style.transform = `translate(${((p.x * .5 + .5) * innerWidth).toFixed(1)}px,${((-p.y * .5 + .5) * innerHeight).toFixed(1)}px)`; }
   // your own figure turns to where the shot goes, not to where the camera looks
   body(b, dt) {

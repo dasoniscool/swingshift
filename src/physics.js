@@ -1,6 +1,6 @@
 // Collision world made of (optionally rotated) boxes. No rendering code: the headless bot uses this too.
 import { Vector3, Quaternion, Euler } from 'three';
-import { zone, funnel } from './portals.js';
+import { zone, funnel } from './portals.js'; import { capsuleTri } from './build.js';
 
 const _a = new Vector3(), _b = new Vector3(), _c = new Vector3(), _q = new Vector3();
 
@@ -32,7 +32,7 @@ export class World {
     if (P) funnel(P, feet, r, h, cb);
     for (const b of this.solids) {
       if (b.off || b.own && b.own === this.me || feet.x + r < b.min.x || feet.x - r > b.max.x || feet.z + r < b.min.z || feet.z - r > b.max.z || feet.y + h < b.min.y || feet.y > b.max.y) continue;
-      const c = this.capsuleBox(feet, y0, y1, r, b);
+      const c = b.tri ? capsuleTri(feet, y0, y1, r, b) : this.capsuleBox(feet, y0, y1, r, b);
       if (!c) continue;
       if (P && (c.n.dot(P.n) > .5 || P.dist(_a.set(feet.x, c.y, feet.z).addScaledVector(c.n, c.depth - r)) < .006)) continue; // that part of the world is a hole now
       cb(c, b);
