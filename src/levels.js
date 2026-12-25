@@ -394,45 +394,53 @@ function canal() {
   spawns([[5, 4, 37], [-17, 4, 26], [21, 4, 16.5], [-20.5, 0, 6.5]]); L.target([[-10, 0, -10], [-10, 0, 9]], 2.6); L.target([[5, 4, 26], [5, 4, 20]], 2); L.target([[0, 10, -1.4], [0, 10, 1.4]], .8); L.target([[21.7, 11, -8], [21.7, 11, 22]], 3); L.target([[-17, 4, 23], [-17, 4, 29]], 2); L.target([[-14, 4, -36], [8, 4, -37]], 3); return L;
 }
 
-// The Colosseum: for blades only. A bowl of sand under the evening sun with the giant's sword in the middle, four gates with an axe swinging in
-// each, ramps up to a walkway all the way round, and the stands behind it. Only what you can bump into is here: the look of it is modelled and lit
-// in Blender (tools/outside/colosseum.py reads these boxes), what moves is in colo.js.
+// The Colosseum: for blades only. A huge bowl of sand under the evening sun with the giant's sword in the middle and eight gates in a ring round it
+// that you can run along, ramps up to a walkway all the way round, and the stands behind it. Bronze rings hang everywhere to swing from; nothing
+// here hurts. Only what you can bump into is written down: the look of it is modelled and lit in Blender (tools/outside/colosseum.py reads these
+// boxes and has the same numbers), the crowd is in colo.js. D is how far the round wall was moved outwards, everything on it keeps its size.
 function colosseum() {
-  const H = 38, N = 24, L = new Level('colosseum', 'Colosseum', { blurb: 'Blades only. Pick a melee weapon on the TV, mind the axes, please the crowd.', melee: true, own: true, baked: true, sandbox: true, start: [0, 12.62, -15], yaw: Math.PI, pitch: .05, killY: -30, fog: [0xe6b58c, 0], ring: 42, fly: [30, 19, 30], lobby: { at: [0, 13, 24], sway: 15, look: [0, 7, 0] } }), C = L.colo = { axes: [], spikes: [], fires: [], seats: [] };
-  L.b(-60, 60, -2, 0, -60, 60, 'sand', { noHook: true, sand: true }); L.b(-60, 60, H, H + 2, -60, 60, 'wall', { clip: true, noHook: true, noPortal: true });
-  const seg = (r0, r1, y0, y1, o = {}, n = N, pick = () => true) => { for (let i = 0; i < n; i++) { if (!pick(i)) continue; const a = i / n * Math.PI * 2, r = (r0 + r1) / 2; L.boxes.push({ pos: [Math.sin(a) * r, (y0 + y1) / 2, -Math.cos(a) * r], size: [2 * r1 * Math.tan(Math.PI / n) + .02, y1 - y0, r1 - r0], rot: [0, -a, 0], c: 'stone', ...o }); } };
+  const H = 46, N = 48, D = 33.3, TY = [0, 1, 2, 3, 4, 5, 3, 5, 4, 3, 2, 1], L = new Level('colosseum', 'Colosseum', { blurb: 'Blades only. Pick a melee weapon on the TV, swing from ring to ring, please the crowd.', melee: true, own: true, baked: true, sandbox: true, start: [0, 12.62, -30], yaw: Math.PI, pitch: .10, killY: -30, fog: [0xe6b58c, 0], ring: 76, fly: [50, 24, 50], lobby: { at: [0, 21, 46], sway: 24, look: [0, 9, 0] } }), C = L.colo = { axes: [], spikes: [], fires: [], seats: [] };
+  L.b(-100, 100, -2, 0, -100, 100, 'sand', { noHook: true, sand: true }); L.b(-100, 100, H, H + 2, -100, 100, 'wall', { clip: true, noHook: true, noPortal: true });
+  const seg = (r0, r1, y0, y1, o = {}, n = N) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, r = (r0 + r1) / 2; L.boxes.push({ pos: [Math.sin(a) * r, (y0 + y1) / 2, -Math.cos(a) * r], size: [2 * r1 * Math.tan(Math.PI / n) + .02, y1 - y0, r1 - r0], rot: [0, -a, 0], c: 'stone', ...o }); } };
   const pol = (deg, r) => [Math.sin(deg * Math.PI / 180) * r, Math.cos(deg * Math.PI / 180) * r];
   // the wall round the sand with the walkway on top, the wall behind that; nobody climbs into the crowd. High up hangs a ring on ropes
-  seg(33, 39.6, 0, 6); seg(39.6, 40.2, 0, 7.5); seg(39.72, 40.6, 7.5, H, { clip: true, noHook: true, noWall: true, noClimb: true, noPortal: true }); seg(18.1, 18.7, 28.7, 29.3, { noPortal: true });
-  // ten rows of people, with stairs, doors and four statues in between: [x, y, z, facing, luck]
-  for (let k = 0; k < 10; k++) for (let i = 0; i < N; i++) { const r = 40.98 + k * 1.1, w = 2 * r * Math.tan(Math.PI / N), a = i / N * Math.PI * 2, n = Math.round(w / 1.22), m = i % 6; for (let j = 0; j < n; j++) { const s = Math.sin(i * 91.7 + k * 47.3 + j * 12.9) * 4375.5, q = s - Math.floor(s), u = ((j + .5) / n - .5) * w + (q - .6) * .3; if (q < .26 || Math.abs(u - (i % 2 ? -w : w) / 2) < 1.45 || (m === 1 || m === 5) && k > 1 && k < 7 && Math.abs(u) < 2.2 || m === 3 && k < 6 && Math.abs(u) < 3.5) continue; C.seats.push([Math.sin(a) * r + Math.cos(a) * u, 7.1 + k * .8, -Math.cos(a) * r + Math.sin(a) * u, Math.atan2(Math.sin(a), -Math.cos(a)), q]); } }
-  // the middle: two round steps, a giant's sword. You can stand on its guard and on its pommel
-  const clip = (x0, x1, y0, y1, d0, d1, o) => L.b(x0, x1, y0, y1, d0, d1, 'stone', { noPortal: true, ...o }), round = (R, y0, y1) => { for (let i = 0; i < 8; i++) L.boxes.push({ pos: [0, (y0 + y1) / 2, 0], size: [2 * R * Math.tan(Math.PI / 16), y1 - y0, 2 * R], rot: [0, -i * Math.PI / 8, 0], c: 'stone' }); }; round(7, 0, .55); round(4.6, .55, 1.15);
+  seg(33 + D, 39.6 + D, 0, 6); seg(39.6 + D, 40.2 + D, 0, 7.5); seg(39.72 + D, 40.6 + D, 7.5, H, { clip: true, noHook: true, noWall: true, noClimb: true, noPortal: true }); seg(29.7, 30.3, 33.7, 34.3, { noPortal: true }, 24);
+  // ten rows of people, with stairs, doors and twelve statues in between: [x, y, z, facing, luck]
+  for (let k = 0; k < 10; k++) for (let i = 0; i < N; i++) { const r = 40.98 + D + k * 1.1, w = 2 * r * Math.tan(Math.PI / N), a = i / N * Math.PI * 2, n = Math.round(w / 1.22), m = TY[i % 12]; for (let j = 0; j < n; j++) { const s = Math.sin(i * 91.7 + k * 47.3 + j * 12.9) * 4375.5, q = s - Math.floor(s), u = ((j + .5) / n - .5) * w + (q - .6) * .3; if (q < .34 || Math.abs(u - (i % 2 ? -w : w) / 2) < 1.45 || (m === 1 || m === 5) && k > 1 && k < 7 && Math.abs(u) < 2.2 || m === 3 && k < 6 && Math.abs(u) < 3.5) continue; C.seats.push([Math.sin(a) * r + Math.cos(a) * u, 7.1 + k * .8, -Math.cos(a) * r + Math.sin(a) * u, Math.atan2(Math.sin(a), -Math.cos(a)), q]); } }
+  // the middle: two round steps, a giant's sword half as big again as a house. You can stand on its guard and on its pommel
+  const clip = (x0, x1, y0, y1, d0, d1, o) => { const f = y => 1.15 + (y - 1.15) * 1.5; L.b(x0 * 1.5, x1 * 1.5, f(y0), f(y1), d0 * 1.5, d1 * 1.5, 'stone', { noPortal: true, ...o }); }, round = (R, y0, y1) => { for (let i = 0; i < 8; i++) L.boxes.push({ pos: [0, (y0 + y1) / 2, 0], size: [2 * R * Math.tan(Math.PI / 16), y1 - y0, 2 * R], rot: [0, -i * Math.PI / 8, 0], c: 'stone' }); }; round(10.5, 0, .55); round(6.9, .55, 1.15);
   clip(-.92, .92, 1.15, 10.8, -.24, .24); clip(-2.75, 2.75, 10.72, 11.3, -.42, .42); clip(-.45, .45, 11.3, 14.5, -.45, .45); clip(-1.5, 1.5, 1.15, 1.75, -1.4, 1.4);
   const rampX = (d0, d1, x0, y0, x1, y1, t = 1) => { const a = Math.atan2(y1 - y0, x1 - x0), W = Math.hypot(x1 - x0, y1 - y0); L.boxes.push({ pos: [(x0 + x1) / 2 + Math.sin(a) * t / 2, (y0 + y1) / 2 - Math.cos(a) * t / 2, -(d0 + d1) / 2], size: [W, t, d1 - d0], rot: [0, 0, a], c: 'stone' }); };
-  const at = (k, a, o) => [[a, o], [o, -a], [-a, -o], [-o, a]][k], fire = (x, y, d, s = 1) => C.fires.push([x, y + 1.38 * s, -d, s]);
-  for (let k = 0; k < 4; k++) {
-    const B = (a0, a1, y0, y1, o0, o1, e) => { const p = at(k, a0, o0), q = at(k, a1, o1); return L.b(Math.min(p[0], q[0]), Math.max(p[0], q[0]), y0, y1, Math.min(p[1], q[1]), Math.max(p[1], q[1]), 'stone', e); }, P = (a, o) => at(k, a, o), no = { noPortal: true };
-    // a gate with an axe in it
-    for (const s of [-1, 1]) { B(s * 8.3 - 1.02, s * 8.3 + 1.02, 0, 10.7, 13.98, 16.02, no); B(s * 8.3 - 1.4, s * 8.3 + 1.4, 10.65, 11, 13.6, 16.4, no); }
-    B(-10, 10, 11, 12.3, 13.7, 16.3); B(-10.15, 10.15, 12.3, 12.62, 13.55, 16.45); { const p = P(0, 15), q = P(1, 15); C.axes.push({ p: [p[0], 11, -p[1]], dir: [q[0] - p[0], -(q[1] - p[1])], w: 1.75, ph: k * Math.PI / 2, s: .85 }); }
-    // the ramp behind it, up to the walkway, filled in underneath
-    [() => L.ramp(-3.2, 3.2, 18.6, 0, 30, 6, 'stone', 1), () => rampX(-3.2, 3.2, 18.6, 0, 30, 6), () => L.ramp(-3.2, 3.2, -30, 6, -18.6, 0, 'stone', 1), () => rampX(-3.2, 3.2, -30, 6, -18.6, 0)][k](); B(-3.2, 3.2, 0, 5.99, 30, 33.4); for (let i = 1; i < 6; i++) B(-3.2, 3.2, 0, i - .03, 18.6 + i * 1.9, 18.6 + (i + 1) * 1.9); B(-3.2, -2.8, 6, 7, 30, 32.8); B(2.8, 3.2, 6, 7, 30, 32.8);
-    // on one side of it spikes, on the other a wall of planks to run along
-    { const p = P(9.2, 24.5), q = P(-10.4, 20.5); C.spikes.push({ p: [p[0], 0, -p[1]], ph: k * 1.4 }, { p: [q[0], 0, -q[1]], ph: k * 1.4 + 2.9 }); }
-    B(-7.6, -6.6, 1.3, 8.4, 20, 30); for (const o of [20.2, 24.8, 29.4]) B(-7.4, -6.8, 0, 1.3, o, o + .4, no);
-    // a tower in every corner: a step, a block, a taller block with a fire
-    B(15.5, 23, 0, 4.2, 15.5, 23); B(15.3, 23.2, 4.2, 4.5, 15.3, 23.2); B(18.6, 23.2, 4.5, 8.2, 18.6, 23.2); B(12.6, 15.4, 0, 2.2, 18, 22.4); { const p = P(20.9, 20.9); fire(p[0], 8.2, p[1], 1.25); B(20.1, 21.7, 8.2, 9.9, 20.1, 21.7, { noPortal: true, noHook: true }); }
-    { const p = P(11.6, 11.6), q = P(6.4, 15), t = 1.62; L.pad(p[0], 0, p[1], [(q[0] - p[0]) / t, 26.6, (q[1] - p[1]) / t]); } // up onto the gate
-    // two wooden scaffolds, things to hold on to, a fallen column, crates
-    for (const [a0, a1, o0, o1, y] of [[-13.5, -8.5, 24.5, 29.5, 9.9], [24.6, 28.6, 9, 14, 12.9]]) { B(a0, a1, y - .5, y, o0, o1); for (const a of [a0 + .15, a1 - .55]) for (const o of [o0 + .15, o1 - .55]) B(a, a + .4, 0, y - .5, o, o + .4, no); }
-    { const p = P(-11, 27), q = P(13, 13); L.anchor(p[0], 17.5, p[1]); L.anchor(q[0], 21, q[1]); } B(-14.9, -13.5, 0, 1.45, 9.4, 14.2); B(3.6, 6.6, 0, 1.35, 26.2, 27.4);
-    for (const s of [-1, 1]) { const [x2, d2] = P(...pol(s * 15, 34.6)); fire(x2, 6, d2); L.b(x2 - .6, x2 + .6, 6, 7.5, d2 - .6, d2 + .6, 'stone', { noPortal: true, noHook: true }); } // fires over the doors
+  const at = (k, a, o) => [[a, o], [o, -a], [-a, -o], [-o, a]][k], fire = (x, y, d, s = 1) => C.fires.push([x, y + 1.38 * s, -d, s]), no = { noPortal: true };
+  // a box anywhere round the middle: deg clockwise, a sideways, o outwards
+  const box = (deg, a0, a1, y0, y1, o0, o1, e) => { if (deg % 90 === 0) { const p = at(deg / 90, a0, o0), q = at(deg / 90, a1, o1); return L.b(Math.min(p[0], q[0]), Math.max(p[0], q[0]), y0, y1, Math.min(p[1], q[1]), Math.max(p[1], q[1]), 'stone', e); } const t = deg * Math.PI / 180, a = (a0 + a1) / 2, o = (o0 + o1) / 2; L.boxes.push({ pos: [a * Math.cos(t) + o * Math.sin(t), (y0 + y1) / 2, a * Math.sin(t) - o * Math.cos(t)], size: [a1 - a0, y1 - y0, o1 - o0], rot: [0, -t, 0], c: 'stone', ...e }); };
+  for (let j = 0; j < 8; j++) { // the ring of gates, a bronze ring hanging in each
+    const g = j * 45; for (const s of [-1, 1]) { box(g, s * 8.3 - 1.02, s * 8.3 + 1.02, 0, 10.7, 28.98, 31.02, no); box(g, s * 8.3 - 1.4, s * 8.3 + 1.4, 10.65, 11, 28.6, 31.4, no); }
+    box(g, -10, 10, 11, 12.3, 28.7, 31.3); box(g, -10.15, 10.15, 12.3, 12.62, 28.55, 31.45); { const [x, d] = pol(g, 30); L.anchor(x, 7.9, d); }
+    { const [x, d] = pol(g + 22.5, 46); box(g + 22.5, -3.2, 3.2, 13.1, 13.5, 42.8, 49.2); } // a wooden platform on four chains
   }
-  L.anchor(0, 22, 0);
-  // floor: in front of a door. Walkway: between two banners. Everybody looks at the sword
-  L.spawns = [0, 1, 2, 3].flatMap(k => [[...at(k, -6.2, 30.6), 0], [...at(k, ...pol(45, 35.6)), 6]]).map(([x, d, y]) => ({ p: [x, y, -d], yaw: Math.atan2(x, -d) }));
-  L.tv = { pos: [0, 15.6, 38.6], tilt: -.12, scale: .5 }; L.dummies = { pos: [0, 15.2, -38.6], tilt: .12, yaw: Math.PI, scale: .56 }; /* in front of the invisible wall, or no click reaches them */ for (let i = 0; i < 12; i++) L.targets.push({ path: [[0, 0, -20]], speed: 0, slot: true }); L.spots = [[0, 11], [-11, 1], [11, -1], [0, -11], [-6, 26.8], [6, -26.8], [27, 5.5], [-27, -5.5], [15, 11], [-15, -11], [11, -16], [-11, 16], [9, 0], [-9, 9]];
+  for (let k = 0; k < 4; k++) {
+    const B = (a0, a1, y0, y1, o0, o1, e) => box(k * 90, a0, a1, y0, y1, o0, o1, e), P = (a, o) => at(k, a, o), r0 = 18.6 + D, r1 = 30 + D;
+    // the ramp up to the walkway, filled in underneath
+    [() => L.ramp(-3.2, 3.2, r0, 0, r1, 6, 'stone', 1), () => rampX(-3.2, 3.2, r0, 0, r1, 6), () => L.ramp(-3.2, 3.2, -r1, 6, -r0, 0, 'stone', 1), () => rampX(-3.2, 3.2, -r1, 6, -r0, 0)][k](); B(-3.2, 3.2, 0, 5.99, r1, r1 + 3.4); for (let i = 1; i < 6; i++) B(-3.2, 3.2, 0, i - .03, r0 + i * 1.9, r0 + (i + 1) * 1.9); B(-3.2, -2.8, 6, 7, r1, r1 + 2.8); B(2.8, 3.2, 6, 7, r1, r1 + 2.8);
+    // two walls of planks to run along
+    for (const [x, y] of [[0, 18], [21, 24]]) { B(-7.6 + x, -6.6 + x, 1.3, 8.4, 20 + y, 30 + y); for (const o of [20.2, 24.8, 29.4]) B(-7.4 + x, -6.8 + x, 0, 1.3, o + y, o + .4 + y, no); }
+    { // a tower in every corner: a step, a block, a taller block with a fire
+      const q = 17.5; B(15.5 + q, 23 + q, 0, 4.2, 15.5 + q, 23 + q); B(15.3 + q, 23.2 + q, 4.2, 4.5, 15.3 + q, 23.2 + q); B(18.6 + q, 23.2 + q, 4.5, 8.2, 18.6 + q, 23.2 + q); B(12.6 + q, 15.4 + q, 0, 2.2, 18 + q, 22.4 + q); const p = P(20.9 + q, 20.9 + q); fire(p[0], 8.2, p[1], 1.25); B(20.1 + q, 21.7 + q, 8.2, 9.9, 20.1 + q, 21.7 + q, { noPortal: true, noHook: true }); }
+    { const t = 1.41; for (const [a, b] of [[P(11.6, 11.6), P(21.2, 21.2)], [P(0, 44), P(0, 30)]]) L.pad(a[0], 0, a[1], [(b[0] - a[0]) / t, 28, (b[1] - a[1]) / t]); } // up onto the gates
+    // two wooden scaffolds, two fallen columns, crates
+    for (const [a0, a1, o0, o1, y] of [[-32, -27, 44, 49, 9.9], [46, 50, 15, 20, 12.9]]) { B(a0, a1, y - .5, y, o0, o1); for (const a of [a0 + .15, a1 - .55]) for (const o of [o0 + .15, o1 - .55]) B(a, a + .4, 0, y - .5, o, o + .4, no); }
+    for (const [x, y] of [[0, 2], [38.2, 43.2]]) B(-14.9 + x, -13.5 + x, 0, 1.45, 9.4 + y, 14.2 + y); for (const [x, y] of [[0, 33], [10, -9]]) B(3.6 + x, 6.6 + x, 0, 1.35, 26.2 + y, 27.4 + y);
+    for (const [x, o] of [[30, 50], [-17, 56]]) { // a tall column with a soldier on top and an arm to each side, a ring on both
+      B(x - 1.6, x + 1.6, 0, 2.6, o - 1.6, o + 1.6); B(x - .95, x + .95, 2.6, 15, o - .95, o + .95); B(x - 1.45, x + 1.45, 15, 15.8, o - 1.45, o + 1.45); B(x - .7, x + .7, 15.8, 20.2, o - .7, o + .7, no); B(x - 3.8, x + 3.8, 13.3, 13.7, o - .2, o + .2, no); for (const s of [-1, 1]) { const [px, d] = P(x + s * 3.4, o); L.anchor(px, 11.6, d); } }
+    for (const s of [-37.5, -7.5, 7.5, 37.5]) { const [x2, d2] = P(...pol(s, 34.6 + D)); fire(x2, 6, d2); L.b(x2 - .6, x2 + .6, 6, 7.5, d2 - .6, d2 + .6, 'stone', { noPortal: true, noHook: true }); } // fires over the doors
+  }
+  // rings on long ropes, always right under one of the ropes that hold up the big ring; none in front of the TV
+  L.anchor(0, 27, 0); for (let j = 0; j < 8; j++) { const [x, d] = pol(22.5 + j * 45, 17); L.anchor(x, 19, d); }
+  for (let j = 0; j < 12; j++) for (const [g, r, y] of [[7.5, 40, j % 2 ? 17 : 21], [22.5, 53, j % 2 ? 20 : 16], [7.5, 63, j % 2 ? 19 : 15]]) { const q = g + j * 30; if (Math.abs(q - 180) < 10) continue; const [x, d] = pol(q, r); L.anchor(x, y, d); }
+  // on the sand, just outside the ring of gates. Everybody looks at the sword
+  L.spawns = [0, 1, 2, 3].flatMap(k => [at(k, -13, 43), at(k, 29, 29)]).map(([x, d]) => ({ p: [x, 0, -d], yaw: Math.atan2(x, -d) }));
+  L.tv = { pos: [0, 19.2, 71.6], tilt: -.10, scale: .8 }; L.dummies = { pos: [0, 18.6, -71.6], tilt: .10, yaw: Math.PI, scale: .8 }; /* in front of the invisible wall, or no click reaches them */ for (let i = 0; i < 12; i++) L.targets.push({ path: [[0, 0, -20]], speed: 0, slot: true }); L.spots = [[0, 15], [-15, 1], [15, -1], [0, -15], [-19, 18], [19, -18], [22, 3], [-22, -4], [5, 40], [-5, -40], [40, 6], [-36, -16], [17, -40], [-17, 40]];
   return L;
 }
 
