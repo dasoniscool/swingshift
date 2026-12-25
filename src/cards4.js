@@ -125,5 +125,5 @@ export const FOURTH = [
 // the older cards that work without a gun
 export const OLD = new Set(('big feather vampire phoenix shield moon double glass berserk martyr harpoon tiny stomp regen fists jet rush sky thorns dash rope soap exec stunt crit dodge low payback jab ' +
   'ember mark domino soul confetti interest vertigo underdog collector hotfeet blackice clap devil blur metal blink icewall timeout rewind push smoke fireside magnet adrenal angel gust body blades upper liverope wreck sonar ' +
-  'dejavu airmail papercut guillo fingers rust blood grudge bounty giants cornered tailwind cling trophy lap grave pogo glider freight jetpack springs phase bungee warmup drift skater whirl dive tramp lift brolly mirror curse walk energy igloo gavel balloons human tea ' +
+  'dejavu airmail papercut guillo fingers rust blood grudge bounty giants cornered tailwind cling trophy lap grave pogo glider freight springs phase bungee warmup drift skater whirl dive tramp lift brolly mirror curse walk energy igloo gavel balloons human tea ' +
   'karma turtle wrap ink nope laststand insure collar weather payplan kevlar petrock fairy cold knuckle bloodbank clothes steady papertiger travel').split(' '));
