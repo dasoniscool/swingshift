@@ -394,6 +394,48 @@ function canal() {
   spawns([[5, 4, 37], [-17, 4, 26], [21, 4, 16.5], [-20.5, 0, 6.5]]); L.target([[-10, 0, -10], [-10, 0, 9]], 2.6); L.target([[5, 4, 26], [5, 4, 20]], 2); L.target([[0, 10, -1.4], [0, 10, 1.4]], .8); L.target([[21.7, 11, -8], [21.7, 11, 22]], 3); L.target([[-17, 4, 23], [-17, 4, 29]], 2); L.target([[-14, 4, -36], [8, 4, -37]], 3); return L;
 }
 
+// The Colosseum: for blades only. A bowl of sand under the evening sun with the giant's sword in the middle, four gates with an axe swinging in
+// each, ramps up to a walkway all the way round, and the stands behind it. Only what you can bump into is here: the look of it is modelled and lit
+// in Blender (tools/outside/colosseum.py reads these boxes), what moves is in colo.js.
+function colosseum() {
+  const H = 38, N = 24, L = new Level('colosseum', 'Colosseum', { blurb: 'Blades only. Pick a melee weapon on the TV, mind the axes, please the crowd.', melee: true, own: true, baked: true, sandbox: true, start: [0, 6, -36], yaw: Math.PI, pitch: .28, killY: -30, fog: [0xe6b58c, 0], ring: 42, fly: [30, 19, 30], lobby: { at: [0, 13, 24], sway: 15, look: [0, 7, 0] } }), C = L.colo = { axes: [], spikes: [], fires: [], seats: [] };
+  L.b(-60, 60, -2, 0, -60, 60, 'sand', { noHook: true, sand: true }); L.b(-60, 60, H, H + 2, -60, 60, 'wall', { clip: true, noHook: true, noPortal: true });
+  const seg = (r0, r1, y0, y1, o = {}, n = N, pick = () => true) => { for (let i = 0; i < n; i++) { if (!pick(i)) continue; const a = i / n * Math.PI * 2, r = (r0 + r1) / 2; L.boxes.push({ pos: [Math.sin(a) * r, (y0 + y1) / 2, -Math.cos(a) * r], size: [2 * r1 * Math.tan(Math.PI / n) + .02, y1 - y0, r1 - r0], rot: [0, -a, 0], c: 'stone', ...o }); } };
+  const pol = (deg, r) => [Math.sin(deg * Math.PI / 180) * r, Math.cos(deg * Math.PI / 180) * r];
+  // the wall round the sand with the walkway on top, the wall behind that; nobody climbs into the crowd. High up hangs a ring on ropes
+  seg(33, 39.6, 0, 6); seg(39.6, 40.2, 0, 7.5); seg(39.72, 40.6, 7.5, H, { clip: true, noHook: true, noWall: true, noClimb: true, noPortal: true }); seg(18.1, 18.7, 28.7, 29.3, { noPortal: true });
+  // ten rows of people, with stairs, doors and four statues in between: [x, y, z, facing, luck]
+  for (let k = 0; k < 10; k++) for (let i = 0; i < N; i++) { const r = 40.98 + k * 1.1, w = 2 * r * Math.tan(Math.PI / N), a = i / N * Math.PI * 2, n = Math.round(w / 1.22), m = i % 6; for (let j = 0; j < n; j++) { const s = Math.sin(i * 91.7 + k * 47.3 + j * 12.9) * 4375.5, q = s - Math.floor(s), u = ((j + .5) / n - .5) * w + (q - .6) * .3; if (q < .26 || Math.abs(u - (i % 2 ? -w : w) / 2) < 1.45 || (m === 1 || m === 5) && k > 1 && k < 7 && Math.abs(u) < 2.2 || m === 3 && k < 6 && Math.abs(u) < 3.5) continue; C.seats.push([Math.sin(a) * r + Math.cos(a) * u, 7.1 + k * .8, -Math.cos(a) * r + Math.sin(a) * u, Math.atan2(Math.sin(a), -Math.cos(a)), q]); } }
+  // the middle: two round steps, a giant's sword. You can stand on its guard and on its pommel
+  const clip = (x0, x1, y0, y1, d0, d1, o) => L.b(x0, x1, y0, y1, d0, d1, 'stone', { noPortal: true, ...o }), round = (R, y0, y1) => { for (let i = 0; i < 8; i++) L.boxes.push({ pos: [0, (y0 + y1) / 2, 0], size: [2 * R * Math.tan(Math.PI / 16), y1 - y0, 2 * R], rot: [0, -i * Math.PI / 8, 0], c: 'stone' }); }; round(7, 0, .55); round(4.6, .55, 1.15);
+  clip(-.92, .92, 1.15, 10.8, -.24, .24); clip(-2.75, 2.75, 10.72, 11.3, -.42, .42); clip(-.45, .45, 11.3, 14.5, -.45, .45); clip(-1.5, 1.5, 1.15, 1.75, -1.4, 1.4);
+  const rampX = (d0, d1, x0, y0, x1, y1, t = 1) => { const a = Math.atan2(y1 - y0, x1 - x0), W = Math.hypot(x1 - x0, y1 - y0); L.boxes.push({ pos: [(x0 + x1) / 2 + Math.sin(a) * t / 2, (y0 + y1) / 2 - Math.cos(a) * t / 2, -(d0 + d1) / 2], size: [W, t, d1 - d0], rot: [0, 0, a], c: 'stone' }); };
+  const at = (k, a, o) => [[a, o], [o, -a], [-a, -o], [-o, a]][k], fire = (x, y, d, s = 1) => C.fires.push([x, y + 1.38 * s, -d, s]);
+  for (let k = 0; k < 4; k++) {
+    const B = (a0, a1, y0, y1, o0, o1, e) => { const p = at(k, a0, o0), q = at(k, a1, o1); return L.b(Math.min(p[0], q[0]), Math.max(p[0], q[0]), y0, y1, Math.min(p[1], q[1]), Math.max(p[1], q[1]), 'stone', e); }, P = (a, o) => at(k, a, o), no = { noPortal: true };
+    // a gate with an axe in it
+    for (const s of [-1, 1]) { B(s * 8.3 - 1.02, s * 8.3 + 1.02, 0, 10.7, 13.98, 16.02, no); B(s * 8.3 - 1.4, s * 8.3 + 1.4, 10.65, 11, 13.6, 16.4, no); }
+    B(-10, 10, 11, 12.3, 13.7, 16.3); B(-10.15, 10.15, 12.3, 12.62, 13.55, 16.45); { const p = P(0, 15), q = P(1, 15); C.axes.push({ p: [p[0], 11, -p[1]], dir: [q[0] - p[0], -(q[1] - p[1])], w: 1.75, ph: k * Math.PI / 2, s: .85 }); }
+    // the ramp behind it, up to the walkway, filled in underneath
+    [() => L.ramp(-3.2, 3.2, 18.6, 0, 30, 6, 'stone', 1), () => rampX(-3.2, 3.2, 18.6, 0, 30, 6), () => L.ramp(-3.2, 3.2, -30, 6, -18.6, 0, 'stone', 1), () => rampX(-3.2, 3.2, -30, 6, -18.6, 0)][k](); B(-3.2, 3.2, 0, 5.99, 30, 33.4); for (let i = 1; i < 6; i++) B(-3.2, 3.2, 0, i - .03, 18.6 + i * 1.9, 18.6 + (i + 1) * 1.9); B(-3.2, -2.8, 6, 7, 30, 32.8); B(2.8, 3.2, 6, 7, 30, 32.8);
+    // on one side of it spikes, on the other a wall of planks to run along
+    { const p = P(9.2, 24.5), q = P(-10.4, 20.5); C.spikes.push({ p: [p[0], 0, -p[1]], ph: k * 1.4 }, { p: [q[0], 0, -q[1]], ph: k * 1.4 + 2.9 }); }
+    B(-7.6, -6.6, 1.3, 8.4, 20, 30); for (const o of [20.2, 24.8, 29.4]) B(-7.4, -6.8, 0, 1.3, o, o + .4, no);
+    // a tower in every corner: a step, a block, a taller block with a fire
+    B(15.5, 23, 0, 4.2, 15.5, 23); B(15.3, 23.2, 4.2, 4.5, 15.3, 23.2); B(18.6, 23.2, 4.5, 8.2, 18.6, 23.2); B(12.6, 15.4, 0, 2.2, 18, 22.4); { const p = P(20.9, 20.9); fire(p[0], 8.2, p[1], 1.25); B(20.1, 21.7, 8.2, 9.9, 20.1, 21.7, { noPortal: true, noHook: true }); }
+    { const p = P(11.6, 11.6), q = P(6.4, 15), t = 1.62; L.pad(p[0], 0, p[1], [(q[0] - p[0]) / t, 26.6, (q[1] - p[1]) / t]); } // up onto the gate
+    // two wooden scaffolds, things to hold on to, a fallen column, crates
+    for (const [a0, a1, o0, o1, y] of [[-13.5, -8.5, 24.5, 29.5, 9.9], [24.6, 28.6, 9, 14, 12.9]]) { B(a0, a1, y - .5, y, o0, o1); for (const a of [a0 + .15, a1 - .55]) for (const o of [o0 + .15, o1 - .55]) B(a, a + .4, 0, y - .5, o, o + .4, no); }
+    { const p = P(-11, 27), q = P(13, 13); L.anchor(p[0], 17.5, p[1]); L.anchor(q[0], 21, q[1]); } B(-14.9, -13.5, 0, 1.45, 9.4, 14.2); B(3.6, 6.6, 0, 1.35, 26.2, 27.4);
+    for (const s of [-1, 1]) { const [x2, d2] = P(...pol(s * 15, 34.6)); fire(x2, 6, d2); L.b(x2 - .6, x2 + .6, 6, 7.5, d2 - .6, d2 + .6, 'stone', { noPortal: true, noHook: true }); } // fires over the doors
+  }
+  L.anchor(0, 22, 0);
+  // floor: in front of a door. Walkway: between two banners. Everybody looks at the sword
+  L.spawns = [0, 1, 2, 3].flatMap(k => [[...at(k, -6.2, 30.6), 0], [...at(k, ...pol(45, 35.6)), 6]]).map(([x, d, y]) => ({ p: [x, y, -d], yaw: Math.atan2(x, -d) }));
+  L.tv = { pos: [0, 19.4, 44], tilt: -.16, scale: .5 }; L.dummies = { pos: [0, 19.4, -44], tilt: .16, yaw: Math.PI, scale: .62 }; for (let i = 0; i < 12; i++) L.targets.push({ path: [[0, 0, -20]], speed: 0, slot: true }); L.spots = [[0, 11], [-11, 1], [11, -1], [0, -11], [-6, 26.8], [6, -26.8], [27, 5.5], [-27, -5.5], [15, 11], [-15, -11], [11, -16], [-11, 16], [9, 0], [-9, 9]];
+  return L;
+}
+
 function menu() {
   const L = new Level('menu', 'menu', { start: [0, 0, 0], hidden: true, fog: [0x26323f, .012] });
   L.room(-11, 11, 0, 9.5, -3, 14, { skip: 'B', floor: 'floor', top: 'white' });
@@ -408,5 +450,5 @@ function menu() {
 }
 // Coordinates are rounded because Math.sin and friends differ in the last digit between Node and browsers, which would invalidate the pre-baked lightmaps.
 const r5 = a => a.map(n => typeof n === 'number' ? Math.round(n * 1e5) / 1e5 + 0 : n), tidy = f => () => { const L = f(); for (const b of L.boxes) { b.pos = r5(b.pos); b.size = r5(b.size); if (b.rot) b.rot = r5(b.rot); } for (const l of L.lights) { l.pos = r5(l.pos); l.size = r5(l.size); l.p = r5([l.p])[0]; } return L; };
-export const makers = Object.fromEntries(Object.entries({ first, warehouse, shaft, overtime, sandbox, range, arena, crossroads, skyline, fairground, foundry, canal, menu }).map(([k, f]) => [k, tidy(f)]));
-export const order = ['first', 'warehouse', 'shaft', 'overtime', 'sandbox', 'range', 'fairground', 'foundry', 'canal'], MAPS = ['arena', 'crossroads', 'skyline', 'fairground', 'foundry', 'canal']; // MAPS: what a multiplayer room can choose from
+export const makers = Object.fromEntries(Object.entries({ first, warehouse, shaft, overtime, sandbox, range, arena, crossroads, skyline, fairground, foundry, canal, colosseum, menu }).map(([k, f]) => [k, tidy(f)]));
+export const order = ['first', 'warehouse', 'shaft', 'overtime', 'sandbox', 'range', 'colosseum', 'fairground', 'foundry', 'canal'], MAPS = ['arena', 'crossroads', 'skyline', 'fairground', 'foundry', 'canal'], ROOMS = [...MAPS, 'colosseum']; // MAPS: what a multiplayer room can choose from

@@ -1,6 +1,6 @@
 // The kunai: it takes the place of the punch. Tap F to cut, hold it to keep cutting, tap twice quickly to throw. A thrown one flies at the speed of a Light Speed bullet,
 // dead straight for a good while, then runs out of push and drops. It stays stuck in whatever it hits: a wall, the floor, or somebody, who is poisoned by it.
-import * as T from 'three'; import { BIG } from './size.js'; import { portalRay } from './portals.js'; import { Targets } from './targets.js'; import { HITS, RELEASE } from './vmkunai.js';
+import * as T from 'three'; import { BIG, long } from './size.js'; import { portalRay } from './portals.js'; import { Targets } from './targets.js'; import { HITS, RELEASE } from './vmkunai.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = T.MathUtils.clamp, R = (a = 1) => (Math.random() * 2 - 1) * a, UP = V(0, 1, 0), FWD = V(0, 0, -1), Z = V(0, 0, 1), v1 = V(), v2 = V(), v3 = V(), v4 = V(), v5 = V(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), m1 = new T.Matrix4(), m2 = new T.Matrix4(), f2 = n => Math.round(n * 100) / 100, f3 = n => Math.round(n * 1000) / 1000;
 export const CUT = 30, THROW = 20, VENOM = 20, EVERY = .40, DOUBLE = .24, AGAIN = .66, REACHK = 4.1, SPEED = 456, STRAIGHT = 60, DRAG = 7, SPENT = 24, FALL = 34; // damage of a cut, of a thrown one, and of its poison; seconds between cuts, within which two taps are a throw, between throws; metres a cut reaches; metres per second (190 x 2.4, what the Light Speed card does to a bullet); metres before it starts to slow down and fall; the speed it slows down to
 export const SIZE = 1.62; const TIP = .2395 * SIZE, DEEP = .12, MAX = 18, STAY = 12, TILT = [-.36, -.26, 0], SIDE = [1, -1, 1], ARC = [0, .15, -.15, .32, -.32, .48, -.48, .60, -.60].flatMap(a => [[a, 0], [a, -.24], [a, .13], [a, -.46], [a, .26]]), THRUST = [0, .09, -.09].flatMap(a => [[a, 0], [a, -.12], [a, .08], [a, -.26]]), MARKS = [.8, 2, 4, 7, 11, 16, 28, 44], PTS = 34;
@@ -38,6 +38,7 @@ export class Kunai {
   tell(...a) { if (this.net) this.net.all('q', ['n', this.round, ...a]); }
   stop() { this.want = null; this.done = this.gone = true; this.G.vm?.kun?.drop(); }
   // F went down. The first tap always cuts at once; a second one right behind it turns into a throw
+  click() { if (this.want !== 'throw') { this.want = 'cut'; this.wT = .22; } }
   tap() { if (!this.St.kunai) return; const now = this.G.time; if (now - this.last < DOUBLE) { this.want = 'throw'; this.wT = .45; this.last = -9; } else { this.last = now; if (this.want !== 'throw') { this.want = 'cut'; this.wT = .22; } } }
   update(dt, alive, held) {
     const G = this.G; this.cd -= dt; this.cdT -= dt; this.t += dt; this.tt += dt; this.idle += dt; if (!alive || !this.St.kunai) { if (this.want || !this.done || !this.gone || G.vm?.kun?.on) this.stop(); return; }
@@ -52,7 +53,7 @@ export class Kunai {
   get more() { const St = this.St, pw = St.pw || {}; return 1 + .6 * (St.fists || 0) + .15 * (St.jab || 0) + .35 * (pw.upper || 0) + .9 * (pw.bayonet || 0); }
   // ── the blade comes through
   connect(n) {
-    const G = this.G, L = G.rules(), P = this.P, St = this.St; if (!L) return; const e = G.cam.position.clone(), d = P.look(), thrust = n === 2, reach = REACHK + (thrust ? .45 : 0) + (St.size - BIG > .01 ? .5 : 0), wall = G.W.ray(e, d, reach + .3), max = Math.min(reach, wall && !wall.box.glass ? wall.t + .25 : reach), right = V().crossVectors(d, UP); if (right.lengthSq() < 1e-6) right.set(1, 0, 0); right.normalize();
+    const G = this.G, L = G.rules(), P = this.P, St = this.St; if (!L) return; const e = G.cam.position.clone(), d = P.look(), thrust = n === 2, reach = (REACHK * long(this.St)) + (thrust ? .45 : 0) + (St.size - BIG > .01 ? .5 : 0), wall = G.W.ray(e, d, reach + .3), max = Math.min(reach, wall && !wall.box.glass ? wall.t + .25 : reach), right = V().crossVectors(d, UP); if (right.lengthSq() < 1e-6) right.set(1, 0, 0); right.normalize();
     const top = V().crossVectors(right, d).normalize(), side = right.multiplyScalar(Math.cos(TILT[n])).addScaledVector(top, Math.sin(TILT[n])), up = V().crossVectors(side, d).normalize(), hits = new Map(); if (up.y < 0) up.negate();
     for (const [a, b] of thrust ? THRUST : ARC) { const q = v1.copy(d).multiplyScalar(Math.cos(a)).addScaledVector(side, Math.sin(a)).addScaledVector(up, b).normalize().clone(), far = a || b ? G.W.ray(e, q, max) : null; for (const r of L.R.values()) { if (r.dead || hits.has(r.id)) continue; const h = r.av.ray(e, q, far && !far.box.glass ? Math.min(max, far.t + .2) : max, .27); if (h) hits.set(r.id, e.clone().addScaledVector(q, Math.max(h.t, .6))); } if (thrust && hits.size) break; }
     const pw = St.pw || {}, out = d.clone().setY(Math.max(d.y, .10)).normalize(), way = side.clone().multiplyScalar(SIDE[n]);

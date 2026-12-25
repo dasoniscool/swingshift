@@ -29,7 +29,7 @@ export class Player {
   // the jetpack stops lifting a little above the highest thing in the level, or nobody would ever come down
   get lid() { return this.world.lid ??= Math.max(...this.world.solids.map(b => b.c.y + b.h.y)) + 14; }
   // body changes from power cards
-  tune(b) { const s = b.size / BIG, t = T; this.K = { ...t, run: t.run * b.speed, wallSpeed: t.wallSpeed * b.speed, slideMax: t.slideMax * b.speed, jump: t.jump * b.jump, wallJumpUp: t.wallJumpUp * b.jump, wallUp: t.wallUp * b.jump, g: t.g * b.grav, r: t.r * s, h: t.h * s, hs: t.hs * s, eye: t.eye * s, eyeS: t.eyeS * s, max: 46 + 10 * (b.speed - 1) }; if (b.rope) { this.K.range *= 1 + .35 * b.rope; this.K.reel = 1 + .6 * b.rope; } if (b.soap) { this.K.slideFric = 0; this.K.slideMax *= 1 + .2 * b.soap; this.K.slideJump = 1 + .2 * b.soap; } this.airJumps = b.airJumps; this.airDashes = b.dash || 0; this.height = this.K.h; this.eye = this.K.eye; }
+  tune(b) { this.hook.cool = 0; this.hook.was = false; this.lim = b.melee ? { max: b.hookMax, cool: b.hookCool } : null; const s = b.size / BIG, t = T; this.K = { ...t, run: t.run * b.speed, wallSpeed: t.wallSpeed * b.speed, slideMax: t.slideMax * b.speed, jump: t.jump * b.jump, wallJumpUp: t.wallJumpUp * b.jump, wallUp: t.wallUp * b.jump, g: t.g * b.grav, r: t.r * s, h: t.h * s, hs: t.hs * s, eye: t.eye * s, eyeS: t.eyeS * s, max: 46 + 10 * (b.speed - 1) }; if (b.rope) { this.K.range *= 1 + .35 * b.rope; this.K.reel = 1 + .6 * b.rope; } if (b.soap) { this.K.slideFric = 0; this.K.slideMax *= 1 + .2 * b.soap; this.K.slideJump = 1 + .2 * b.soap; } this.airJumps = b.airJumps; this.airDashes = b.dash || 0; this.height = this.K.h; this.eye = this.K.eye; }
   forward(o = new Vector3()) { const c = Math.cos(this.pitch); return o.set(-Math.sin(this.yaw) * c, Math.sin(this.pitch), -Math.cos(this.yaw) * c); }
   sight(o = new Vector3()) { const y = this.yaw + (this.offY || 0), p = this.pitch + (this.offP || 0), c = Math.cos(p); return o.set(-Math.sin(y) * c, Math.sin(p), -Math.cos(y) * c); } // where the crosshair is, seen from the eyes (third.js sets the difference)
   eyePos(o = new Vector3()) { return o.copy(this.pos).setY(this.pos.y + this.eye); }
@@ -296,6 +296,8 @@ export class Player {
 
   stepHook(dt, inp) {
     const h = this.hook, pressed = inp.fire && !this.fireHeld; this.fireHeld = inp.fire; h.t += dt;
+    if (this.lim) { const on = h.state === 'on'; if (on && h.t >= this.lim.max) { this.emit('hookOut'); this.release(false); } if (h.was && h.state !== 'on') { h.cool = this.lim.cool * (h.part || 1); h.part = 0; } h.was = h.state === 'on'; if (h.cool > 0 && h.state !== 'on' && (h.cool -= dt) <= 0) { h.cool = 0; this.emit('hookUp'); } } // only blades: a short ride, then a long wait
+    if (pressed && inp.canHook && this.lim && h.cool > 0 && h.state !== 'on') { this.emit('hookDry'); return; }
     if (pressed && inp.canHook && (h.state === 'idle' || h.state === 'back')) {
       const a = this.aim(); h.t = 0; h.from.copy(this.chest(v1)); h.pos.copy(h.from);
       if (a) { h.state = 'fly'; h.target.copy(a.p); h.n.copy(a.n); h.anchor = a.anchor; h.box = a.box; h.dur = a.dist / this.K.hookSpeed; }

@@ -7,5 +7,5 @@ export function squeeze(b) {
 }
 export function web(page) {
   const D = 'dist/web/'; rmSync(D, { recursive: true, force: true }); const H = {}, Z = {}, put = (f, b) => { mkdirSync(D + 'public/' + f.split('/').slice(0, -1).join('/'), { recursive: true }); writeFileSync(D + 'public/' + f, b); H[f] = createHash('sha1').update(b).digest('hex').slice(0, 10); if (!f.endsWith('.json')) Z[f] = b.length; };
-  put('models.bin', squeeze(readFileSync('public/models.glb'))); for (const d of ['lights', 'kitchen', 'outside', 'street', 'garden']) if (existsSync('public/' + d)) for (const f of readdirSync('public/' + d)) put(d + '/' + f, readFileSync('public/' + d + '/' + f)); writeFileSync(D + 'index.html', page(`window.__WEB=1;window.__HASH=${JSON.stringify(H)};window.__SIZE=${JSON.stringify(Z)};`)); return [Z['models.bin'], Object.values(Z).reduce((a, b) => a + b, 0)];
+  put('models.bin', squeeze(readFileSync('public/models.glb'))); for (const d of ['lights', 'kitchen', 'outside', 'street', 'garden', 'colosseum']) if (existsSync('public/' + d)) for (const f of readdirSync('public/' + d)) put(d + '/' + f, readFileSync('public/' + d + '/' + f)); writeFileSync(D + 'index.html', page(`window.__WEB=1;window.__HASH=${JSON.stringify(H)};window.__SIZE=${JSON.stringify(Z)};`)); return [Z['models.bin'], Object.values(Z).reduce((a, b) => a + b, 0)];
 }

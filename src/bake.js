@@ -5,6 +5,7 @@ const srgb = h => [h >> 16 & 255, h >> 8 & 255, h & 255].map(v => (v /= 255) <= 
 // kind: 0 tiles, 1 checker, 2 wall-run panel, 3 plating (hook-proof), 4 void, 5 glowing trim, 6 small cube
 export const STYLES = {
   wall: [0xa3b6c6, 0, .1], floor: [0xdfe6ec, 0, .5], dark: [0x4c5665, 0, .1], white: [0xe8edf2, 0, .25], blue: [0x1478e6, 6, .25], red: [0xe8301c, 6, .25],
+  sand: [0xe2bd86, 7, .02], stone: [0xd8c6a6, 8, .10], brick: [0xb98f68, 8, .06],
   check: [0xb9c0c4, 1, .15], orange: [0xff7a1f, 2, .2], plate: [0x5a6678, 3, .15], void: [0x30090a, 4, .1], trimR: [0xff3018, 5, 0], trimC: [0x55dcff, 5, 0],
 };
 for (const k in STYLES) STYLES[k] = { col: srgb(STYLES[k][0]), kind: STYLES[k][1], gloss: STYLES[k][2] };

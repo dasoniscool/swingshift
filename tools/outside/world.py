@@ -279,6 +279,7 @@ def car(kind, col, x, z, yaw=0., y=0., plate='pl1', taxi=False, stripe=None):
     else: sb(f,r,.25,B-.08,W); sb(c0+.55,c1-.45,1.3,R,W*.84)
 # ── light unwrap: neighbouring faces that look the same way form one piece; pieces are packed in rows
 GRID = set('corepink petW petY petR petP petV petB stem lily iron black steel chrome brass bulb glow lit pane cGlass rub lampW lampR lampO tR tY tG leafcore hedge water copper'.split())
+SMALL = (.42,.02) # smaller pieces get their light from the grid
 def unwrap(o, SZ=4096, low={}, name='A'):
     me = o.data; nl = len(me.loops); np_ = len(me.polygons); no = np.empty(np_*3,'f4'); me.polygons.foreach_get('normal', no); no = no.reshape(-1,3); key = np.argmax(np.abs(no)+np.array([0,.001,.002],'f4'), 1); key = key*2+(no[np.arange(np_),key] > 0); st = np.empty(np_,'i4'); me.polygons.foreach_get('loop_start', st); tot = np.empty(np_,'i4'); me.polygons.foreach_get('loop_total', tot); lp = np.repeat(np.arange(np_), tot); e = np.empty(nl,'i4'); me.loops.foreach_get('edge_index', e); vi = np.empty(nl,'i4'); me.loops.foreach_get('vertex_index', vi); co = np.empty(len(me.vertices)*3,'f4'); me.vertices.foreach_get('co', co); co = co.reshape(-1,3); mi = np.empty(np_,'i4'); me.polygons.foreach_get('material_index', mi)
     od = np.argsort(e, kind='stable'); a, b = od[:-1], od[1:]; same = (e[a] == e[b]) & (key[lp[a]] == key[lp[b]]) & (mi[lp[a]] == mi[lp[b]]); A, B = lp[a[same]], lp[b[same]]; lab = np.arange(np_)
@@ -286,7 +287,7 @@ def unwrap(o, SZ=4096, low={}, name='A'):
         m = np.minimum(lab[A], lab[B]); n = lab.copy(); np.minimum.at(n, A, m); np.minimum.at(n, B, m); n = n[n]
         if (n == lab).all(): break
         lab = n
-    un, cid = np.unique(lab, return_inverse=True); ax = key[un]//2; lc = cid[lp]; P = co[vi]; pa = np.array([1,0,0])[ax][lc]; pb = np.array([2,2,1])[ax][lc]; uv = np.stack([P[np.arange(nl),pa], P[np.arange(nl),pb]], 1); K = len(un); lo = np.full((K,2),1e9); np.minimum.at(lo, lc, uv); hi = np.full((K,2),-1e9); np.maximum.at(hi, lc, uv); dn = np.array([low.get(m.name if m else '', 1.) for m in me.materials] or [1.])[mi[un]]; sz = (hi-lo)*dn[:,None]; off = np.array([m.name in GRID if m else False for m in me.materials])[mi[un]] | ((hi-lo).max(1) < .42) | ((hi-lo).prod(1) < .02); uv = (uv-lo[lc])*dn[lc][:,None]; tall = sz[:,1] > sz[:,0]; uv[tall[lc]] = uv[tall[lc]][:,::-1]; sz[tall] = sz[tall][:,::-1]; od = np.argsort(-sz[:,1]); od = od[~off[od]]; W, H = sz[od,0].tolist(), sz[od,1].tolist(); pad = 3.2/SZ
+    un, cid = np.unique(lab, return_inverse=True); ax = key[un]//2; lc = cid[lp]; P = co[vi]; pa = np.array([1,0,0])[ax][lc]; pb = np.array([2,2,1])[ax][lc]; uv = np.stack([P[np.arange(nl),pa], P[np.arange(nl),pb]], 1); K = len(un); lo = np.full((K,2),1e9); np.minimum.at(lo, lc, uv); hi = np.full((K,2),-1e9); np.maximum.at(hi, lc, uv); dn = np.array([low.get(m.name if m else '', 1.) for m in me.materials] or [1.])[mi[un]]; sz = (hi-lo)*dn[:,None]; off = np.array([m.name in GRID if m else False for m in me.materials])[mi[un]] | ((hi-lo).max(1) < SMALL[0]) | ((hi-lo).prod(1) < SMALL[1]); uv = (uv-lo[lc])*dn[lc][:,None]; tall = sz[:,1] > sz[:,0]; uv[tall[lc]] = uv[tall[lc]][:,::-1]; sz[tall] = sz[tall][:,::-1]; od = np.argsort(-sz[:,1]); od = od[~off[od]]; W, H = sz[od,0].tolist(), sz[od,1].tolist(); pad = 3.2/SZ
     def rows(k):
         x = y = h = 0.; out = []
         for w, t in zip(W, H):
@@ -299,7 +300,7 @@ def unwrap(o, SZ=4096, low={}, name='A'):
         return out
     lo_, hi_ = 0., .2
     for _ in range(15): k = (lo_+hi_)/2; lo_, hi_ = (k, hi_) if rows(k) else (lo_, k)
-    pos = np.zeros((K,2)); pos[od] = rows(lo_); uv = uv*lo_+pos[lc]+pad/2; uv[off[lc]] = 0; l = me.uv_layers.get(name) or me.uv_layers.new(name=name); l.data.foreach_set('uv', uv.astype('f4').ravel()); print(o.name, 'pieces', len(od), 'of', K, 'light texels per metre', round(lo_*SZ,1))
+    pos = np.zeros((K,2)); pos[od] = rows(lo_); od2 = np.argsort(-(hi-lo).prod(1)*dn**2*(~off)); print('biggest', [(me.materials[mi[un[i]]].name, [round(float(q),1) for q in (hi-lo)[i]*dn[i]]) for i in od2[:14]]); uv = uv*lo_+pos[lc]+pad/2; uv[off[lc]] = 0; l = me.uv_layers.get(name) or me.uv_layers.new(name=name); l.data.foreach_set('uv', uv.astype('f4').ravel()); print(o.name, 'pieces', len(od), 'of', K, 'light texels per metre', round(lo_*SZ,1))
 def finish(name, size, spawn, low={}, extra={}, cull=True):
     coll = C().collection; print('shapes', len(OB), round(time.time()-T0)); r = geo.join('Room', OB, M, lambda top, n: (n[:,2] < -.9) & (top < .06)); print('joined', round(time.time()-T0)); unwrap(r, low=low); print('unwrapped', round(time.time()-T0))
     if GL: gl = geo.join('Glass', GL, M); gl.data.uv_layers.new(name='A')

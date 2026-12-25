@@ -16,6 +16,7 @@ const fall = (c, g, o) => { const { S, X, G } = c, y0 = o.y ?? c.seed % 6; S.dis
 const me = c => c.X.self(), lifted = (c, v) => { const P = c.X.P; if (P.hook.state === 'on') P.release(false); P.jumpCut = false; P.vel.y = v; P.onGround = P.sliding = false; P.noSnap = .2; }, icons = (c, n, p, k, o) => { for (let i = 0; i < k; i++) c.S.icon(n, h(R(.5), p).add(V(R(.5), 0, R(.5))), { size: .14, vy: 1.2, life: .8, ...o }); };
 const bill = (c, p, n, s, a, o = {}) => c.S.icon(n, p, { size: s, life: .05, col: a, ...o }); // a picture that is drawn anew every frame
 
+export const K3 = { shake, flat, every, PARTY, say, yaw, h, pop, out, col, near, dust, hurt, fly, fall, me, bill };
 export const BOOK3 = {
   // ── what a hit does
   piano(c) { const g = c.S.ground(c.p, 12); say(c, 'fall', g, 90); fall(c, g, { n: 'piano', t: .85, h: 22, r: 2.2, s: 1.15, dmg: 38 * c.k, kick: 6, stay: 2, lie: .16, lie2: .1, sh: 1, land: () => { say(c, 'anvil', g, 120, .8); say(c, 'bell', g, 120, 1.6); say(c, 'quake', g, 90, .5); c.S.burst('note', h(1.2, g), 18, 8, { size: .28, cols: PARTY.map(q => q.map(v => v * 1.4)), glow: .4, up: 5, g: 5, life: 1.3 }); for (let i = 0; i < 9; i++) c.S.burst('sq', h(1, g), 1, 8, { size: .2, col: i % 2 ? [.08, .08, .1] : [1.2, 1.15, 1.05], g: 16, up: 5, w: 12, life: 1.1 }); } }); },

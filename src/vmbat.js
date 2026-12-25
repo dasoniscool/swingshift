@@ -1,4 +1,5 @@
 // The bat in your own hands: both fists around the tape, cocked over the shoulder while it charges, then one long swing from right to left.
+import { settle, grow } from './carry.js';
 import * as T from 'three'; import { Hand, Track, solid } from './rig.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = T.MathUtils.clamp, sm = u => { u = cl(u, 0, 1); return u * u * (3 - 2 * u); }, Q = (x, y, z, o = 'YXZ') => new T.Quaternion().setFromEuler(new T.Euler(x, y, z, o)), TIP = .755, MID = .30, S = 22;
 // how far round the barrel is: -PI/2 points right, 0 straight ahead (the moment it connects, 90 ms in), PI/2 left
@@ -9,7 +10,7 @@ export function swingAt(t, tilt, c, p, b) {
   const th = ROUND.at(t)[0], a = sm(t / .034), f = sm((t - .20) / .13), K = cocked(c), s = Math.sin(th), k = Math.cos(th); b.set(-s, .13 + .05 * s, -k); p.set(.045 - s * .19, -.170 + Math.abs(s) * .02, -.40 - k * .10); b.applyAxisAngle(Z, tilt); p.y += .17; p.applyAxisAngle(Z, tilt * .45); p.y -= .17;
   if (a < 1) { p.lerp(K[0], 1 - a); b.lerp(K[1], 1 - a); } if (f > 0) { p.lerp(F0, f); b.lerp(F1, f); } b.normalize();
 }
-const F0 = V(-.205, -.075, -.40), F1 = V(-.50, .66, .52).normalize(), cocked = c => [V(...lerp([.150, -.205, -.50], [.205, -.128, -.450], c)), V(...lerp([-.16, .93, -.34], [.36, .84, .34], c)).normalize()];
+const REST = [V(.235, -.315, -.52), V(.34, .74, -.58).normalize()], /* carried all the time in melee: low and to the side, out of your sight */ F0 = V(-.205, -.075, -.40), F1 = V(-.50, .66, .52).normalize(), cocked = c => [V(...lerp([.150, -.205, -.50], [.205, -.128, -.450], c)), V(...lerp([-.16, .93, -.34], [.36, .84, .34], c)).normalize()];
 // the wrists stay below and behind the handle; at contact they come round to the right, so the lower hand is palm up and the other palm down
 const hint = (b, out) => { const d = Math.exp(-((Math.atan2(-b.x, -b.z) / .75) ** 2)) * (b.z < 0 ? 1 : 0) * (1 - Math.max(b.y, 0)); return out.set(.85 * d, -.42, 1); };
 export class BatView {
@@ -29,12 +30,13 @@ export class BatView {
     this.L = one(1, -.026); this.R = one(-1, .066);
   }
   get low() { return sm(this.w); }
-  raise() { this.on = true; this.t = 9; this.c = this.k = 0; this.gl = 9; } drop() { this.on = false; } glint() { this.gl = 0; this.vm.dip.v += .35; }
-  swing(tilt, c) { this.t = 0; this.tilt = tilt; this.k = Math.max(this.k, c); this.kc = c; this.on = true; this.w = Math.max(this.w, .8); this.arc.material.uniforms.sd.value = Math.random() * 9; }
+  raise() { this.on = true; this.t = 9; if (this.vm.keep !== 'bat') this.mx = 0; this.c = this.k = 0; this.gl = 9; } drop() { this.on = false; } glint() { this.gl = 0; this.vm.dip.v += .35; }
+  swing(tilt, c) { this.t = 0; this.mx = 0; this.tilt = tilt; this.k = Math.max(this.k, c); this.kc = c; this.on = true; this.w = Math.max(this.w, .8); this.arc.material.uniforms.sd.value = Math.random() * 9; }
   hit(c) { this.jolt = 1; this.vm.roll.v += 2.2 * c + .6; this.vm.dip.v -= 1.2 * c; }
   update(dt, o) {
-    const vm = this.vm, K = this.K; this.time += dt; this.t += dt; const sw = this.t < 1; if (sw && this.t > END) this.on = false; this.w = cl(this.w + (this.on ? dt / .11 : -dt / .15), 0, 1); K.visible = this.w > 0; if (!K.visible) { this.arc.visible = this.air.visible = this.star.visible = false; this.t = Math.max(this.t, 1); this.k = 0; return; }
-    const p = V(), b = V(), h = V(); let c = this.k = sw ? this.k : this.k + (this.c - this.k) * (1 - Math.exp(-22 * dt)); if (sw) swingAt(this.t, this.tilt, this.kc, p, b); else { const q = cocked(sm(c)); p.copy(q[0]); b.copy(q[1]); const br = Math.sin(this.time * 2.1) * .004, full = c > .985 ? 1 : c * .25; p.y += br; p.x += Math.sin(this.time * 71) * .0011 * full; b.x += Math.sin(this.time * 63) * .0050 * full + Math.sin(this.time * 2.6) * .02 * c; b.z += Math.cos(this.time * 57) * .0045 * full; b.normalize(); }
+    const vm = this.vm, K = this.K; this.time += dt; this.t += dt; const keep = vm.keep === 'bat'; if (keep) { grow(this.model, vm.long); if (!this.on) { this.on = true; this.c = 0; } if (this.t < 1 && this.t > END && this.lp) { settle.from(this, this.lp, this.lb); this.t = 9; this.c = this.k = 0; } } else if (this.model.userData.z0) grow(this.model, 1); const sw = this.t < 1; if (sw && this.t > END) this.on = false; this.w = cl(this.w + (this.on ? dt / .11 : -dt / .15), 0, 1); K.visible = this.w > 0; if (!K.visible) { this.arc.visible = this.air.visible = this.star.visible = false; this.t = Math.max(this.t, 1); this.k = 0; return; }
+    const p = V(), b = V(), h = V(); let c = this.k = sw ? this.k : this.k + (this.c - this.k) * (1 - Math.exp(-22 * dt)); if (sw) swingAt(this.t, this.tilt, this.kc, p, b); else { const q = cocked(sm(c)); p.copy(q[0]); b.copy(q[1]); if (keep) { const w = 1 - sm(Math.min(c * 2.5, 1)); p.lerp(REST[0], w); b.lerp(REST[1], w).normalize(); } const br = Math.sin(this.time * 2.1) * .004, full = c > .985 ? 1 : c * .25; p.y += br; p.x += Math.sin(this.time * 71) * .0011 * full; b.x += Math.sin(this.time * 63) * .0050 * full + Math.sin(this.time * 2.6) * .02 * c; b.z += Math.cos(this.time * 57) * .0045 * full; b.normalize(); }
+    settle.vecs(this, dt, p, b); (this.lp ||= V()).copy(p); (this.lb ||= V()).copy(b);
     this.jolt *= Math.exp(-15 * dt); if (this.jolt > .01) { const j = this.jolt, a = this.time * 190; p.x += Math.sin(a) * .010 * j; p.z += .045 * j; b.y += Math.sin(a * 1.3) * .05 * j; b.normalize(); }
     const calm = sw && this.t < .2 ? .35 : 1, r = 1 - sm(this.w); p.x += (o.bx * 1.2 + o.sx) * calm + r * .10; p.y += (o.by * 1.2 + o.sy + o.vy + o.dip * .1) * calm + o.pop * .04 - r * .62; p.z += r * .10; b.applyAxisAngle(Z, -o.roll * .45 * calm); if (r > 0) { b.x += r * .5; b.z -= r * .4; b.normalize(); }
     const z = hint(b, h); z.addScaledVector(b, -z.dot(b)).normalize(); const x = V().crossVectors(b, z), mt = new T.Matrix4().makeBasis(x, b, z); K.position.copy(p); K.quaternion.setFromRotationMatrix(mt); K.updateMatrixWorld(true);

@@ -1,6 +1,6 @@
 // The sun axe: it takes the place of the punch. Hold F and it burns itself into your hands and heats up, let go and it comes down. Fully charged it kills in one hit;
 // if that swing finds nobody, the sun on its point tears loose instead and drifts off, slowly, burning whoever stays near it.
-import * as T from 'three'; import { sunMesh, N3, FIRE, clock } from './sun.js'; import { Quads } from './plasma.js'; import { BIG } from './size.js'; import { still, ease } from './still.js'; import { REACHB } from './bat.js'; import { lamp, SUNLIT } from './targets.js'; import { HIT, END } from './vmaxe.js';
+import * as T from 'three'; import { sunMesh, N3, FIRE, clock } from './sun.js'; import { Quads } from './plasma.js'; import { BIG, long } from './size.js'; import { still, ease } from './still.js'; import { REACHB } from './bat.js'; import { lamp, SUNLIT } from './targets.js'; import { HIT, END } from './vmaxe.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = T.MathUtils.clamp, R = (a = 1) => (Math.random() * 2 - 1) * a, UP = V(0, 1, 0), DOWN = V(0, -1, 0), v1 = V(), v2 = V(), v3 = V(), mix = (a, b, k) => a + (b - a) * k, f2 = n => Math.round(n * 100) / 100, f3 = n => Math.round(n * 1000) / 1000;
 export const CHARGE = 2.2, RAISE = .34, REST = 1.05, REACHX = REACHB * 1.25, FULL = 150; // seconds to a full charge, the shortest wind-up, before the next one; how far it reaches (metres); what a fully charged hit takes
 export const SUN = { speed: 5.5, life: 5, r: .52, area: 3.2, tick: .25, near: 8, far: 3.5 }; // the little sun: metres per second, seconds, its size, how far it burns, how often, and how much each time (right next to it, at the edge)
@@ -45,7 +45,7 @@ export class Axe {
   }
   // ── the moment the edge comes through
   connect() {
-    const G = this.G, L = G.rules(), St = this.St, c = this.c, e = G.cam.position.clone(), d = this.P.look(), rt = V().crossVectors(d, UP); if (!L) return; if (rt.lengthSq() < 1e-6) rt.set(1, 0, 0); rt.normalize(); const up = V().crossVectors(rt, d).normalize(), wall = G.W.ray(e, d, REACHX + .4), max = Math.min(REACHX, wall && !wall.box.glass ? wall.t + .3 : REACHX), hits = new Map(), cut = rt.clone().multiplyScalar(-Math.cos(this.tilt)).addScaledVector(up, -Math.sin(this.tilt));
+    const G = this.G, L = G.rules(), St = this.St, c = this.c, e = G.cam.position.clone(), d = this.P.look(), rt = V().crossVectors(d, UP); if (!L) return; if (rt.lengthSq() < 1e-6) rt.set(1, 0, 0); rt.normalize(); const up = V().crossVectors(rt, d).normalize(), wall = G.W.ray(e, d, (REACHX * long(this.St)) + .4), max = Math.min((REACHX * long(this.St)), wall && !wall.box.glass ? wall.t + .3 : (REACHX * long(this.St))), hits = new Map(), cut = rt.clone().multiplyScalar(-Math.cos(this.tilt)).addScaledVector(up, -Math.sin(this.tilt));
     for (const [a, b] of ARC) { const q = v1.copy(d).multiplyScalar(Math.cos(a)).addScaledVector(rt, Math.sin(a)).addScaledVector(up, b).normalize().clone(), far = a || b ? G.W.ray(e, q, max) : null; for (const r of L.R.values()) { if (r.dead || hits.has(r.id)) continue; const h = r.av.ray(e, q, far && !far.box.glass ? Math.min(max, far.t + .2) : max, .30); if (h) hits.set(r.id, { t: h.t, p: e.clone().addScaledVector(q, Math.max(h.t, .6)) }); } }
     const k = St.fists || 0, pw = St.pw || {}, more = 1 + .6 * k + .15 * (St.jab || 0) + .35 * (pw.upper || 0) + .9 * (pw.bayonet || 0), H = hitOf(c), out = d.clone().setY(Math.max(d.y, .16)).normalize(); this.more = more; let first = true;
     for (const [id, h] of hits) {
@@ -53,7 +53,7 @@ export class Axe {
       if (pw.upper) L.pw.cast('upper', h.p); if (!down) G.gore.hit(h.p, d, 'body', 1 + 1.6 * c, 1.4, cut); G.mark(false, true); this.bite(h.p, d, cut, c, first); if (this.net) this.net.all('q', ['a', this.round, 3, ...h.p.toArray().map(f2), ...d.toArray().map(f3), ...cut.toArray().map(f3), f2(c)]); first = false;
     }
     if (hits.size) { G.au.play('axeHit', c); G.vm.axe.hit(c); this.P.freeze(.08 + .11 * c); G.C.shake += .4 + .7 * c; if (hits.size > 1) G.call('CLEAN SWEEP'); return; }
-    const near = wall && wall.t < REACHX * .62; if (G.gore.graze(e, d, max, 90, true)) { G.au.play('axeHit', c * .5); this.bite(e.clone().addScaledVector(d, 1.4), d, cut, c * .5, false); this.P.freeze(.06); }
+    const near = wall && wall.t < (REACHX * long(this.St)) * .62; if (G.gore.graze(e, d, max, 90, true)) { G.au.play('axeHit', c * .5); this.bite(e.clone().addScaledVector(d, 1.4), d, cut, c * .5, false); this.P.freeze(.06); }
     else if (near) { this.P.wall(wall, d, .7 + .7 * c); G.vm.axe.hit(.5 + .3 * c); G.au.play('axeWall', c); if (c > .3) this.scorch(wall.p, wall.n, c); }
     if (c >= 1) this.loose(e, d, wall, true);
   }

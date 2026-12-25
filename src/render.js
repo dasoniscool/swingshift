@@ -27,6 +27,8 @@ const worldMat = (map, fog) => new T.ShaderMaterial({
     else if(k<2.5){ float s=fract((vT.x+abs(fract(vT.y*.5)-.5)*1.6)*.55); float st=smoothstep(.5-fwidth(s),.5,s)*smoothstep(1.,1.-fwidth(s),s); c=mix(c,vec3(.95,.86,.74),st*.0+0.); c*=1.-.42*st; c*=1.-.6*grid(vT,.012); em=vC*.07; rel=relief(vT,.04,.0); }
     else if(k<3.5){ float g=grid(vT*.5,.012); vec2 q=abs(fract(vT*.5)-.5); float bolt=smoothstep(.028,.02,length(q-.44)); c*=.9+.16*h21(floor(vT*.5)); c*=1.-.75*g; c*=1.-.7*bolt; float ha=smoothstep(.46,.5,abs(fract((vT.x+vT.y)*2.)-.5)); c*=1.-.1*ha; rel=relief(vT*.5,.03,.03); }
     else if(k<4.5){ float g=grid(vT*.5,.02); em=vec3(1.,.07,.03)*(g*1.1+.10+.05*sin(time*1.6+vP.x*.2+vP.z*.13)); }
+    else if(k>7.5){ vec2 p=vT*vec2(.5,1.); p.x+=.5*mod(floor(p.y),2.); vec2 id=floor(p); float g=grid(p,.014); c*=.84+.26*h21(id); c*=.88+.20*vn(vT*2.3)+.10*vn(vT*9.); c*=1.-.62*g; rel=relief(p,.05,.05); } // courses of cut stone
+    else if(k>6.5){ float a=vn(vP.xz*.35)*.6+vn(vP.xz*1.3)*.4, b=vn(vP.xz*5.)*.5+vn(vP.xz*13.)*.5; float far=1.-smoothstep(6.,34.,length(vP-cameraPosition)); c*=.80+.26*a+.20*(b-.5)*far; float r=length(vP.xz), w=sin(r*5.2+a*7.)*.5+.5; c*=1.-.07*w*far; c=mix(c,c*vec3(.93,.80,.66),smoothstep(.55,.9,vn(vP.xz*.12+4.))); c+=.10*step(.985,h21(floor(vP.xz*46.)))*far; rel=vec2(b-.5,vn(vP.xz*5.+40.)-.5)*.5*far; } // raked sand
     else { float g=grid(vT,.016); vec2 e=min(fract(vT),1.-fract(vT)); c*=1.+.0*e.x; c=mix(c,c*1.9+.05,g*.65); rel=relief(vT,.05,.022); }
     vec3 N=normalize(vN); if(rel.x!=0.||rel.y!=0.){ vec3 px=dFdx(vP), py=dFdy(vP); vec2 tx=dFdx(vT), ty=dFdy(vT); float D=tx.x*ty.y-tx.y*ty.x; if(abs(D)>1e-12){ vec3 T=normalize((px*ty.y-py*tx.y)*sign(D)), B=normalize((py*tx.x-px*ty.x)*sign(D)); vec3 M=normalize(N-(T*rel.x+B*rel.y)*.55); light*=clamp(1.+1.15*dot(M-N,vec3(.42,.72,.55)),.45,1.7); N=M; } }
     if(fl.w>.001){ vec3 q=fl.xyz-vP; light+=flc*fl.w*(.25+.75*max(dot(N,normalize(q)),0.))/(1.+dot(q,q)*.3); } vec3 V=normalize(vP-cameraPosition), R=reflect(V,N); float dist=length(vP-cameraPosition);
@@ -71,8 +73,8 @@ export async function buildView(level, models, progress) {
   const mat = worldMat(tex, level.fog), mesh = new T.Mesh(g, mat); mesh.frustumCulled = false; root.add(mesh); v.mat = mat;
   const inst = (n, p, ry = 0, s = 1) => { const m = models[n].clone(); m.position.set(...p); m.rotation.y = ry; Array.isArray(s) ? m.scale.set(...s) : m.scale.setScalar(s); root.add(m); return m; }, still = []; // things that never move are merged at the end: one draw per material instead of one per object
 
-  for (const l of level.lights) { if (l.p <= 0) continue; const m = inst('Lamp', [l.pos[0], l.pos[1] + .1, l.pos[2]]); m.scale.set(l.size[0], 1, l.size[1]); still.push(m); }
-  const lights = level.lights.filter(l => l.p > 0).map(l => ({ p: new T.Vector3(...l.pos), l, d: 0 }));
+  for (const l of level.lights) { if (l.p <= 0 || l.fire) continue; const m = inst('Lamp', [l.pos[0], l.pos[1] + .1, l.pos[2]]); m.scale.set(l.size[0], 1, l.size[1]); still.push(m); }
+  const lights = level.lights.filter(l => l.p > 0 && !l.fire).map(l => ({ p: new T.Vector3(...l.pos), l, d: 0 }));
   v.sortLights = cam => { for (const l of lights) l.d = l.p.distanceToSquared(cam); lights.sort((a, b) => a.d - b.d); const n = mat.uniforms.nL.value = Math.min(MAXL, lights.length); for (let i = 0; i < n; i++) { const { l } = lights[i], k = Math.min(1.6, .8 + l.p * .15); mat.uniforms.lp.value[i].set(l.pos[0], l.pos[1], l.pos[2], l.size[0] * .44); mat.uniforms.lc.value[i].set(l.col[0] * k, l.col[1] * k, l.col[2] * k, l.size[1] * .44); } };
 
   // air: soft shafts under the lamps (one mesh) and dust that drifts around the camera (one draw)

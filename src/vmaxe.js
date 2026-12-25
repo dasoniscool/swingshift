@@ -1,4 +1,5 @@
 // The sun axe in your own hands. It burns itself into being, is heaved over the shoulder while the head heats up and a sun gathers on its point, and comes down with all its weight.
+import { settle, grow } from './carry.js';
 import * as T from 'three'; import { Hand, Track, solid } from './rig.js'; import { heat, blaze, band, sunMesh, HUBZ, TIPZ, EDGE, clock } from './sun.js'; import { Quads } from './plasma.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = T.MathUtils.clamp, sm = u => { u = cl(u, 0, 1); return u * u * (3 - 2 * u); }, lerp = (a, b, k) => a + (b - a) * k, Z = V(0, 0, 1), Y = V(0, 1, 0), v1 = V(), q1 = new T.Quaternion(), m4 = new T.Matrix4(), F = V(0, 0, -1), S0 = 30;
 export const HIT = .17, END = .90, HUB = -HUBZ, TIP = -TIPZ; // seconds from letting go: the edge arrives; it is gone
@@ -25,9 +26,9 @@ export class AxeView {
     this.R = one(-1, .004, .0190); this.L = one(1, .30, .0185);
   }
   get low() { return sm(this.w); } get tip() { return V(0, TIP + .02 + this.rad, 0); } get rad() { return .010 + .060 * sm((this.glow - .22) / .78) * (1 + .22 * this.pulse); }
-  raise() { this.on = true; if (this.w <= 0) this.R.fresh = this.L.fresh = true; this.t = 9; this.c = this.k = 0; this.up = 0; this.out = 1; this.gone = 0; this.vm.dip.v -= .7; } drop() { this.on = false; }
+  raise() { if (this.vm.keep === 'axe' && this.w > .5) { this.t = Math.max(this.t, 9); this.out = 1; this.gone = 0; return; } this.on = true; if (this.w <= 0) this.R.fresh = this.L.fresh = true; this.t = 9; this.c = this.k = 0; this.up = 0; this.out = 1; this.gone = 0; this.vm.dip.v -= .7; } drop() { this.on = false; }
   full() { this.pulse = 1; this.vm.dip.v += .55; this.jolt = .35; }
-  swing(tilt, c) { this.t = 0; this.tilt = tilt; this.kc = c; this.on = true; this.w = Math.max(this.w, .8); this.up = Math.max(this.up, .4); this.out = 1; this.arc.material.uniforms.sd.value = Math.random() * 40; const p = V(), b = V(), e = V(); holdAt(this.k, p, b, e); this.from = [p, b, e]; }
+  swing(tilt, c) { this.t = 0; this.mx = 0; this.tilt = tilt; this.kc = c; this.on = true; this.w = Math.max(this.w, .8); this.up = Math.max(this.up, .4); this.out = 1; this.arc.material.uniforms.sd.value = Math.random() * 40; const p = V(), b = V(), e = V(); holdAt(this.k, p, b, e); this.from = [p, b, e]; }
   let() { this.out = 0; } // the sun has left the point
   hit(c) { this.jolt = .6 + .5 * c; this.vm.roll.v += 2.6 * c + .8; this.vm.dip.v -= 1.8 * c; }
   // each hand turns round the shaft until its forearm comes from its own elbow
@@ -35,11 +36,12 @@ export class AxeView {
     v1.copy(elb).applyMatrix4(m4.copy(this.K.matrixWorld).invert()); v1.y -= y; const l = Math.hypot(v1.x, v1.z), a = Math.atan2(v1.x, v1.z), d = Math.atan2(Math.sin(a - h.turn), Math.cos(a - h.turn)); h.turn += d * (h.fresh ? 1 : (1 - Math.exp(-34 * dt)) * cl(l / .12, 0, 1)); h.fresh = false; q1.setFromAxisAngle(Y, h.turn); h.o.position.copy(h.base[0]).setY(0).applyQuaternion(q1); h.o.position.y = y; h.o.quaternion.copy(h.base[1]).premultiply(q1); h.elbow(elb);
   }
   update(dt, o) {
-    const vm = this.vm, K = this.K; this.time += dt; this.t += dt; this.up += dt; const sw = this.t < 1.2; if (sw && this.t > END - .24) this.on = false; const was = this.w; this.w = cl(this.w + (this.on ? dt / .16 : -dt / .24), 0, 1); K.visible = this.w > 0; this.q.begin(dt);
+    const vm = this.vm, K = this.K; this.time += dt; this.t += dt; this.up += dt; const keep = vm.keep === 'axe'; if (keep) { grow(this.model, vm.long); if (!this.on) { this.on = true; this.c = 0; if (this.w <= 0) { this.up = 0; this.R.fresh = this.L.fresh = true; this.t = 9; } } if (this.t < 1.2 && this.t > END - .06 && this.lp) { settle.from(this, this.lp, this.lb, this.le); this.t = 9; this.up = 9; this.c = this.k = 0; this.out = 1; this.gone = 0; } } else if (this.model.userData.z0) grow(this.model, 1); const sw = this.t < 1.2; if (!keep && sw && this.t > END - .24) this.on = false; const was = this.w; this.w = cl(this.w + (this.on ? dt / .16 : -dt / .24), 0, 1); K.visible = this.w > 0; this.q.begin(dt);
     if (!K.visible) { if (was > 0) { this.arc.visible = this.sun.visible = this.fire.visible = false; this.bits.length = 0; this.k = this.glow = 0; this.t = Math.max(this.t, 2); this.q.end(); } return; }
     const p = V(), b = V(), e = V(), c = this.k = sw ? this.kc : this.k + (this.c - this.k) * (1 - Math.exp(-20 * dt)); let th = 0;
     if (sw) { th = swingAt(this.t, this.tilt, p, b, e); const a = sm(this.t / .055); if (a < 1) { const [P, B, E] = this.from; p.lerp(P, 1 - a); b.lerp(B, 1 - a).normalize(); e.lerp(E, 1 - a); } }
     else { holdAt(c, p, b, e); const h = Math.exp(-this.up * 5.5) * Math.cos(this.up * 11), br = Math.sin(this.time * 1.7) * .005, x = c > .985 ? 1 : c * c * .55; p.y -= .10 * h - br; p.z += .03 * h; b.y -= .26 * h; b.x += Math.sin(this.time * 67) * .0042 * x + Math.sin(this.time * 2.1) * .022; b.z += Math.cos(this.time * 59) * .0038 * x; p.x += Math.sin(this.time * 73) * .0012 * x; p.y += Math.sin(this.time * 81) * .0010 * x; b.normalize(); }
+    settle.vecs(this, dt, p, b, e); { const w = keep && !sw && c < .06 ? 1 : 0, r = this.idle = (this.idle || 0) + (w - (this.idle || 0)) * (1 - Math.exp(-(w ? 7 : 16) * dt)); if (r > .002) { p.x += .17 * r; p.y -= .05 * r; b.x += .26 * r; b.normalize(); } } /* carried beside you, not in front of the crosshair */ (this.lp ||= V()).copy(p); (this.lb ||= V()).copy(b); (this.le ||= V()).copy(e);
     this.jolt *= Math.exp(-13 * dt); this.pulse *= Math.exp(-3.2 * dt); if (this.jolt > .01) { const j = this.jolt, a = this.time * 170; p.x += Math.sin(a) * .010 * j; p.z += .05 * j * (sw ? 1 : .2); b.y += Math.sin(a * 1.3) * .045 * j; b.normalize(); }
     const calm = sw && this.t < .3 ? .3 : 1, r = 1 - sm(this.w); p.x += (o.bx * 1.1 + o.sx) * calm; p.y += (o.by * 1.1 + o.sy + o.vy + o.dip * .1) * calm - r * .46; p.z += r * .08; b.applyAxisAngle(Z, -o.roll * .4 * calm); e.applyAxisAngle(Z, -o.roll * .4 * calm);
     e.addScaledVector(b, -e.dot(b)).normalize(); const z = e.clone().negate(), x = V().crossVectors(b, z); K.position.copy(p); K.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, b, z)); K.updateMatrixWorld(true);

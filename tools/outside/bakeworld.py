@@ -21,6 +21,7 @@ if WHAT in ('all','grid'):
     N6 = [(1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)]; P = np.array([(X0+i*ST[0], Y0+j*ST[1], Z0+k*ST[2]) for k in range(GZ) for j in range(GY) for i in range(GX)]); ok = np.ones(len(P),bool)
     for q in J['solids']:
         if 'b' in q and max(q['b'][1]-q['b'][0],q['b'][5]-q['b'][4]) < 300 and not (q['b'][3] >= 39): b = q['b']; e = .1; ok &= ~((P[:,0] > b[0]-e) & (P[:,0] < b[1]+e) & (P[:,1] > b[2]-e) & (P[:,1] < b[3]+e) & (P[:,2] > b[4]-e) & (P[:,2] < b[5]+e))
+    for r0, r1, y0, y1 in J.get('rings', []): rr = np.hypot(P[:,0], P[:,2]); ok &= ~((rr > r0-.1) & (rr < r1+.1) & (P[:,1] > y0-.1) & (P[:,1] < y1+.1)) # round walls and stands
     cells = np.flatnonzero(ok); print('samples', len(cells), 'of', len(P), (GX,GY,GZ)); h = .004; CELL = 2; TW = 1024 if len(cells) < 40000 else 2048; row = TW//CELL; TH = 2**int(np.ceil(np.log2(((len(cells)*6)//row+1)*CELL))); vs, uv = [], []; q = np.arange(len(cells)*6); 
     for f, n in enumerate(N6):
         n = np.array(n, float); u = np.array([0,1,0.]) if abs(n[1]) < .5 else np.array([1,0,0.]); v = np.cross(n, u); K = np.arange(len(cells))*6+f; x, y = (K%row)*CELL, (K//row)*CELL; c = P[cells]+n*h; w = np.stack([c+(u*i+v*j)*h for i, j in ((-1,-1),(1,-1),(1,1),(-1,1))],1); vs.append(np.stack([w[...,0],-w[...,2],w[...,1]],-1)); uv.append(np.stack([np.stack([(x+(i+1)/2*CELL)/TW,(y+(j+1)/2*CELL)/TH],-1) for i, j in ((-1,-1),(1,-1),(1,1),(-1,1))],1))

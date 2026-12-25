@@ -1,6 +1,6 @@
 // The punch (F). One heavy jab about once a second: it breaks glass, throws people, and knocks bullets and rockets back to wherever you look.
-import { BIG } from './size.js';
-import * as T from 'three'; import { build } from './cards.js'; import { PLAIN, instant } from './gun.js'; import { STAR } from './star.js'; import { Bat } from './bat.js'; import { Kunai } from './kunai.js'; import { Axe } from './axe.js'; import { Hammer } from './hammer.js'; import { Scythe } from './scythe.js'; import { Buster } from './buster.js'; import { Twin } from './twin.js';
+import { BIG, long } from './size.js';
+import * as T from 'three'; import { build } from './cards.js'; import { PLAIN, instant } from './gun.js'; import { STAR } from './star.js'; import { Bat } from './bat.js'; import { Kunai } from './kunai.js'; import { Axe } from './axe.js'; import { Hammer } from './hammer.js'; import { Scythe } from './scythe.js'; import { Buster } from './buster.js'; import { Twin } from './twin.js'; import { swung } from './edge.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = T.MathUtils.clamp, R = (a = 1) => (Math.random() * 2 - 1) * a, UP = V(0, 1, 0), Z = V(0, 0, 1), v1 = V(), v2 = V();
 export const COOL = 1, HIT = .045, WINDOW = .20, REACH = 3.1, DMG = 40, KICK = 17; // seconds: between punches, until the fist lands, in which a shot can be returned
 const BB = 'varying vec2 u; void main(){ u=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }';
@@ -30,13 +30,13 @@ export class Punch {
     if (this.t < WINDOW + .08 * (this.St.returner || 0) && (!this.caught || this.t < this.caught)) this.catchShots(dt);
     if (!this.landed && this.t >= HIT && this.t < HIT + .08) this.land();
   }
-  swung(quick) { this.t = 0; this.landed = true; this.caught = 0; if (quick && this.G.time - this.jetT < COOL) return; /* a blade is quicker than a fist, what a punch sets off is not */ this.jetT = this.G.time; this.count++; this.G.rules()?.event('punch'); this.jet(); this.G.builds?.blow(this.St.ham || this.St.bust ? 150 : 75); } // the bat or the kunai came round: it sends shots back like a fist does
+  swung(quick) { swung(this.G.rules(), this.G.cam.position, this.look()); this.t = 0; this.landed = true; this.caught = 0; if (quick && this.G.time - this.jetT < COOL) return; /* a blade is quicker than a fist, what a punch sets off is not */ this.jetT = this.G.time; this.count++; this.G.rules()?.event('punch'); this.jet(); this.G.builds?.blow(this.St.ham || this.St.bust ? 150 : 75); } // the bat or the kunai came round: it sends shots back like a fist does
   jet() { const G = this.G; if (this.St.jet) { const d = this.look(), P = G.P; if (P.hook.state === 'on') P.release(false); P.vel.addScaledVector(d, 11 + 4 * this.St.jet); P.vel.y = Math.max(P.vel.y, d.y > -.3 ? 3.5 : P.vel.y); P.onGround = false; P.noSnap = .2; G.C.punch += 5; G.fx.puff(P.pos, UP, 12, 5, .14, .3); this.wave(G.cam.position.clone().addScaledVector(d, 2), d, 2.2, 0x6fd0ff, .32); } }
-  get St() { return this.G.rules()?.St || NONE; } get net() { return this.G.rules() === this.G.mp ? this.G.mp.net : null; }
+  get St() { return this.G.rules()?.St || NONE; } get reach() { return long(this.St); } get net() { return this.G.rules() === this.G.mp ? this.G.mp.net : null; }
   look() { return this.G.cam.getWorldDirection(V()); }
   // ── flesh, glass and walls
   land() {
-    const G = this.G, e = G.cam.position.clone(), d = this.look(), L = G.rules(), reach = REACH + ((this.St.size - BIG) > .01 ? .6 : 0); let best = null; const w = G.W.ray(e, d, reach + .4), max = Math.min(reach, w && !w.box.glass ? w.t + .25 : reach);
+    const G = this.G, e = G.cam.position.clone(), d = this.look(), L = G.rules(), reach = (REACH * long(this.St)) + ((this.St.size - BIG) > .01 ? .6 : 0); let best = null; const w = G.W.ray(e, d, reach + .4), max = Math.min(reach, w && !w.box.glass ? w.t + .25 : reach);
     for (const pad of [.12, .30, .52]) { if (L) { for (const r of L.R.values()) { if (r.dead) continue; const h = r.av.ray(e, d, best ? best.t : max, pad); if (h) best = { ...h, id: r.id }; } } else best = G.targets.ray(e, d, max, pad); if (best) break; } // the straightest one first, then people beside the fist
     if (!best && G.gore.graze(e, d, max, 50, true)) { this.landed = true; G.au.play('punchHit'); this.impact(e.clone().addScaledVector(d, 1), d, .7, 0xff8a30); this.freeze(.05); G.vm.punchHit(1); return; }
     if (best) {

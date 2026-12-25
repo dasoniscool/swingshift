@@ -1,7 +1,7 @@
 // The drawing side of the second hundred cards: lightning, black holes, tornadoes, ice, sky beams, little pictures that fly about, and small models
 // (anvils, ducks, mines, drones). Everything is pooled and drawn in a few batches, so ten cards at once cost no more than a handful of draws.
 // What the spells do to people is in spellbook.js.
-import * as T from 'three'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'; import { Targets } from './targets.js'; import { things3 } from './things3.js'; import { StaffArt, staffThings } from './staffart.js'; import { still, bend } from './still.js';
+import * as T from 'three'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'; import { Targets } from './targets.js'; import { things3 } from './things3.js'; import { things4 } from './things4.js'; import { StaffArt, staffThings } from './staffart.js'; import { still, bend } from './still.js';
 export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), Z = V(0, 0, 1), cl = T.MathUtils.clamp, R = (a = 1) => (Math.random() * 2 - 1) * a, TAU = Math.PI * 2;
 export const H = (hex, m = 1) => { const c = new T.Color(hex); return [c.r * m, c.g * m, c.b * m]; };
 const q1 = new T.Quaternion(), q2 = new T.Quaternion(), m1 = new T.Matrix4(), v1 = V(), v2 = V(), v3 = V(), e1 = new T.Euler(), tc = new T.Color(), PRE = { transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor };
@@ -51,7 +51,7 @@ const MODELS = { // name: [material, how many at once, shapes]
   fist: ['holo', 6, () => [part(box(.9, .8, .7), '#fff', [0, 0, 0]), ...[0, 1, 2, 3].map(i => part(new T.CapsuleGeometry(.14, .34, 4, 10), '#fff', [-.33 + i * .22, .08, -.42], [0, 0, 0], [.8, 1.25, 1])), part(new T.CapsuleGeometry(.13, .4, 4, 10), '#fff', [.5, -.14, -.22], [.9, 0, .5]), part(tube(.32, .38, .9, 16), '#fff', [0, 0, .7], [PI / 2, 0, 0])]],
   feathers: ['holo', 8, () => Array.from({ length: 9 }, (_, i) => part(new T.SphereGeometry(1, 8, 6), '#fff', [.32 + i * .155, .75 - i * i * .012 - i * .02, 0], [0, 0, -.25 - i * .13], [.10, .55 + i * .055, .025]))],
 };
-Object.assign(MODELS, things3({ T, V, part, box, ball, cone, tube, slab, PI, TAU }), staffThings({ T, V, part, box, slab, PI, TAU }));
+Object.assign(MODELS, things3({ T, V, part, box, ball, cone, tube, slab, PI, TAU }), things4({ T, V, part, ball, cone, tube, PI, TAU }), staffThings({ T, V, part, box, slab, PI, TAU }));
 const DOME = `varying vec3 n,e,p; uniform sampler2D map; uniform vec3 c; uniform float k,t,a,sd; uniform int st; vec3 fire(float h){ return mix(mix(vec3(.42,.035,.005),vec3(1.75,.40,.045),smoothstep(0.,.5,h)),vec3(3.,1.75,.62),smoothstep(.55,1.35,h)); }
 void main(){ float f=max(1.-abs(dot(normalize(n),normalize(e))),0.), y=p.y, A=atan(p.z,p.x); float N=texture2D(map,vec2(A*.3183+sd,y*.5+t*.12)).r, M=texture2D(map,vec2(A*.6366-t*.07,y+sd)).r; vec3 o=vec3(0.); float al=0.;
   if(st==0){ float r=pow(f,3.4), w=smoothstep(.35,.75,N*.6+M*.5)*pow(f,1.3)*.5; o=(c*(r*1.7+w)+vec3(1.)*pow(f,9.)*.9)*pow(1.-k,1.5); }
