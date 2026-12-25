@@ -11,7 +11,7 @@ Every push to `main` rebuilds that page (.github/workflows/play.yml). From a cop
 ## Multiplayer
 - `src/cards.js` power cards: one line each, everything is computed from the list a player owns. Its cartoon is in `src/carddemo.js`.
 - `src/cards2.js` the second hundred cards. A card with `arm` (`gun`, `ak`, `rpg`, `plasma`, `rail`, `snipe`, `rev`) is only offered while you hold that weapon and sleeps without it; taking a weapon card gives up the old weapon for good. What they do: `src/powers.js` (when something happens, who it hits, the E key, status effects). What they look like: `src/spellbook.js` (one entry per effect), drawn by `src/spells.js` (lightning, domes, floor rings, beams, icons, small models). Cartoons: `src/carddemo2.js`.
-- `src/cards3.js` the third set (150 cards, 361 in all). What they do is one line each in `src/tricks.js`: a list of hooks (`hit`, `kill`, `tick`, `use`, ...) that `src/powers.js` calls. How they look: `src/spellbook3.js`, models `src/things3.js`, cartoons `src/carddemo3.js`. `tools/trickrun.mjs` plays every one of them without a browser (how to run it is at the top of the file).
+- `src/cards3.js` the third set (150 cards). What they do is one line each in `src/tricks.js`: a list of hooks (`hit`, `kill`, `tick`, `use`, ...) that `src/powers.js` calls. How they look: `src/spellbook3.js`, models `src/things3.js`, cartoons `src/carddemo3.js`. `tools/trickrun.mjs` plays every one of them without a browser (how to run it is at the top of the file).
 - Portal colours are part of the Customizer look and are sent to friends. The map Fairground (big wheel, coaster, rides, prizes) is `src/fair.js`.
 - Checks for them: `node tools/powertest.mjs <folder>` sets off all hundred in the sandbox and measures each, `powerduo.mjs` between two players, `spellperf.mjs` looks for stutter, `spelllook.mjs <folder>` takes pictures.
 - `src/match.js` round rules (host runs them). `src/online.js` packets, bodies, damage, effects. `src/mpui.js` screens. `src/net.js` connections.
@@ -52,6 +52,14 @@ Every push to `main` rebuilds that page (.github/workflows/play.yml). From a cop
 - Healing and the closing ring: `ZONE`, `CALM`, `canHeal` and `heal` in online.js. Healing needs 2 seconds without damage or standing still, and never works outside the ring.
 - Rockets: `rocketBlast` in online.js. One shot never takes more than 85% of someone's full health, whatever cards are stacked.
 - Pictures for checking weapons: `node tools/aklook.mjs <folder>`, `node tools/rllook.mjs <folder>` (first person) and `node tools/armlook.mjs <folder> rpg` (world, other players, pick screen). `node tools/homing.mjs` measures how much Heat Seekers helps.
+
+## Melee mode and the Colosseum
+In a lobby pick Game: Melee, or play the Colosseum alone with the Power TV. No guns: everybody picks one of seven blades before the first round. The grapple holds 2.5 s and then needs 15 s (`P.lim` in `src/player.js`); cards change both.
+- `src/cards4.js` the fourth set: 107 cards (470 in all), eight per blade and the rest for any blade or for moving. What they do: `src/edge.js`, one line each. The things a blade throws every few swings, and all other looks: `src/edgebook.js`. Cartoons: `src/carddemo4.js`.
+- The map: its boxes are `colosseum()` in `src/levels.js`, axes, spikes and the crowd's temper in `src/colo.js`, how those look in `src/coloview.js`, stone, sand, sky and light in `src/roman.js`.
+- The model is `tools/outside/colosseum.py`. Rebuild in `tools/outside` with `BAKE_TMP` set: run it in Blender, then `bakeworld.py -- colosseum 4096 64 room`, then `4096 1 grid`, `../kitchen/filterlight.py`, and last `4096 1 mesh`. Without that last step the game keeps the old model.
+- Every map shares its shaders: the number of lights and their shadows must be the same everywhere (see `sun` and `hemi` in `src/main.js`), or the first look at a map freezes for ten seconds and friends drop out. `node tools/firstlook.mjs` measured it.
+- Check: `node tools/meleeduo.mjs [folder] play|throw`, a match between two players.
 
 ## Prop Hunt
 Main menu > Prop Hunt for solo rounds against computer players, or pick Game: Prop Hunt in a multiplayer lobby. One minute to hide, five to seek, one bullet a second. Three maps: Town, Garden (both life size) and Kitchen (giant). Every hider whistles by themselves every 30 seconds.

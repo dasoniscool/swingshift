@@ -398,7 +398,7 @@ function canal() {
 // each, ramps up to a walkway all the way round, and the stands behind it. Only what you can bump into is here: the look of it is modelled and lit
 // in Blender (tools/outside/colosseum.py reads these boxes), what moves is in colo.js.
 function colosseum() {
-  const H = 38, N = 24, L = new Level('colosseum', 'Colosseum', { blurb: 'Blades only. Pick a melee weapon on the TV, mind the axes, please the crowd.', melee: true, own: true, baked: true, sandbox: true, start: [0, 6, -36], yaw: Math.PI, pitch: .28, killY: -30, fog: [0xe6b58c, 0], ring: 42, fly: [30, 19, 30], lobby: { at: [0, 13, 24], sway: 15, look: [0, 7, 0] } }), C = L.colo = { axes: [], spikes: [], fires: [], seats: [] };
+  const H = 38, N = 24, L = new Level('colosseum', 'Colosseum', { blurb: 'Blades only. Pick a melee weapon on the TV, mind the axes, please the crowd.', melee: true, own: true, baked: true, sandbox: true, start: [0, 12.62, -15], yaw: Math.PI, pitch: .05, killY: -30, fog: [0xe6b58c, 0], ring: 42, fly: [30, 19, 30], lobby: { at: [0, 13, 24], sway: 15, look: [0, 7, 0] } }), C = L.colo = { axes: [], spikes: [], fires: [], seats: [] };
   L.b(-60, 60, -2, 0, -60, 60, 'sand', { noHook: true, sand: true }); L.b(-60, 60, H, H + 2, -60, 60, 'wall', { clip: true, noHook: true, noPortal: true });
   const seg = (r0, r1, y0, y1, o = {}, n = N, pick = () => true) => { for (let i = 0; i < n; i++) { if (!pick(i)) continue; const a = i / n * Math.PI * 2, r = (r0 + r1) / 2; L.boxes.push({ pos: [Math.sin(a) * r, (y0 + y1) / 2, -Math.cos(a) * r], size: [2 * r1 * Math.tan(Math.PI / n) + .02, y1 - y0, r1 - r0], rot: [0, -a, 0], c: 'stone', ...o }); } };
   const pol = (deg, r) => [Math.sin(deg * Math.PI / 180) * r, Math.cos(deg * Math.PI / 180) * r];
@@ -432,7 +432,7 @@ function colosseum() {
   L.anchor(0, 22, 0);
   // floor: in front of a door. Walkway: between two banners. Everybody looks at the sword
   L.spawns = [0, 1, 2, 3].flatMap(k => [[...at(k, -6.2, 30.6), 0], [...at(k, ...pol(45, 35.6)), 6]]).map(([x, d, y]) => ({ p: [x, y, -d], yaw: Math.atan2(x, -d) }));
-  L.tv = { pos: [0, 19.4, 44], tilt: -.16, scale: .5 }; L.dummies = { pos: [0, 19.4, -44], tilt: .16, yaw: Math.PI, scale: .62 }; for (let i = 0; i < 12; i++) L.targets.push({ path: [[0, 0, -20]], speed: 0, slot: true }); L.spots = [[0, 11], [-11, 1], [11, -1], [0, -11], [-6, 26.8], [6, -26.8], [27, 5.5], [-27, -5.5], [15, 11], [-15, -11], [11, -16], [-11, 16], [9, 0], [-9, 9]];
+  L.tv = { pos: [0, 15.6, 38.6], tilt: -.12, scale: .5 }; L.dummies = { pos: [0, 15.2, -38.6], tilt: .12, yaw: Math.PI, scale: .56 }; /* in front of the invisible wall, or no click reaches them */ for (let i = 0; i < 12; i++) L.targets.push({ path: [[0, 0, -20]], speed: 0, slot: true }); L.spots = [[0, 11], [-11, 1], [11, -1], [0, -11], [-6, 26.8], [6, -26.8], [27, 5.5], [-27, -5.5], [15, 11], [-15, -11], [11, -16], [-11, 16], [9, 0], [-9, 9]];
   return L;
 }
 
