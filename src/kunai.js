@@ -39,6 +39,7 @@ export class Kunai {
   stop() { this.want = null; this.done = this.gone = true; this.G.vm?.kun?.drop(); }
   // F went down. The first tap always cuts at once; a second one right behind it turns into a throw
   click() { if (this.want !== 'throw') { this.want = 'cut'; this.wT = .22; } }
+  hurl() { this.want = 'throw'; this.wT = .45; } // the right button: straight away
   tap() { if (!this.St.kunai) return; const now = this.G.time; if (now - this.last < DOUBLE) { this.want = 'throw'; this.wT = .45; this.last = -9; } else { this.last = now; if (this.want !== 'throw') { this.want = 'cut'; this.wT = .22; } } }
   update(dt, alive, held) {
     const G = this.G; this.cd -= dt; this.cdT -= dt; this.t += dt; this.tt += dt; this.idle += dt; if (!alive || !this.St.kunai) { if (this.want || !this.done || !this.gone || G.vm?.kun?.on) this.stop(); return; }

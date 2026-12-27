@@ -1,8 +1,8 @@
 // What you see of the Fairground's moving parts. Everything that comes more than once is drawn in one go per material.
-import * as T from 'three'; import { CARS, PICKS, BORE } from './fair.js'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as T from 'three'; import { many } from './doze.js'; import { CARS, PICKS, BORE } from './fair.js'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), cl = T.MathUtils.clamp, ONE = V(1, 1, 1), q0 = new T.Quaternion(), q1 = new T.Quaternion(), m0 = new T.Matrix4(), a1 = V(), a2 = V(), a3 = V(), e0 = new T.Euler(0, 0, 0, 'YXZ'), NIL = new T.Matrix4().makeScale(0, 0, 0);
 class Herd { // n copies of one model
-  constructor(root, model, n, far) { this.parts = []; this.n = n; model.updateMatrixWorld(true); const inv = new T.Matrix4().copy(model.matrixWorld).invert(); model.traverse(o => { if (!o.isMesh) return; const m = new T.InstancedMesh(o.geometry, o.material, n); m.frustumCulled = false; m.userData.shared = true; m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.userData.rel = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld); root.add(m); this.parts.push(m); }); }
+  constructor(root, model, n, far) { this.parts = []; this.n = n; model.updateMatrixWorld(true); const inv = new T.Matrix4().copy(model.matrixWorld).invert(); model.traverse(o => { if (!o.isMesh) return; const m = new T.InstancedMesh(o.geometry, many(o.material), n); m.frustumCulled = false; m.userData.shared = true; m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.userData.rel = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld); root.add(m); this.parts.push(m); }); }
   set(i, M) { for (const p of this.parts) { m0.multiplyMatrices(M, p.userData.rel); p.setMatrixAt(i, m0); p.instanceMatrix.needsUpdate = true; } }
   at(i, p, yaw = 0, s = ONE, pitch = 0, roll = 0) { q0.setFromEuler(e0.set(pitch, yaw, roll, 'YXZ')); this.set(i, m1.compose(p, q0, s)); }
 }

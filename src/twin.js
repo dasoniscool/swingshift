@@ -6,11 +6,12 @@ export const CUT = 25, THROWN = 40, REELED = 20, FAR = 42, SPEED = 74, CHAIN = 2
 const WIDE = [0, .16, -.16, .33, -.33, .50, -.50], SIDE = [0, .13, -.13, .26, -.26];
 // where somebody on the chain is after t seconds, 0..1 of the way: a moment of resistance, then all at once
 export const dragged = t => { const u = cl(t / PULL, 0, 1); return u < .28 ? .16 * sm(u / .28) : .16 + .84 * (1 - (1 - (u - .28) / .72) ** 2.2); };
+const CUTS = [0, 1, 2, 3], THROW = 2.4; // the blows of the left button; seconds between two throws with the right one
 export class Twin {
   constructor(G, punch) { this.G = G; this.P = punch; this.has = false; this.air = []; this.pool = []; this.later = []; this.mine = null; this.n = 0; this.reset(); }
   slot() { let c = this.pool.find(c => !c.busy); if (!c && this.pool.length < 5) this.pool.push(c = new Chain(this.G.scene, this.G.models)); c ||= this.pool[0]; c.busy = true; return c; }
   warm(show) { if (!this.pool.length && this.G.models?.Twin) this.pool.push(new Chain(this.G.scene, this.G.models)); this.pool[0]?.warm(show); }
-  reset() { this.t = 99; this.i = 0; this.cd = 0; this.n = 0; this.rest = 9; this.later.length = 0; this.mine = null; for (const a of this.air) this.end(a); this.air.length = 0; for (const c of this.pool) { c.hide(); c.busy = false; } this.out = null; this.stop(true); }
+  reset() { this.want = this.hcd = 0; this.t = 99; this.i = 0; this.cd = 0; this.n = 0; this.rest = 9; this.later.length = 0; this.mine = null; for (const a of this.air) this.end(a); this.air.length = 0; for (const c of this.pool) { c.hide(); c.busy = false; } this.out = null; this.stop(true); }
   get St() { return this.P.St; } get net() { return this.P.net; } get round() { return this.G.mp.S.round; } say(...m) { if (this.net) this.net.all('q', ['d', this.round, ...m]); }
   get busy() { return !!this.St.twin && (!!this.out || this.t < MOVES[this.i].end - .10); }
   get quick() { return 1 + .30 * (this.St.jab || 0); }
@@ -21,9 +22,12 @@ export class Twin {
   update(dt, alive, held) {
     const G = this.G; this.cd -= dt; this.t += dt; this.rest += dt; if (this.later.length) { const L = this.later; this.later = []; for (const x of L) (x.t -= dt) > 0 ? this.later.push(x) : x.f(); } this.fly(dt); this.pulled(dt, alive); if (!alive || !this.St.twin) { if (G.vm.twin?.on || this.out) this.stop(true); return; }
     const U = G.vm.twin; if (!U.onSnap) { U.onSnap = () => { G.au.play('twCatch'); G.C.shake += .16; G.C.punch -= 2; }; U.onJoin = () => G.au.play('twJoin'); }
-    if (!this.out && this.cd <= 0 && (held || this.P.buf > 0)) { this.P.buf = 0; if (this.rest > CHAIN) this.n = 0; const i = ORDER[this.n]; this.n = (this.n + 1) % ORDER.length; this.begin(i); } const S = MOVES[this.i]; S.hits.forEach(([h, k], j) => { if (!this.done[j] && this.t >= h && this.t < 90) { this.done[j] = 1; this.connect(k, j); } });
+    this.want -= dt; this.hcd -= dt; const q = Math.ceil(cl(this.hcd / (THROW / this.quick), 0, 1) * 30) / 30; if (q !== this.q) { this.q = q; this.P.el.style?.setProperty('--b', q); }
+    if (!this.out && this.cd <= 0 && this.want > 0 && this.hcd <= 0) { this.want = 0; this.hcd = THROW / this.quick; this.begin(this.side = this.side === 4 ? 5 : 4); }
+    if (!this.out && this.cd <= 0 && (held || this.P.buf > 0)) { this.P.buf = 0; if (this.rest > CHAIN) this.n = 0; const L = this.P.by === 'l' ? CUTS : ORDER, i = L[this.n % L.length]; this.n = (this.n + 1) % L.length; this.begin(i); } const S = MOVES[this.i]; S.hits.forEach(([h, k], j) => { if (!this.done[j] && this.t >= h && this.t < 90) { this.done[j] = 1; this.connect(k, j); } });
     if (S.away !== undefined && !this.done[0] && this.t >= S.away && this.t < 90) { this.done[0] = 1; this.launch(); }
   }
+  hurl() { this.want = .45; } // the right button: the sword on its chain, without waiting for its turn
   begin(i) { const G = this.G, S = MOVES[i], P = G.P; this.i = i; this.t = 0; this.rest = 0; this.done = []; this.cd = (S.away !== undefined ? 3 : S.end - .06) / this.quick; this.P.cd = this.P.cd0 = Math.min(this.cd, .6); G.vm.twin.swing(i); G.body3().twins(i); S.away !== undefined ? G.au.play('twWind', S.away) : G.au.play('twSwing', S.hits[0][0]); if (S.hits[1]) G.au.play('twSwing', S.hits[1][0]); G.C.punch += 1.2; this.say(0, i);
     this.later.push({ t: (S.away ?? S.hits[0][0]) - .07, f: () => { G.C.punch += 3; if (P.onGround && !P.sliding) { const d = this.P.look().setY(0); if (d.lengthSq() > .01) P.vel.addScaledVector(d.normalize(), 1.8); } } }); }
   frameOf(d, a = MOVES[this.i].cut) { const rt = V().crossVectors(d, UP); if (rt.lengthSq() < 1e-6) rt.set(1, 0, 0); rt.normalize(); const up = V().crossVectors(rt, d).normalize(), cut = rt.clone().multiplyScalar(-Math.cos(a)).addScaledVector(up, -Math.sin(a)); return { cut, side: V().crossVectors(cut, d).normalize() }; }

@@ -52,7 +52,7 @@ export class Staff {
     if (inp.fire && !w.busy && !w.S.changing && this.cd <= 0 && (press || !tv) && !(tv && this.tap === inp.fire && !press)) this.cast(); this.hud(true); w.guard = this.ward ? 1 : 0;
   }
   hud(on) {
-    const el = $('#rune'), bk = $('#book'); if (!el) return; if (this.ho !== on) { this.ho = on; el.className = on ? 'on' : ''; } if (!on) { if (this.bo) { this.bo = false; bk.className = ''; } return; } if (this.hm !== this.mode) { this.hm = this.mode; el.style.setProperty('--c', MODES[this.mode].hex); el.innerHTML = `<div>${svg(this.mode)}</div><b>${this.k.n}</b><small>Right click: draw</small>`; }
+    const el = $('#rune'), bk = $('#book'); if (!el) return; if (this.ho !== on) { this.ho = on; el.className = on ? 'on' : ''; } if (!on) { if (this.bo) { this.bo = false; bk.className = ''; } return; } if (this.hm !== this.mode) { this.hm = this.mode; el.style.setProperty('--c', MODES[this.mode].hex); el.innerHTML = `<div>${svg(this.mode)}</div><b>${this.k.n}</b><small>${this.G.km?.name('alt') || 'Right click'}: draw</small>`; }
     const q = this.ward ? this.ward.t / WARD.t : 1 - cl(this.cd / this.last, 0, 1), k = Math.round(q * 60) / 60; if (k !== this.hk) { this.hk = k; el.style.setProperty('--k', k); el.classList.toggle('go', k >= 1); }
     const d = this.view.drawing; if (d !== this.bo) { this.bo = d; if (!bk.innerHTML) bk.innerHTML = RUNES.filter(r => r.ready).map(r => `<div style="--c:${r.col}">${svg(r.id)}<b>${r.sign}</b><small>${r.n}</small></div>`).join(''); bk.className = d ? 'on' : ''; }
   }

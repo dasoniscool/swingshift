@@ -4,6 +4,7 @@ import { zone, funnel } from './portals.js'; import { capsuleTri } from './build
 
 const _a = new Vector3(), _b = new Vector3(), _c = new Vector3(), _q = new Vector3();
 
+const CELL = 12;
 export class World {
   constructor(level) {
     this.level = level; this.portals = [];
@@ -31,7 +32,7 @@ export class World {
     const y0 = feet.y + r, y1 = feet.y + h - r; let P = null; for (const p of this.portals) if (zone(p, feet, r, h)) { P = p; break; }
     if (P) funnel(P, feet, r, h, cb);
     for (const b of this.solids) {
-      if (b.off || b.own && b.own === this.me || feet.x + r < b.min.x || feet.x - r > b.max.x || feet.z + r < b.min.z || feet.z - r > b.max.z || feet.y + h < b.min.y || feet.y > b.max.y) continue;
+      if (b.off || b.soft || b.own && b.own === this.me || b.within && b.within.has(this.me) || feet.x + r < b.min.x || feet.x - r > b.max.x || feet.z + r < b.min.z || feet.z - r > b.max.z || feet.y + h < b.min.y || feet.y > b.max.y) continue;
       const c = b.tri ? capsuleTri(feet, y0, y1, r, b) : this.capsuleBox(feet, y0, y1, r, b);
       if (!c) continue;
       if (P && (c.n.dot(P.n) > .5 || P.dist(_a.set(feet.x, c.y, feet.z).addScaledVector(c.n, c.depth - r)) < .006)) continue; // that part of the world is a hole now
@@ -69,11 +70,23 @@ export class World {
     const dx = Math.max(Math.abs(p.x) - b.h.x, 0), dy = Math.max(Math.abs(p.y) - b.h.y, 0), dz = Math.max(Math.abs(p.z) - b.h.z, 0);
     return dx * dx + dy * dy + dz * dz;
   }
+  touches(b, feet, r, h) { const c = this.capsuleBox(feet, feet.y + r, feet.y + h - r, r, b); return !!c && c.depth > .02; } // only this one box
   free(feet, r, h) { let ok = true; this.contacts(feet, r, h, c => { if (c.depth > .02) ok = false; }); return ok; }
 
+  // Which solids stand near a place: a grid seen from above, made again whenever something was built or taken away. What moves is not in it but looked at every time.
+  near(X0, X1, Z0, Z1) {
+    const S = this.solids; let g = this.grid; if (!g || g.S !== S || g.n !== S.length || g.last !== S[S.length - 1] || ++g.use > 256 && !this.same(g)) g = this.chart(g);
+    const a = Math.floor(X0 / CELL), b = Math.floor(X1 / CELL), c = Math.floor(Z0 / CELL), e = Math.floor(Z1 / CELL); if ((b - a + 1) * (e - c + 1) > 9) return S; const L = g.out; L.length = 0; const k = ++g.k;
+    for (const q of g.loose) L.push(q); for (let x = a; x <= b; x++) for (let z = c; z <= e; z++) { const C = g.cells.get(x * 65536 + z); if (C) for (const q of C) if (g.seen.get(q) !== k) { g.seen.set(q, k); L.push(q); } } return L;
+  }
+  same(g) { g.use = 0; const S = this.solids, B = g.at; for (let i = 0; i < S.length; i++) { const b = S[i], j = i * 4; if (g.L[i] !== b) return false; if (!g.movers.has(b) && (b.min.x !== B[j] || b.max.x !== B[j + 1] || b.min.z !== B[j + 2] || b.max.z !== B[j + 3])) { g.movers.add(b); return false; } } return true; }
+  chart(old) {
+    const S = this.solids, g = this.grid = { S, n: S.length, last: S[S.length - 1], L: S.slice(), use: 0, k: 0, out: [], loose: [], cells: new Map(), seen: new Map(), movers: old?.movers || new WeakSet(), at: new Float64Array(S.length * 4) };
+    S.forEach((b, i) => { b.no = i; g.at.set([b.min.x, b.max.x, b.min.z, b.max.z], i * 4); const x0 = Math.floor(b.min.x / CELL), x1 = Math.floor(b.max.x / CELL), z0 = Math.floor(b.min.z / CELL), z1 = Math.floor(b.max.z / CELL); if (g.movers.has(b) || b.mv || !((x1 - x0 + 1) * (z1 - z0 + 1) < 400)) { g.loose.push(b); return; } for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const k = x * 65536 + z, C = g.cells.get(k); C ? C.push(b) : g.cells.set(k, [b]); } }); return g;
+  }
   ray(o, d, max, { glass = true, skip = null, props = true } = {}) {
-    let best = null, t = max; const ix = 1 / (d.x || 1e-12), iy = 1 / (d.y || 1e-12), iz = 1 / (d.z || 1e-12), ex = o.x + d.x * max, ey = o.y + d.y * max, ez = o.z + d.z * max, X0 = Math.min(o.x, ex) - .002, X1 = Math.max(o.x, ex) + .002, Y0 = Math.min(o.y, ey) - .002, Y1 = Math.max(o.y, ey) + .002, Z0 = Math.min(o.z, ez) - .002, Z1 = Math.max(o.z, ez) + .002;
-    for (const b of this.solids) {
+    let best = null, t = max, no = -1; const ix = 1 / (d.x || 1e-12), iy = 1 / (d.y || 1e-12), iz = 1 / (d.z || 1e-12), ex = o.x + d.x * max, ey = o.y + d.y * max, ez = o.z + d.z * max, X0 = Math.min(o.x, ex) - .002, X1 = Math.max(o.x, ex) + .002, Y0 = Math.min(o.y, ey) - .002, Y1 = Math.max(o.y, ey) + .002, Z0 = Math.min(o.z, ez) - .002, Z1 = Math.max(o.z, ez) + .002, S = this.near(X0, X1, Z0, Z1), part = S !== this.solids;
+    for (const b of S) {
       const lo = b.min, hi = b.max; if (hi.x < X0 || lo.x > X1 || hi.z < Z0 || lo.z > Z1 || hi.y < Y0 || lo.y > Y1) continue; // most rays are short: nearly everything is out of reach
       if (b.off || b === skip || (!glass && b.glass) || (!props && b.prop)) continue;
       const x1 = (b.min.x - o.x) * ix, x2 = (b.max.x - o.x) * ix, y1 = (b.min.y - o.y) * iy, y2 = (b.max.y - o.y) * iy, z1 = (b.min.z - o.z) * iz, z2 = (b.max.z - o.z) * iz; // cheap reject first
@@ -88,9 +101,9 @@ export class World {
         if (t1 > tn) { tn = t1; ax = i; s = sg; } if (t2 < tf) tf = t2;
         if (tn > tf) { miss = true; break; }
       }
-      if (miss || tn < 0 || tn >= t) continue;
-      if (b.hit) { const h = b.hit(o, d, t); if (h && h.t < t) { t = h.t; best = { b, n: h.n }; } continue; } // props are tested to the triangle
-      t = tn; best = { b, ax, s };
+      if (miss || tn < 0 || tn > t || tn === t && !(part && best && b.no < no)) continue; /* two at the same place: the one that was there first, whatever order they are looked at in */
+      if (b.hit) { const h = b.hit(o, d, t); if (h && h.t < t) { t = h.t; no = b.no; best = { b, n: h.n }; } continue; } // props are tested to the triangle
+      t = tn; no = b.no; best = { b, ax, s };
     }
     if (!best) return null;
     if (best.n) return { t, box: best.b, n: best.n, p: new Vector3().copy(d).multiplyScalar(t).add(o) };

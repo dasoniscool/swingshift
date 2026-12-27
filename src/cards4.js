@@ -75,7 +75,7 @@ export const FOURTH = [
   C('kunback', 'Assassin', 3, '#7a5aff', 'From behind, once is enough.', ['Double damage from behind'], [], null, 'M12 2C7 2 5 6 5 10l3 2v3h8v-3l3-2c0-4-2-8-7-8zM8 9h3M13 9h3M12 15v7M9 19h6', B('kunai')),
   C('kunweight', 'Weighted Tip', 2, '#9ab0c8', 'It flies like it means it.', ['+70% thrown damage'], [], null, 'M21 3L9 15M21 3l-2 7-8 7-4-4 7-8zM9 15l-6 6M4 17l3 3M15 20h6M18 17v6', B('kunai')),
   C('kunstep', 'Shadow Step', 3, '#5a4aff', 'You are where the knife is.', ['A thrown kunai that hits takes you', 'behind them, every 5s'], [], null, 'M5 22v-7l-2-4 4-4 4 4-2 4v7M7 5a2 2 0 100-4 2 2 0 000 4M13 12h6M17 9l3 3-3 3M21 4v16', B('kunai')),
-  C('kunveil', 'Smoke Veil', 2, '#9aa4b8', 'Now you see me.', ['A cut hides you for 1s,', 'every 4s'], [], null, 'M3 12c3-5 6-7 9-7s6 2 9 7c-1 2-2 3-4 4M3 12c2 4 5 7 9 7M4 3l16 18M10 11a2 2 0 003 3', B('kunai')),
+  C('kunveil', 'Smoke Veil', 2, '#9aa4b8', 'Now you see me.', ['A cut turns you to smoke for 1s,', 'hard to see, every 4s'], [], null, 'M3 12c3-5 6-7 9-7s6 2 9 7c-1 2-2 3-4 4M3 12c2 4 5 7 9 7M4 3l16 18M10 11a2 2 0 003 3', B('kunai')),
   // ── the axe
   C('axecomet', 'Ember Comet', 3, '#ff7a1a', 'Every second swing tears a comet loose.', ['30 damage where it lands,', 'and everyone near it burns'], [], null, 'M17 13a5 5 0 100-10 5 5 0 000 10zM13 11L2 22M12 7L4 13M17 14l-6 8M16 7a2 2 0 013 2', B('axe')),
   C('axehot', 'White Hot', 1, '#ffcf8a', 'Do not touch the metal part.', ['Axe hits burn: 15 over 2s'], [], null, 'M5 3c6 0 11 3 12 8l-6 2-1 8H7l1-9-5-2c0-3 1-5 2-7zM19 15c2 2 2 5 0 7-2-2-2-5 0-7', B('axe')),

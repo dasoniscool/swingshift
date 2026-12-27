@@ -1,16 +1,16 @@
 // The chain between the two swords, and the one that is thrown on it: then it is as long as it has to be. Loose loops behind it on the way out, straight as a rod while somebody is dragged along, a whip on the way home. Used by the weapon (twin.js) and by its slow ending (torn.js).
-import * as T from 'three'; import { sm } from './hamswing.js';
+import * as T from 'three'; import { many } from './doze.js'; import { sm } from './hamswing.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = T.MathUtils.clamp, UP = V(0, 1, 0), Z = V(0, 0, 1), m1 = new T.Matrix4(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), v1 = V(), v2 = V(), v3 = V(), ex = V(), ey = V(), ez = V();
 export const half = (models, n) => { const o = (models[n] || models.Twin.getObjectByName(n)).clone(); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.setScalar(1); return o; }; // one of the two swords, on its own
 export const EYE = -.026, TIE = 16; // where the ring under the pommel hangs, how many links are between the two swords
 // the pair as it is shown on cards and in the menus: crossed, the chain hanging from one to the other
 export function crossed(models) {
   const W = models.Twin, a = W.getObjectByName('TwinA'), b = W.getObjectByName('TwinB'), q = .56; if (W.getObjectByName('TwinTie')) return; b.rotation.set(0, Math.PI, 0); b.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(V(1, 0, 0), q)); a.quaternion.setFromAxisAngle(V(1, 0, 0), -q); for (const [o, s, x] of [[a, 1, .016], [b, -1, -.016]]) o.position.set(x, -.56 * Math.cos(q), s * .56 * Math.sin(q));
-  let g, m; models.TwinLink.traverse(o => { if (o.isMesh) { g = o.geometry; m = o.material; } }); const N0 = 15, M = new T.InstancedMesh(g, m, N0), P = o => V(0, EYE, 0).applyQuaternion(o.quaternion).add(o.position), A = P(a), B = P(b), at = f => A.clone().lerp(B, f).add(V(0, -.24 * Math.sin(f * 3.1416) ** .8, 0)); M.name = 'TwinTie'; for (let i = 0; i < N0; i++) { const f = (i + .5) / N0, d = at(f + .02).sub(at(f - .02)).normalize(); M.setMatrixAt(i, m1.compose(at(f), q1.setFromUnitVectors(Z, d).multiply(q2.setFromAxisAngle(Z, (i % 2) * 1.5708)), v1.setScalar(.95))); } M.computeBoundingBox(); M.computeBoundingSphere(); W.add(M);
+  let g, m; models.TwinLink.traverse(o => { if (o.isMesh) { g = o.geometry; m = many(o.material); } }); const N0 = 15, M = new T.InstancedMesh(g, m, N0), P = o => V(0, EYE, 0).applyQuaternion(o.quaternion).add(o.position), A = P(a), B = P(b), at = f => A.clone().lerp(B, f).add(V(0, -.24 * Math.sin(f * 3.1416) ** .8, 0)); M.name = 'TwinTie'; for (let i = 0; i < N0; i++) { const f = (i + .5) / N0, d = at(f + .02).sub(at(f - .02)).normalize(); M.setMatrixAt(i, m1.compose(at(f), q1.setFromUnitVectors(Z, d).multiply(q2.setFromAxisAngle(Z, (i % 2) * 1.5708)), v1.setScalar(.95))); } M.computeBoundingBox(); M.computeBoundingSphere(); W.add(M);
 }
 // The chain from one pommel to the other: a real one, it swings and whips with the hands. Works in whatever space its ends are given in
 export class Slack {
-  constructor(scene, models, scale = .72) { let g, mat; models.TwinLink.traverse(o => { if (o.isMesh) { g = o.geometry; mat = o.material; } }); this.k = scale; this.m = new T.InstancedMesh(g, mat, 64); this.m.instanceMatrix.setUsage(T.DynamicDrawUsage); this.m.frustumCulled = false; this.m.visible = false; this.m.count = 0; scene.add(this.m); this.p = Array.from({ length: TIE + 1 }, () => V()); this.o = this.p.map(() => V()); this.lag = 0; this.new = true; }
+  constructor(scene, models, scale = .72) { let g, mat; models.TwinLink.traverse(o => { if (o.isMesh) { g = o.geometry; mat = many(o.material); } }); this.k = scale; this.m = new T.InstancedMesh(g, mat, 64); this.m.instanceMatrix.setUsage(T.DynamicDrawUsage); this.m.frustumCulled = false; this.m.visible = false; this.m.count = 0; scene.add(this.m); this.p = Array.from({ length: TIE + 1 }, () => V()); this.o = this.p.map(() => V()); this.lag = 0; this.new = true; }
   hide() { this.m.visible = false; this.new = true; }
   // a, b: the two ends; size: of whoever holds them; floor: no lower than this, zmax: no closer to the eye than this
   draw(dt, a, b, size = 1, floor = -1e9, zmax = 1e9) {
@@ -29,7 +29,7 @@ export function curve(a, b, o, P) {
 }
 export class Chain {
   constructor(scene, models) {
-    this.scene = scene; this.P = []; const add = m => { m.visible = false; m.frustumCulled = false; scene.add(m); return m; }; let g, mat; models.TwinLink.traverse(o => { if (o.isMesh) { g = o.geometry; mat = o.material; } });
+    this.scene = scene; this.P = []; const add = m => { m.visible = false; m.frustumCulled = false; scene.add(m); return m; }; let g, mat; models.TwinLink.traverse(o => { if (o.isMesh) { g = o.geometry; mat = many(o.material); } });
     this.links = add(new T.InstancedMesh(g, mat, LINKS)); this.links.instanceMatrix.setUsage(T.DynamicDrawUsage); this.links.count = 0; this.blade = add(half(models, 'TwinA')); this.blade.matrixAutoUpdate = false; this.blade.traverse(o => { o.frustumCulled = false; });
   }
   hide() { this.links.visible = this.blade.visible = false; }
