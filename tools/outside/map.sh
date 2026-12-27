@@ -1,5 +1,5 @@
 #!/bin/sh
-# One outdoor map from start to finish: model, light map, light grid, files.   sh tools/outside/map.sh <street|garden|desert> <scratch folder> [samples] [mesh]   (mesh = shapes only, keeps the light)
+# One outdoor map from start to finish: model, light map, light grid, files.   sh tools/outside/map.sh <street|garden|desert|mart> <scratch folder> [samples] [mesh]   (mesh = shapes only, keeps the light)
 B="D:/Downloads/blender.exe"; cd "$(dirname "$0")"; export BAKE_TMP="$2"; F="PACK\|baked\|grid\|DONE\|Error\|error:\|pieces\|line \|turned"
 "$B" -b --factory-startup -P $1.py 2>&1 | grep "$F" | grep -v HIP
 "$B" -b $1.blend -P bakeworld.py -- $1 4096 1 mesh 2>&1 | grep "$F" | grep -v HIP; [ "$4" = mesh ] && exit

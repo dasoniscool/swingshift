@@ -8,3 +8,4 @@ tools/outside/*_fields.npz
 tools/_*
 tools/outside/pinkleaf.png
 admin/
+tools/outside/labels/m_*.png

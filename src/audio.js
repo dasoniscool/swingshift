@@ -398,6 +398,12 @@ export class Audio {
     const { s, g, f, o, n } = this.L3, t = C.currentTime; let k = 0; if (p) { const d = Math.hypot(p.x - cam.position.x, p.y - cam.position.y, p.z - cam.position.z), v = cl((this.orbD ?? d) - d, -2, 2); this.orbD = d; k = Math.max(0, 1 - d / 60) ** 2; this.cam = cam; s.p = p; this.aim(s); f.frequency.setTargetAtTime(600 + 1500 * k, t, .04); [92, 95.5, 184].forEach((h, i) => o[i].frequency.setTargetAtTime(h * (1.35 + .16 * v), t, .06)); }
     g.gain.setTargetAtTime(k * .34, t, .04); n.g.gain.setTargetAtTime(k * (.05 + .22 * Math.random() ** 4), t, .02);
   }
+  // two car engines: your own, and the nearest other one. v: how fast (1 is flat out), b: with boost
+  engine(i, p, cam, v = 0, b = false) {
+    const E = this.L7 ||= []; if (!this.c || !p && !E[i]) return; const C = this.c; if (!E[i]) { const s = this.voice(), g = C.createGain(), f = C.createBiquadFilter(), o = [1, 1.5, .5].map((k, j) => { const q = C.createOscillator(), a = C.createGain(); q.type = j === 1 ? 'square' : 'sawtooth'; q.frequency.value = 50 * k; a.gain.value = [.5, .13, .6][j]; q.connect(a); a.connect(f); q.start(); return q; }), n = this.loop('bandpass', 900, .7), w = this.loop('highpass', 2600, .5); f.type = 'lowpass'; f.Q.value = 2; f.frequency.value = 300; g.gain.value = 0; s.flat = true; f.connect(g); g.connect(s.in); for (const q of [n, w]) { q.g.disconnect(); q.g.connect(s.in); } E[i] = { s, g, f, o, n, w }; }
+    const { s, g, f, o, n, w } = E[i], t = C.currentTime; let k = 0; if (p) { v = Math.min(v, 1.2); const x = v * 4.2, gear = Math.min(3, Math.floor(x)), h = 38 + 58 * (x - gear) * (gear ? .72 : 1) + gear * 13 + (b ? 16 : 0); k = i ? .8 * Math.max(0, 1 - Math.hypot(p.x - cam.position.x, p.y - cam.position.y, p.z - cam.position.z) / 60) ** 1.7 : .55; this.cam = cam; s.p = p; this.aim(s); [1, 1.5, .5].forEach((m, j) => o[j].frequency.setTargetAtTime(h * m, t, .07)); f.frequency.setTargetAtTime(240 + 900 * v + (b ? 700 : 0), t, .07); n.f.frequency.setTargetAtTime(500 + 1300 * v, t, .07); }
+    g.gain.setTargetAtTime(k * (.13 + .12 * Math.min(v, 1)), t, .07); n.g.gain.setTargetAtTime(k * (.03 + .16 * Math.min(v, 1)), t, .08); w.g.gain.setTargetAtTime(b ? k * .20 : 0, t, .06);
+  }
   // somebody else's jetpack, where it is
   jetAt(p, cam) {
     if (!this.c || !p && !this.L6) return; if (!this.L6) { const l = this.loop('bandpass', 620, .5), h = this.loop('highpass', 3600, .4), s = this.voice(); s.flat = true; for (const q of [l, h]) { q.g.disconnect(); q.g.connect(s.in); } this.L6 = { l, h, s }; }

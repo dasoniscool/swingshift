@@ -28,10 +28,10 @@ export class World {
 
   // Deepest contact between a vertical capsule and the world, or every contact through cb.
   // feet = bottom of the capsule, r = radius, h = full height
-  contacts(feet, r, h, cb) {
+  contacts(feet, r, h, cb, L = this.solids.length > 2500 ? this.near(feet.x - r, feet.x + r, feet.z - r, feet.z + r).slice() : this.solids) {
     const y0 = feet.y + r, y1 = feet.y + h - r; let P = null; for (const p of this.portals) if (zone(p, feet, r, h)) { P = p; break; }
     if (P) funnel(P, feet, r, h, cb);
-    for (const b of this.solids) {
+    for (const b of L) {
       if (this.halt) return; // free() has seen enough
       if (b.off || b.soft || b.own && b.own === this.me || b.within && b.within.has(this.me) || feet.x + r < b.min.x || feet.x - r > b.max.x || feet.z + r < b.min.z || feet.z - r > b.max.z || feet.y + h < b.min.y || feet.y > b.max.y) continue;
       if (b.field) { b.touch(feet, y0, y1, r, c => { if (!(P && (c.n.dot(P.n) > .5 || P.dist(_a.set(feet.x, c.y, feet.z).addScaledVector(c.n, c.depth - r)) < .006))) cb(c, b); }); continue; } // dunes and statues (fields.js)
