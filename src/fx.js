@@ -15,12 +15,12 @@ class Sprites { // camera-facing quads; stretch turns them into streaks along th
       fragmentShader: `varying vec2 u; varying vec4 vc; varying float st; void main(){ float r=length(u); float a=st>.5?(1.-abs(u.x))*(1.-u.y*u.y):smoothstep(1.,.1,r); gl_FragColor=vec4(vc.rgb*${add ? 'vc.a*a' : '1.'},vc.a*a); }` }));
     this.mesh.frustumCulled = false; scene.add(this.mesh);
   }
-  add(o) { const p = this.p[this.i = (this.i + 1) % this.n]; Object.assign(p, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, g: 0, drag: 0, size: .05, grow: 0, st: 0, r: 1, gr: 1, b: 1, a: 1, life: 1, max: 1, floor: -1e9, fz: loose(), dim: 0, dimK: 0 }, o); p.max = p.life; }
+  add(o) { const p = this.p[this.i = (this.i + 1) % this.n]; p.x = o.x ?? 0; p.y = o.y ?? 0; p.z = o.z ?? 0; p.vx = o.vx ?? 0; p.vy = o.vy ?? 0; p.vz = o.vz ?? 0; p.g = o.g ?? 0; p.drag = o.drag ?? 0; p.size = o.size ?? .05; p.grow = o.grow ?? 0; p.st = o.st ?? 0; p.r = o.r ?? 1; p.gr = o.gr ?? 1; p.b = o.b ?? 1; p.a = o.a ?? 1; p.life = p.max = o.life ?? 1; p.floor = o.floor ?? -1e9; p.fade = o.fade ?? 0; p.fz = o.fz ?? loose(); p.dim = p.dimK = 0; }
   update(dt0) {
-    let n = 0; const { o, d, c, s } = this;
+    let n = 0; const { o, d, c, s } = this, oa = o.array, da = d.array, ca = c.array, sa = s.array;
     for (const p of this.p) {
       if (p.life <= 0) continue; const dt = p.fz && still.F.length ? ease(p, dt0, p.fz) : dt0; if (p.dimK) { p.dimK = 0; p.dim = Math.min(1, p.dim + 5 * dt0); } p.life -= dt; if (p.life <= 0) continue; const k = Math.exp(-p.drag * dt); p.vy -= p.g * dt; p.vx *= k; p.vy *= k; p.vz *= k; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < p.floor) { p.y = p.floor; p.vy *= -.4; } p.size += p.grow * dt;
-      const t = p.life / p.max; o.setXYZ(n, p.x, p.y, p.z); d.setXYZ(n, p.vx * p.st, p.vy * p.st, p.vz * p.st); c.setXYZW(n, p.r, p.gr, p.b, p.a * (p.fade ? Math.min(1, (1 - t) * 5) : 1) * Math.min(1, t * 1.6) * (p.dim && p.size > .1 ? 1 - .88 * p.dim : 1)); s.setX(n, p.size); n++;
+      const t = p.life / p.max; const n3 = n * 3, n4 = n * 4; oa[n3] = p.x; oa[n3 + 1] = p.y; oa[n3 + 2] = p.z; da[n3] = p.vx * p.st; da[n3 + 1] = p.vy * p.st; da[n3 + 2] = p.vz * p.st; ca[n4] = p.r; ca[n4 + 1] = p.gr; ca[n4 + 2] = p.b; ca[n4 + 3] = p.a * (p.fade ? Math.min(1, (1 - t) * 5) : 1) * Math.min(1, t * 1.6) * (p.dim && p.size > .1 ? 1 - .88 * p.dim : 1); sa[n * 2] = p.size; n++;
     }
     this.mesh.geometry.instanceCount = n; for (const a of [o, d, c, s]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
   }
@@ -82,14 +82,16 @@ export class FX {
   // Bullet strike: a flash, spikes of light thrown off the surface, sparks along the bounce, chips of wall and a plume of dust. big: 0 for a normal bullet, 2 and up for a cannonball
   impact(p, n, d, { big = 0, col = null } = {}) {
     const b = v.copy(d).addScaledVector(n, -2 * d.dot(n)).lerp(n, .45).normalize().clone(), B = Math.min(big, 2.6), own = col && (col[2] > .3 || col[1] > .62), c = own ? col : [1, .52, .16], G = this.glow, D = this.dust, x = p.x + n.x * .03, y = p.y + n.y * .03, z = p.z + n.z * .03;
+    // One bullet hole gets everything. Under a hail of them each gets less: there is only room for so many sparks, and they would push each other out
+    const now = performance.now(); this.busy = (this.busy || 0) * Math.exp((this.busyT - now || 0) / 170) + 1; this.busyT = now; const few = Math.min(1, Math.max(.22, 9 / this.busy)), full = few > .6;
     const cone = (w, s) => { const a = [n.x * (1 - w * .5) + b.x * .35 + R(w), n.y * (1 - w * .5) + b.y * .35 + R(w), n.z * (1 - w * .5) + b.z * .35 + R(w)], k = a[0] * n.x + a[1] * n.y + a[2] * n.z; if (k < .08) for (let i = 0; i < 3; i++) a[i] += [n.x, n.y, n.z][i] * (.12 - k); return a.map(q => q * s); };
     G.add({ x: x + n.x * .05, y: y + n.y * .05, z: z + n.z * .05, size: .34 + .5 * B, grow: -2.2 - 2.5 * B, r: 6, gr: 4.4, b: 3, a: .9, life: .08 + .02 * B }); G.add({ x, y, z, size: .55 + .85 * B, grow: .8 + B, r: c[0] * 1.5, gr: c[1] * 1.5, b: c[2] * 1.5, a: .5, life: .17 + .07 * B });
-    for (let i = 0; i < 6 + 5 * B; i++) { const [q, w, e] = cone(.85, 11 + Math.random() * 15 + 7 * B); G.add({ x, y, z, vx: q, vy: w, vz: e, drag: 9, st: .045 + .012 * B, size: .020 + .014 * B, r: c[0] * 5 + .8, gr: c[1] * 5 + .5, b: c[2] * 5 + .3, a: .85, life: .09 + Math.random() * .07 + .03 * B }); }
-    for (let i = 0; i < 13 + 15 * B; i++) { const [q, w, e] = cone(1.0, (3 + Math.random() * 9) * (1 + .35 * B)), h = 2.5 + Math.random() * 2.5; G.add({ x, y, z, vx: q, vy: w, vz: e, g: 15, drag: .9, st: .032, size: .010 + .006 * Math.random() + .004 * B, r: h * (own ? c[0] + .2 : 1), gr: h * (own ? c[1] + .2 : .44), b: h * (own ? c[2] + .2 : .1), life: .22 + Math.random() * (.45 + .2 * B) }); }
-    for (let i = 0; i < 6 + 6 * B; i++) { const [q, w, e] = cone(.5, (1.2 + Math.random() * 4) * (1 + .3 * B)); D.add({ x, y, z, vx: q, vy: w, vz: e, drag: 4.5, g: .7, size: .045 + .06 * B, grow: .5 + .55 * B, r: .80, gr: .81, b: .84, a: .30, life: .4 + Math.random() * .5 + .25 * B }); }
-    if (B > .3) this.puff(p, n, 6 + 5 * B, 3 + 2.4 * B, .10 + .06 * B, .26);
-    const q = v.set(x, y, z).clone(), A = this.air; if (A) { A.ring(q, n, .60 + 1.0 * B, c, .20 + .08 * B, .75 + .1 * B); if (B > .8) { A.ring(q, n, 1.9 + B * 1.1, [1, .85, .65], .42, .55); A.ring(q.addScaledVector(n, .25), n, .9 + .5 * B, [1, .95, .85], .22, .5); } }
-    if (this.world) this.chip(p, n, b, 3 + Math.round(7 * B), .018 + .016 * B, 3.2 + 1.6 * B);
+    for (let i = 0; i < (6 + 5 * B) * few; i++) { const [q, w, e] = cone(.85, 11 + Math.random() * 15 + 7 * B); G.add({ x, y, z, vx: q, vy: w, vz: e, drag: 9, st: .045 + .012 * B, size: .020 + .014 * B, r: c[0] * 5 + .8, gr: c[1] * 5 + .5, b: c[2] * 5 + .3, a: .85, life: .09 + Math.random() * .07 + .03 * B }); }
+    for (let i = 0; i < (13 + 15 * B) * few; i++) { const [q, w, e] = cone(1.0, (3 + Math.random() * 9) * (1 + .35 * B)), h = 2.5 + Math.random() * 2.5; G.add({ x, y, z, vx: q, vy: w, vz: e, g: 15, drag: .9, st: .032, size: .010 + .006 * Math.random() + .004 * B, r: h * (own ? c[0] + .2 : 1), gr: h * (own ? c[1] + .2 : .44), b: h * (own ? c[2] + .2 : .1), life: .22 + Math.random() * (.45 + .2 * B) }); }
+    for (let i = 0; i < (6 + 6 * B) * few; i++) { const [q, w, e] = cone(.5, (1.2 + Math.random() * 4) * (1 + .3 * B)); D.add({ x, y, z, vx: q, vy: w, vz: e, drag: 4.5, g: .7, size: .045 + .06 * B, grow: .5 + .55 * B, r: .80, gr: .81, b: .84, a: .30, life: .4 + Math.random() * .5 + .25 * B }); }
+    if (B > .3) this.puff(p, n, (6 + 5 * B) * few, 3 + 2.4 * B, .10 + .06 * B, .26);
+    const q = v.set(x, y, z).clone(), A = this.air; if (A) { A.ring(q, n, .60 + 1.0 * B, c, .20 + .08 * B, .75 + .1 * B); if (B > .8 && full) { A.ring(q, n, 1.9 + B * 1.1, [1, .85, .65], .42, .55); A.ring(q.addScaledVector(n, .25), n, .9 + .5 * B, [1, .95, .85], .22, .5); } }
+    if (this.world) this.chip(p, n, b, Math.ceil((3 + 7 * B) * few), .018 + .016 * B, 3.2 + 1.6 * B);
   }
   chip(p, n, b, count, size, sp) { // bits of wall
     const h = this.world.ray(v.copy(p).addScaledVector(n, .15).clone(), new T.Vector3(0, -1, 0), 30), f = h ? h.p.y : -1e9; for (let i = 0; i < count; i++) { const k = sp * (.4 + Math.random()); this.chips.push({ p: new T.Vector3(p.x + n.x * .04, p.y + n.y * .04, p.z + n.z * .04), v: new T.Vector3((n.x + b.x * .5 + R(.7)) * k, (n.y + b.y * .5 + R(.7)) * k + 1.6, (n.z + b.z * .5 + R(.7)) * k), q: new T.Quaternion().random(), w: new T.Vector3(R(), R(), R()).normalize(), ws: 8 + Math.random() * 20, s: size * (.5 + Math.random() * 1.1), t: .9 + Math.random() * .9, f }); } if (this.chips.length > 260) this.chips.splice(0, this.chips.length - 260);

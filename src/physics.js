@@ -72,18 +72,19 @@ export class World {
   free(feet, r, h) { let ok = true; this.contacts(feet, r, h, c => { if (c.depth > .02) ok = false; }); return ok; }
 
   ray(o, d, max, { glass = true, skip = null, props = true } = {}) {
-    let best = null, t = max; const ix = 1 / (d.x || 1e-12), iy = 1 / (d.y || 1e-12), iz = 1 / (d.z || 1e-12);
+    let best = null, t = max; const ix = 1 / (d.x || 1e-12), iy = 1 / (d.y || 1e-12), iz = 1 / (d.z || 1e-12), ex = o.x + d.x * max, ey = o.y + d.y * max, ez = o.z + d.z * max, X0 = Math.min(o.x, ex) - .002, X1 = Math.max(o.x, ex) + .002, Y0 = Math.min(o.y, ey) - .002, Y1 = Math.max(o.y, ey) + .002, Z0 = Math.min(o.z, ez) - .002, Z1 = Math.max(o.z, ez) + .002;
     for (const b of this.solids) {
+      const lo = b.min, hi = b.max; if (hi.x < X0 || lo.x > X1 || hi.z < Z0 || lo.z > Z1 || hi.y < Y0 || lo.y > Y1) continue; // most rays are short: nearly everything is out of reach
       if (b.off || b === skip || (!glass && b.glass) || (!props && b.prop)) continue;
       const x1 = (b.min.x - o.x) * ix, x2 = (b.max.x - o.x) * ix, y1 = (b.min.y - o.y) * iy, y2 = (b.max.y - o.y) * iy, z1 = (b.min.z - o.z) * iz, z2 = (b.max.z - o.z) * iz; // cheap reject first
       const far = Math.min(Math.max(x1, x2), Math.max(y1, y2), Math.max(z1, z2)); if (far < -1e-3 || Math.max(Math.min(x1, x2), Math.min(y1, y2), Math.min(z1, z2)) > Math.min(far, t) + 1e-3) continue;
       let ox = o.x - b.c.x, oy = o.y - b.c.y, oz = o.z - b.c.z, dx = d.x, dy = d.y, dz = d.z;
       if (b.qi) { _a.set(ox, oy, oz).applyQuaternion(b.qi); ox = _a.x; oy = _a.y; oz = _a.z; _a.set(dx, dy, dz).applyQuaternion(b.qi); dx = _a.x; dy = _a.y; dz = _a.z; }
       let tn = -Infinity, tf = Infinity, ax = 0, s = 0;
-      const O = [ox, oy, oz], D = [dx, dy, dz], H = [b.h.x, b.h.y, b.h.z]; let miss = false;
+      let miss = false;
       for (let i = 0; i < 3; i++) {
-        if (Math.abs(D[i]) < 1e-9) { if (Math.abs(O[i]) > H[i]) { miss = true; break; } continue; }
-        let t1 = (-H[i] - O[i]) / D[i], t2 = (H[i] - O[i]) / D[i], sg = -1; if (t1 > t2) { [t1, t2] = [t2, t1]; sg = 1; }
+        const O = i === 0 ? ox : i === 1 ? oy : oz, D = i === 0 ? dx : i === 1 ? dy : dz, H = i === 0 ? b.h.x : i === 1 ? b.h.y : b.h.z; if (Math.abs(D) < 1e-9) { if (Math.abs(O) > H) { miss = true; break; } continue; }
+        let t1 = (-H - O) / D, t2 = (H - O) / D, sg = -1; if (t1 > t2) { const q = t1; t1 = t2; t2 = q; sg = 1; }
         if (t1 > tn) { tn = t1; ax = i; s = sg; } if (t2 < tf) tf = t2;
         if (tn > tf) { miss = true; break; }
       }
