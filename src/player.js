@@ -8,7 +8,7 @@ export const T = {
   slideBoost: 4.5, slideMax: 17, slideFric: 3.2,
   wallJumpUp: 10.4, wallJumpOut: 11.6, wallJumpFwd: 3, wallSpeed: 13, climbT: .42, climbV: 7.8, wallUp: 11.9, range: 48, hookSpeed: 150, max: 46, reel: 1, slideJump: 1,
 };
-const JET = { up: 15, push: 75 }; // the jetpack: how fast it lifts, how hard it pushes to get there
+export const JET = { up: 15, push: 75, burn: 1.4, rest: .5, cool: 2.6, over: 3.5 }; // the jetpack: how fast it lifts, how hard it pushes to get there; seconds of thrust until it overheats, seconds before it starts to cool, seconds to cool all the way, the same once it has overheated (it does nothing until then)
 const UP = new Vector3(0, 1, 0), clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 const v1 = new Vector3(), v2 = new Vector3(), v3 = new Vector3();
 
@@ -24,7 +24,7 @@ export class Player {
     this.height = this.K.h; this.eye = this.K.eye; this.onGround = false; this.groundN = new Vector3(0, 1, 0);
     this.sliding = false; this.slideCd = 0; this.coyote = 0; this.jumpBuf = 0; this.airTime = 0;
     this.wall = null; this.wallT = 0; this.wallLock = 0; this.wallCoyote = 0; this.lastWall = null; this.sameWall = 0; this.climb = null; this.climbed = false; this.upY = null;
-    this.mantle = null; this.jumpCut = false; this.hook.state = 'idle'; this.stride = 0; this.reeling = false; this.fireHeld = false; this.fast = 0; this.fastT = 0; this.jumpsLeft = this.airJumps; this.dashesLeft = this.airDashes; this.slideHeld = false; this.float = 0; this.jet = false; this.jetT = 0; this.tp = this.tp || 0; this.slow = this.gk = this.haste = 1; this.base = null;
+    this.mantle = null; this.jumpCut = false; this.hook.state = 'idle'; this.stride = 0; this.reeling = false; this.fireHeld = false; this.fast = 0; this.fastT = 0; this.jumpsLeft = this.airJumps; this.dashesLeft = this.airDashes; this.slideHeld = false; this.float = 0; this.jet = false; this.jetT = 0; this.heat = 0; this.over = false; this.restT = 0; this.tp = this.tp || 0; this.slow = this.gk = this.haste = 1; this.base = null;
   }
   // the jetpack stops lifting a little above the highest thing in the level, or nobody would ever come down
   get lid() { return this.world.lid ??= Math.max(...this.world.solids.map(b => b.c.y + b.h.y)) + 14; }
@@ -65,6 +65,7 @@ export class Player {
     this.coyote -= dt; this.wallCoyote -= dt; this.slideCd -= dt; this.wallLock -= dt; this.jumpBuf -= dt;
     this.held = !!inp.jump; if (inp.jumpP) { this.jumpBuf = .14; this.jetT = .10; } // the jetpack waits a moment: a press just above the ground is still a jump
     this.jetT -= dt; const jetWas = this.jet; this.jet = false;
+    if (jetWas) { this.restT = JET.rest; this.heat += dt / JET.burn; if (this.heat >= 1) { this.heat = 1; this.over = true; this.emit('jetOver'); } } else if (this.heat > 0 && (this.over || (this.restT -= dt) <= 0) && (this.heat -= dt / (this.over ? JET.over : JET.cool)) <= 0) { this.heat = 0; if (this.over) { this.over = false; this.emit('jetReady'); } }
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     this.wish.set(inp.x * c - inp.z * s, 0, -inp.x * s - inp.z * c); if (this.wish.lengthSq() > 1) this.wish.normalize();
     // remember the best speed of the last moment, so touching a wall can hand it back
@@ -73,7 +74,7 @@ export class Player {
     if (this.mantle) { this.stepMantle(dt); return; }
 
     const hooked = this.hook.state === 'on';
-    this.jet = this.pack && !!inp.jump && this.jetT <= 0 && !this.onGround && !hooked && !this.wall && !this.climb && !this.plunge; if (this.jet && !jetWas) this.emit('jet');
+    this.jet = this.pack && !this.over && !!inp.jump && this.jetT <= 0 && !this.onGround && !hooked && !this.wall && !this.climb && !this.plunge; if (this.jet && !jetWas) this.emit('jet');
     if (this.onGround && !hooked) this.groundMove(dt, inp); else this.airMove(dt, inp, hooked);
     const jb = this.jumpBuf; this.tryJump(inp, hooked); if (jb > 0 && this.jumpBuf === 0) this.jetT = .30; /* a jump first, the pack when it is nearly spent */ this.tryDash(inp, hooked); this.float -= dt;
 

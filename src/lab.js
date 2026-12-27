@@ -103,7 +103,7 @@ export class Lab {
   shot(o, dir, muzzle) {
     const G = this.G, c = this.look(o, dir); if (c >= 0 || this.G.W.ray(o, dir, 260)?.box === this.box) { const tap = this.held === -1 ? c : -1; if (c >= 0) this.held = c; G.bullets.fire(o, dir, muzzle, TAP, { own: true, tap }); return true; } // straight at the TV: always a plain, honest bullet
     if (this.dum.on && this.G.W.ray(o, dir, 260)?.box === this.dum.box) { G.bullets.fire(o, dir, muzzle, TAP, { own: true, tap: this.held === -1 ? 1 : -1 }); this.held = 0; return true; }
-    if (!this.cards.length) return G.bullets.fire(o, dir, muzzle, undefined, { own: true, vol: ++this.vol }); const f = this.volley(o, dir, muzzle, Math.floor(Math.random() * 1e9), this.shots++, this.St, { own: true, vol: ++this.vol })[0]?.form; this.pw.fired(o, dir, muzzle, f);
+    if (!this.cards.length) return G.bullets.fire(o, dir, muzzle, undefined, { own: true, vol: ++this.vol }); const f = this.volley(o, dir, muzzle, Math.floor(Math.random() * 1e9), this.shots++, this.St, { own: true, vol: ++this.vol, slow: !!this.boost })[0]?.form; this.pw.fired(o, dir, muzzle, f);
   }
   ray(o, d, max, b) { const pad = padOf(b); if (b?.who) { const h = this.G.body3().ray(o, d, max, pad); if (h) h.id = 'me'; return h; } const h = this.G.targets.ray(o, d, max, pad, b?.thru && this.G.targets.list.filter(t => !b.thru.has('t' + t.i))); if (h) h.id = 't' + h.target.i; return h; }
   bulletHit(kind, h) {
