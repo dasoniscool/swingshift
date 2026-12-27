@@ -44,7 +44,7 @@ export class HuntNet {
     else if (d.t === 'be') { if (mine && a.role === 'hide' && p && num(d.y) && Object.hasOwn(H.G.cur.J.props, d.n)) H.become(a, d.n, { p, y: d.y, q: !!d.q }); }
     else if (d.t === 'ca' || d.t === 'kn') H.cars.got(id, d);
     else if (d.t === 'wh') { if (mine && a.role === 'hide' && !a.dead) H.heard(a, Math.abs(d.n | 0) % 5); }
-    else if (d.t === 'de') { if (mine && p && num(d.y) && typeof d.i === 'string' && Object.hasOwn(H.G.cur.J.props, d.n) && !H.decoys.some(q => q.id === d.i) && H.decoys.filter(q => q.by === a).length < 24) H.put(a, d.n, p, d.y, d.i, !!d.q); }
+    else if (d.t === 'de') { if (mine && p && num(d.y) && typeof d.i === 'string' && Object.hasOwn(H.G.cur.J.props, d.n) && !H.decoys.some(q => q.id === d.i)) { const x = H.decoys.find(q => q.id === d.x && q.by === a) || H.full(a, d.n); if (x) H.drop(x); H.put(a, d.n, p, d.y, d.i, !!d.q); } }
     else if (d.t === 'dg') { const q = H.decoys.find(q => q.id === d.i); if (q && p && by?.own === id) H.smash(q, p, dir, by); }
     else if (d.t === 'sh') { if (mine && a.role === 'seek' && !a.dead && p && p.distanceTo(a.pos) < 14) H.tracer(a, p, dir); }
     else if (d.t === 'hi') { if (a && this.owns(a) && by?.own === id && by.role === 'seek' && p) H.hurt(a, cl(d.n | 0, 1, 2), { p, d: dir }, by); }
