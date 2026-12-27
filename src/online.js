@@ -211,7 +211,7 @@ export class Online {
     if (m.u) { G.au.play('punchHit'); G.C.shake += .5; G.C.punch += 6; G.C.dipV -= 2.2; } this.ui.from(by, m.t ? '#8dff4a' : '#ff4a36'); G.C.shake += Math.min(.15 + dmg * .008, .6); if (m.t) { this.dots.push({ left: dmg, rate: dmg / 3, by }); G.au.play('poison'); this.ui.red(.3); this.hurtT = 0; } else this.lose(dmg, by, { p, d, z: m.z, g: m.g, c: m.c, x: m.x, y: m.y, n: dmg });
   }
   // healing only works when nothing has hurt you for a moment (or you stand still), and not at all any more once the ring is closing
-  jets() { let k = 0; for (const r of this.R.values()) if (r.av?.thrust && !r.dead) k = Math.max(k, .7 * Math.max(0, 1 - r.av.pos.distanceTo(this.G.cam.position) / 45) ** 2); return k; } // the loudest jetpack near me
+  jets() { let b = null, bd = 45; for (const r of this.R.values()) if (r.av?.thrust && !r.dead) { const d = r.av.pos.distanceTo(this.G.cam.position); if (d < bd) { bd = d; b = r.av.pos; } } return b; } // the nearest jetpack near me
   outside(p) { return Math.hypot(p.x - (this.midX || 0), p.z - (this.midZ || 0)) > this.radius; }
   canHeal(move) { return !this.down && !this.warned && !this.outside(this.G.P.pos) && (this.hurtT > CALM || !move && this.stillT > CALM); }
   heal2(n, move) { if (this.canHeal(move)) this.hp = Math.min(this.St.hp, this.hp + n); }
