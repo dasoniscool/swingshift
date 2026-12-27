@@ -4,7 +4,7 @@ import bpy, os, sys, json, math, random, time, functools; HERE = os.path.dirname
 bpy.ops.wm.read_factory_settings(use_empty=True)
 import mats; from mats import *; import numpy as np; import geo; from geo import Geo, rbox, ball, turned as spin
 HERE = os.path.dirname(os.path.abspath(__file__)); T0 = time.time(); print = functools.partial(print, flush=True); g = lambda x, y, z: Vector((x, -z, y)); SIGNS = json.load(open(HERE+'/labels/_signs.json'))
-SOL = []; SURF = []; LAMPS = []; LEAF = []; FIX = []; PADS = []; MATS = {}; names = []; CORES = []
+LEAFQ = []; SOL = []; SURF = []; LAMPS = []; LEAF = []; FIX = []; PADS = []; MATS = {}; names = []; CORES = []
 class Shelf(list):
     def append(self, o): super().append(o); isinstance(o, Geo) or o.users_collection and [c.objects.unlink(o) for c in o.users_collection]
 OB = Shelf(); GL = Shelf(); KEEP = Shelf()
@@ -307,7 +307,8 @@ def finish(name, size, spawn, low={}, extra={}, cull=True):
     vs, fs, uv, uw, nn, hu = [], [], [], [], [], []
     for p, a, e, n, h, ph, sw in LEAF:
         b = len(vs); vs += [p-a-e, p+a-e, p+a+e, p-a+e]; fs.append((b,b+1,b+2,b+3)); uv += [(0,0),(1,0),(1,1),(0,1)]; uw += [(ph,sw)]*4; nn += [n]*4; hu.append(h)
+    for P4, n4, h, tl, c in LEAFQ: b = len(vs); vs += P4; fs.append((b,b+1,b+2,b+3)); uv += [(.5+c,.5),(.5+c,.52),(.52+c,.52),(.52+c,.5)]; uw += tl; nn += n4; hu.append(h)
     me = bpy.data.meshes.new('Leaves'); me.from_pydata([g(*v) for v in vs], [], fs)
-    for i in range(4): m = bpy.data.materials.new('leaf%d'%i); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.12,.25,.05,1); me.materials.append(m)
+    for i in range(5): m = bpy.data.materials.new('leaf%d'%i); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.12,.25,.05,1); me.materials.append(m)
     me.polygons.foreach_set('material_index', hu); t = me.uv_layers.new(name='T'); t.data.foreach_set('uv', [c for q in uw for c in q]); a = me.uv_layers.new(name='A'); a.data.foreach_set('uv', [c for q in uv for c in q]); me.polygons.foreach_set('use_smooth', [True]*len(me.polygons)); me.normals_split_custom_set_from_vertices([g(*n) for n in nn]); lo = bpy.data.objects.new('Leaves', me); coll.objects.link(lo)
     json.dump(dict(mats=[[n, *MATS[n]] for n in names], solids=SOL, pads=PADS, surf=SURF, fixed=FIX, spawn=spawn, lamps=LAMPS, size=size, **extra), open(HERE+'/%s.json' % name, 'w')); t = np.empty(len(r.data.polygons),'i4'); r.data.polygons.foreach_get('loop_total',t); print('DONE', name, 'tris', int((t-2).sum()), 'leaves', len(LEAF), 'solids', len(SOL), 'spots', len(FIX), round(time.time()-T0)); bpy.ops.wm.save_as_mainfile(filepath=HERE+'/%s.blend' % name)

@@ -55,4 +55,7 @@ P = {m.name: (m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_v
 mid = lambda n: int(round(P.get(n,(.5,0))[0]*127))+(128 if P.get(n,(.5,0))[1] > .5 else 0) # 7 bits of roughness, 1 bit of metal
 ms = []; dims = {}
 for o in O: a = pack.arrays(o, ['A'], mid); a[0][:] *= SC; ms.append((o.name, *a)); lo, hi = a[0].min(0), a[0].max(0); dims[o.name] = [round(float(v),3) for v in (*lo, *hi)]
+if os.environ.get('PROPS_LO'): # a light version of each for far away, called name~
+    for o in O:
+        n = len(o.data.polygons); k = max(float(os.environ['PROPS_LO']), min(1, 900/max(n,1))); d = o.copy(); d.data = o.data.copy(); s.collection.objects.link(d); d.modifiers.clear(); m = d.modifiers.new('d','DECIMATE'); m.ratio = k; e = d.evaluated_get(bpy.context.evaluated_depsgraph_get()); d.data = bpy.data.meshes.new_from_object(e); d.modifiers.clear(); a = pack.arrays(d, ['A'], mid); a[0][:] *= SC; ms.append((o.name+'~', *a))
 pack.write(OUT+'/props.bin', ms); json.dump(dims, open(os.environ.get('PROPS_DIMS', HERE+'/dims.json'),'w')); print('done', round(time.time()-t0))

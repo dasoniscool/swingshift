@@ -32,7 +32,9 @@ export class World {
     const y0 = feet.y + r, y1 = feet.y + h - r; let P = null; for (const p of this.portals) if (zone(p, feet, r, h)) { P = p; break; }
     if (P) funnel(P, feet, r, h, cb);
     for (const b of this.solids) {
+      if (this.halt) return; // free() has seen enough
       if (b.off || b.soft || b.own && b.own === this.me || b.within && b.within.has(this.me) || feet.x + r < b.min.x || feet.x - r > b.max.x || feet.z + r < b.min.z || feet.z - r > b.max.z || feet.y + h < b.min.y || feet.y > b.max.y) continue;
+      if (b.field) { b.touch(feet, y0, y1, r, c => { if (!(P && (c.n.dot(P.n) > .5 || P.dist(_a.set(feet.x, c.y, feet.z).addScaledVector(c.n, c.depth - r)) < .006))) cb(c, b); }); continue; } // dunes and statues (fields.js)
       const c = b.tri ? capsuleTri(feet, y0, y1, r, b) : this.capsuleBox(feet, y0, y1, r, b);
       if (!c) continue;
       if (P && (c.n.dot(P.n) > .5 || P.dist(_a.set(feet.x, c.y, feet.z).addScaledVector(c.n, c.depth - r)) < .006)) continue; // that part of the world is a hole now
@@ -70,12 +72,12 @@ export class World {
     const dx = Math.max(Math.abs(p.x) - b.h.x, 0), dy = Math.max(Math.abs(p.y) - b.h.y, 0), dz = Math.max(Math.abs(p.z) - b.h.z, 0);
     return dx * dx + dy * dy + dz * dz;
   }
-  touches(b, feet, r, h) { const c = this.capsuleBox(feet, feet.y + r, feet.y + h - r, r, b); return !!c && c.depth > .02; } // only this one box
-  free(feet, r, h) { let ok = true; this.contacts(feet, r, h, c => { if (c.depth > .02) ok = false; }); return ok; }
+  touches(b, feet, r, h, least = .02) { if (b.field) { let d = 0; b.touch(feet, feet.y + r, feet.y + h - r, r, c => { if (c.n.y < .6 || c.depth > 1.2) d = Math.max(d, c.depth); }); return d > least; } const c = this.capsuleBox(feet, feet.y + r, feet.y + h - r, r, b); return !!c && c.depth > least; } // only this one box
+  free(feet, r, h) { let ok = true; this.halt = false; this.contacts(feet, r, h, c => { if (c.depth > .02) { ok = false; this.halt = true; } }); this.halt = false; return ok; }
 
   // Which solids stand near a place: a grid seen from above, made again whenever something was built or taken away. What moves is not in it but looked at every time.
   near(X0, X1, Z0, Z1) {
-    const S = this.solids; let g = this.grid; if (!g || g.S !== S || g.n !== S.length || g.last !== S[S.length - 1] || ++g.use > 256 && !this.same(g)) g = this.chart(g);
+    const S = this.solids; if (S.length < 150) return S; let g = this.grid; if (!g || g.S !== S || g.n !== S.length || g.last !== S[S.length - 1] || ++g.use > 256 && !this.same(g)) g = this.chart(g);
     const a = Math.floor(X0 / CELL), b = Math.floor(X1 / CELL), c = Math.floor(Z0 / CELL), e = Math.floor(Z1 / CELL); if ((b - a + 1) * (e - c + 1) > 9) return S; const L = g.out; L.length = 0; const k = ++g.k;
     for (const q of g.loose) L.push(q); for (let x = a; x <= b; x++) for (let z = c; z <= e; z++) { const C = g.cells.get(x * 65536 + z); if (C) for (const q of C) if (g.seen.get(q) !== k) { g.seen.set(q, k); L.push(q); } } return L;
   }
@@ -91,6 +93,7 @@ export class World {
       if (b.off || b === skip || (!glass && b.glass) || (!props && b.prop)) continue;
       const x1 = (b.min.x - o.x) * ix, x2 = (b.max.x - o.x) * ix, y1 = (b.min.y - o.y) * iy, y2 = (b.max.y - o.y) * iy, z1 = (b.min.z - o.z) * iz, z2 = (b.max.z - o.z) * iz; // cheap reject first
       const far = Math.min(Math.max(x1, x2), Math.max(y1, y2), Math.max(z1, z2)); if (far < -1e-3 || Math.max(Math.min(x1, x2), Math.min(y1, y2), Math.min(z1, z2)) > Math.min(far, t) + 1e-3) continue;
+      if (b.field) { const h = b.hit(o, d, t); if (h && h.t < t) { t = h.t; no = b.no; best = { b, n: h.n }; } continue; }
       let ox = o.x - b.c.x, oy = o.y - b.c.y, oz = o.z - b.c.z, dx = d.x, dy = d.y, dz = d.z;
       if (b.qi) { _a.set(ox, oy, oz).applyQuaternion(b.qi); ox = _a.x; oy = _a.y; oz = _a.z; _a.set(dx, dy, dz).applyQuaternion(b.qi); dx = _a.x; dy = _a.y; dz = _a.z; }
       let tn = -Infinity, tf = Infinity, ax = 0, s = 0;

@@ -21,6 +21,11 @@ if WHAT in ('all','grid'):
     N6 = [(1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)]; P = np.array([(X0+i*ST[0], Y0+j*ST[1], Z0+k*ST[2]) for k in range(GZ) for j in range(GY) for i in range(GX)]); ok = np.ones(len(P),bool)
     for q in J['solids']:
         if 'b' in q and max(q['b'][1]-q['b'][0],q['b'][5]-q['b'][4]) < 300 and not (q['b'][3] >= 39): b = q['b']; e = .1; ok &= ~((P[:,0] > b[0]-e) & (P[:,0] < b[1]+e) & (P[:,1] > b[2]-e) & (P[:,1] < b[3]+e) & (P[:,2] > b[4]-e) & (P[:,2] < b[5]+e))
+    if J.get('ground'): # inside sculptures and under the sand
+        F = np.load(HERE+'/%s_fields.npz' % NAME); hg, o, h_ = F['hg'], F['o'], float(F['h']); u, w = np.clip((P[:,0]-o[0])/h_,0,hg.shape[0]-1.001), np.clip((P[:,2]-o[1])/h_,0,hg.shape[1]-1.001); i, k = u.astype(int), w.astype(int); a, b = u-i, w-k; ok &= P[:,1] > (hg[i,k]*(1-a)+hg[i+1,k]*a)*(1-b)+(hg[i,k+1]*(1-a)+hg[i+1,k+1]*a)*b+.12
+        for q in J['solids']:
+            if 'f' not in q: continue
+            d = F['d%d' % q['f']]; f = J['fields'][q['f']]; cs, sn = np.cos(q['r'][1]), np.sin(q['r'][1]); x, y, z = P[:,0]-q['p'][0], P[:,1]-q['p'][1], P[:,2]-q['p'][2]; g = [(v+q['s'][m]/2)/f['h'] for m, v in enumerate((x*cs-z*sn, y, x*sn+z*cs))]; inn = np.all([(v >= 0) & (v <= d.shape[m]-1) for m, v in enumerate(g)],0); g = [np.round(v[inn]).astype(int) for v in g]; ok[np.flatnonzero(inn)[d[g[0],g[1],g[2]] < .15/f['b']*127]] = False
     for r0, r1, y0, y1 in J.get('rings', []): rr = np.hypot(P[:,0], P[:,2]); ok &= ~((rr > r0-.1) & (rr < r1+.1) & (P[:,1] > y0-.1) & (P[:,1] < y1+.1)) # round walls and stands
     cells = np.flatnonzero(ok); print('samples', len(cells), 'of', len(P), (GX,GY,GZ)); h = .004; CELL = 2; TW = 1024 if len(cells) < 40000 else 2048; row = TW//CELL; TH = 2**int(np.ceil(np.log2(((len(cells)*6)//row+1)*CELL))); vs, uv = [], []; q = np.arange(len(cells)*6); 
     for f, n in enumerate(N6):

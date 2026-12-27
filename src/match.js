@@ -1,7 +1,7 @@
 // Rules of the Rounds mode. The host runs this; everyone else just receives the resulting state object.
 import { deal, rng, BY, BLADES, bladeOf } from './cards.js'; import { MAPS, ROOMS } from './levels.js';
 export const T = { count: 3.2, over: 3.2, pick: 25, zone: 45, close: 70 }, SPAWNS = 8, MELEE = ['colosseum', 'arena', 'foundry', 'canal']; // the first one is made for blades, the others are small enough
-export const HMAPS = { street: 'Town', garden: 'Garden', kitchen: 'Kitchen' }; // prop hunt maps
+export const HMAPS = { desert: 'Desert', street: 'Town', garden: 'Garden', kitchen: 'Kitchen' }; // prop hunt maps
 export const fresh = () => ({ phase: 'lobby', round: 0, goal: 5, map: MAPS[0], hmap: 'street', game: 'rounds', ns: 1, hb: 0, sb: 0, seed: 1, t: 0, P: {}, offers: {}, picks: {}, won: null, champ: null });
 // prop hunt: how many players seek, and whether both sides have somebody
 export function sides(s) { const n = Object.keys(s.P).length; let k = Math.min(s.ns, n); if (n - k + s.hb < 1) k = Math.max(0, n - 1); if (k + s.sb < 1) k = Math.min(1, n); return { ns: k, ok: n - k + s.hb > 0 && k + s.sb > 0 }; }
