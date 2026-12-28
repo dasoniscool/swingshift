@@ -2,7 +2,7 @@
 import sys, os, time; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from base import *
 import numpy as np, garment; from garment import drape, soft
-from trooper import BONES, DIR, SHO, ELB, WRI, HIP, KNE, ANK, sm, torso, armw, legw, rigid, side, mats, fist, X, Y, Z
+from trooper import BONES, DIR, SHO, ELB, WRI, HIP, KNE, ANK, sm, torso, armw, legw, rigid, side, mats, X, Y, Z; from hands import hand
 T0 = time.time(); PARTS = [] # (name, fine object, triangles of the light one, weights)
 def add(name, o, k, w): o.name = name; PARTS.append((name,o,k,w)); return o
 _r = np.random.default_rng(3).random(4096); _p = np.random.default_rng(4).permutation(4096)
@@ -71,7 +71,7 @@ def clothes():
         # knee pad: a hard cap with ribs over a soft one
         def dome(P, Q): P[:,1] += .024*np.clip(1-Q[:,0]**2*.9,0,1)*np.clip(1-Q[:,2]**2*.7,0,1)*(Q[:,1] > -.5); return P
         so = puff((.124,.022,.165),'t_vest',.009,.006,seed=4,hug=5.,shape=dome,wr=.001); hd = place(puff((.098,.014,.112),'t_pad',.006,.004,.0018,.0016,.0,0,seed=1,hug=6.,shape=dome,inset=.02),(0,.014,.006)); rb = [place(puff((.052-.006*abs(i),.006,.007),'t_pad',.0028,.001,.0012,0,0,0),(0,.0475-.0016*i*i,.006+i*.018)) for i in (-2,-1,0,1,2)]; add('knee'+n,place(join('k',[so,hd,*rb]),(cx(.505),.066,.505)),460,rigid('Shin'+n))
-        for z, w in ((.565,'Leg'),(.446,'Shin')): add('kstrap%s%d'%(n,z*100),join('s',[loft([((cx(z),cy(z),z+q),(.0765+e_,.083+e_),X,Y) for q, e_ in ((-.0125,0),(-.012,.003),(-.004,.0022),(.004,.0022),(.012,.003),(.0125,0))],'t_strap',64,2,1.05,cap=False),buckle((cx(z)+s*.079,cy(z)-.02,z),.022,-s*PI/2)]),150,rigid(w+n))
+        for z, w in ((.565,'Leg'),(.446,'Shin')): add('kstrap%s%d'%(n,z*100),join('s',[loft([((cx(z),cy(z),z+q),(.0735+e_,.0795+e_),X,Y) for q, e_ in ((-.0125,0),(-.012,.003),(-.004,.0022),(.004,.0022),(.012,.003),(.0125,0))],'t_strap',64,2,1.05,cap=False),buckle((cx(z)+s*.079,cy(z)-.02,z),.022,-s*PI/2)]),150,rigid(w+n))
         boot(s,n,cx)
         w = lambda v, n=n: {'Shin'+n:sm(.095,.150,v.z),'Foot'+n:1-sm(.095,.150,v.z)}
     P = shellz([(.850,.112,.090,0),(.880,.148,.112,0),(.930,.168,.121,0),(1.00,.160,.115,0)],'t_pants',90,14,True); q = co(P); setco(P,q+np.stack([q[:,0],q[:,1],0*q[:,2]],1)/np.maximum(np.linalg.norm(q[:,:2],axis=1,keepdims=True),1e-6)*(fb(q*np.array([1,1,.6]),26)*.006)[:,None]); add('seat',P,420,rigid('Hips'))
@@ -125,12 +125,12 @@ def vest():
     # assault pack: main bag, front bag, straps, a rolled mat
     pk = join('k',[puff((.250,.110,.330),'t_pouch',.026,.012,.0034,.0016,.0008,.005,seed=90,taper=(1,.88)),place(puff((.200,.055,.170),'t_pouch',.018,.010,.0030,.0016,.0008,.004,seed=93),(0,.074,-.060)),place(puff((.190,.040,.090),'t_pouch',.014,.006,.0028,.0014,.0008,.003,seed=95),(0,.064,.090)),tubew([(-.118,.030,-.10),(-.112,.034,.06),(-.085,.034,.150),(0,.034,.172),(.085,.034,.150),(.112,.034,.06),(.118,.030,-.10)],.0030,'t_strap',10,10),tubew([(-.080,.099,.010),(0,.103,.026),(.080,.099,.010)],.0026,'t_strap',10,8),*[q for s in (-1,1) for q in (web([(s*.082,-.050,.172),(s*.080,.030,.172),(s*.078,.082,.120),(s*.078,.092,.0),(s*.078,.104,-.08),(s*.078,.060,-.166),(s*.078,-.050,-.168)],.022,.0025,'t_strap'),buckle((s*.078,.098,.028),.022))]]); add('pack',place(pk,(0,-.232,1.290),PI),1500,ch); add('wpack',join('w',[place(o,(0,0,0),PI) for o in molle(-.076,.076,.350,(1.205,1.245))]),120,ch)
     rl = drape('roll',[((x,-.235,1.085),(r,r),Y,Z) for x, r in ((-.165,.040),(-.155,.050),(-.08,.052),(0,.050),(.08,.052),(.155,.050),(.165,.040))],step=.006,long=.05,wide=.05,inner=.95,pin=(.03,.03),seed=8,grav=(0,0,-.5),its=(80,40),slip=.006); add('roll',join('r',[dense(dress(rl,'t_coat')),*[loft([((s*.085+q,-.235,1.085),(.054+e,.054+e),Y,Z) for q, e in ((-.0125,-.002),(-.012,.002),(0,.001),(.012,.002),(.0125,-.002))],'t_strap',48,2,1.0,cap=False) for s in (-1,1)]]),520,ch)
-    for s, n in ((-1,'L'),(1,'R')): f = dense(fist(s)); q = co(f); N = np.empty(len(q)*3); f.data.vertices.foreach_get('normal',N); setco(f,q+N.reshape(-1,3)*(fb(q,120,s)*.0010+fb(q,45,s)*.0010)[:,None]); add('fist'+n,f,1500,rigid('Hand'+n))
+    for s, n in ((-1,'L'),(1,'R')): f = hand(s); q = co(f); N = np.empty(len(q)*3); f.data.vertices.foreach_get('normal',N); setco(f,q+N.reshape(-1,3)*(fb(q,120,s)*.0005+fb(q,45,s)*.0007)[:,None]); add('fist'+n,f,2300,rigid('Hand'+n))
 # ── head
 HEADS = ('face','goggles','lens','gband','helmet','pads','rail-1','rail1','cup-1','cup1','arm-1','arm1','chin-1','chin1','mic','shroud','cords','strobe','battery')
 def head():
     hd = rigid('Head'); nk = lambda v: {'Chest':(1-sm(1.47,1.52,v.z)),'Neck':sm(1.47,1.52,v.z)*(1-sm(1.56,1.61,v.z)),'Head':sm(1.56,1.61,v.z)}
-    g_ = drape('gaiter',[((0,cy,z),(a,b),X,Y) for z,a,b,cy in ((1.588,.064,.078,.004),(1.570,.069,.080,.002),(1.545,.074,.081,-.001),(1.515,.078,.083,-.005),(1.485,.084,.084,-.009),(1.465,.090,.086,-.012))],step=.0050,long=.30,wide=.06,inner=.92,outer=1.35,pin=(.03,.03),seed=9,bend=.4,slip=.016); add('gaiter',dense(dress(g_,'t_mask')),1100,nk)
+    g_ = drape('gaiter',[((0,cy,z),(a,b),X,Y) for z,a,b,cy in ((1.588,.064,.078,.004),(1.570,.069,.080,.002),(1.545,.074,.081,-.001),(1.515,.078,.083,-.005),(1.490,.077,.081,-.007),(1.472,.074,.078,-.010))],step=.0050,long=.30,wide=.06,inner=.92,outer=1.17,pin=(.03,.03),seed=9,bend=.4,slip=.016); add('gaiter',dense(dress(g_,'t_mask')),1100,nk)
     a = np.linspace(0,2*PI,200,False); v = np.linspace(.02,.995,130)*PI; A, V_ = np.meshgrid(a,v); h = -np.cos(V_); r = np.sin(V_)**.80; ca, sa = np.cos(A), np.sin(A); fr = np.clip(sa,0,1); g = lambda x, c, w: np.exp(-((x-c)/w)**2); jaw = np.clip(-h,0,1); wx = .0765*r*(1-.16*jaw**1.6); wy = .0975*r; PX = ca*wx; PY = sa*wy; PZ = h*.122
     ax = abs(PX); f3 = fr**2; PY += f3*(.010*g(PZ,-.082,.024)*g(PX,0,.026)+.005*g(PZ,.026,.012)*g(ax,.026,.020)-.011*g(PZ,.004,.015)*g(ax,.031,.015)+.006*g(PZ,-.022,.020)*g(ax,.040,.016)-.004*g(PZ,-.054,.006)*g(PX,0,.028)+.006*g(PZ,-.046,.007)*g(PX,0,.022)+.005*g(PZ,-.061,.007)*g(PX,0,.018)); no = g(PX,0,.0115+.006*np.clip(-(PZ+.012)/.03,0,1)); PY += f3*no*.026*np.where(PZ > -.026,np.exp(-((PZ+.026)/.032)**2),np.exp(-((PZ+.026)/.0085)**2)); PY += .006*(sa < 0)*r*g(PZ,.02,.06); PX += np.sign(PX)*(-.006*g(PZ,.016,.03)*fr**.5)
     P = np.stack([PX,PY+.006,PZ+1.692],-1); N_ = np.stack([ca*r,sa*r,h],-1); st = np.clip(fb(P*np.array([1,1,2.6]),42,5),-.2,1)*g(PZ,-.075,.05)*.0030+fb(P,28,8)*.0012; P += N_*st[...,None]; add('face',grid(P[:,::1],'t_mask',True),1500,hd)

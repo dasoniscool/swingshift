@@ -36,6 +36,8 @@ export class Noise {
   async try() { this.G.au.start(); if (!this.map) await this.load(); this.hit('hit'); }
   // you hit somebody. Which click it is you choose in the menu; the same every time, so the ear learns it
   hit(n) { const k = 'hm' + (this.G.FO?.tick || 1); this.self(() => { const t = this.put(k, 1.3, { rate: 1 + R(.01), pr: 9 }); if (n === 'hithead' || n === 'killhead') this.put('hmPing', .8, { pr: 8 }); if (n === 'killed' || n === 'killhead') this.put('hmEnd', 1.25, { at: .045, pr: 9 }); return t; }); }
+  // the tick of a grenade: k 0 just thrown, 1 about to go
+  tick(p, k) { const A = this.G.au; if (!A.c) return; const f = () => { A.tone(.045, 1750 + 1100 * k, 1500 + 900 * k, .16 + .22 * k, 'square'); A.noise(.02, 4200, 2, .30 + .2 * k); }; p ? A.spot(f, p, this.G.cam, 30, { near: 7, ms: 200 }) : this.self(f); }
   at(n, p, x, m) {
     const q = FAR[n], A = this.G.au; if (!A.c) return; if (n === 'boom') return this.boom(p); if (n === 'glass') { A.spot(() => { this.put('glassy', 2.5, { rate: 1 + R(.06), pr: 5 }); }, p, this.G.cam, 70, { near: 12, ms: 1700 }); return; }
     const by = f => m ? this.from(m, 'feet', f) : p ? A.spot(f, p, this.G.cam, 34, { near: 5, ms: 1500 }) : this.self(f); if (n === 'bolt') return by(() => { this.put('boltBack', .8, { at: .35 }); this.put('boltShut', .8, { at: .62 }); }); if (n === 'reload') return by(() => { this.put('magOut', .8); this.put('magIn', .9, { at: .8 }); this.put('boltShut', .7, { at: 1.25 }); });

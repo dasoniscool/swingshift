@@ -5,7 +5,7 @@ body.ffa :is(#slots, #iname, #hud, #cross, #hit, #ammo, #score, #timer, #spd) { 
 #fh.on { display: block; } body.bench #fh { visibility: hidden; }
 #fh b { font-weight: 600; } #fh i, #fh em { font-style: normal; } #fh svg { width: 1.5em; height: 1.5em; display: block; } #fh img { filter: brightness(1.25) contrast(1.05) drop-shadow(0 .06em .14em #000a); }
 #fh kbd, .fm kbd { font: 600 .95em var(--f); font-stretch: 75%; padding: .08em .5em; margin-right: .5em; border: 1px solid #fff9; border-radius: .2em; background: #fff2; }
-#fh:not(.live) :is(.top, .mp, .gun, .hp, .xh, .hm, .arcs, .use, .earn, .kb) { visibility: hidden; }
+#fh:not(.live) :is(.top, .mp, .gun, .hp, .xh, .hm, .arcs, .nds, .use, .earn, .kb) { visibility: hidden; }
 #fh.ends :is(.feed, .note, .earn, .md, .kb, .intro) { display: none; }
 #fh.brds :is(.big, .md, .kb, .earn, .note) { opacity: 0 !important; }
 
@@ -138,3 +138,7 @@ body.ffaui #ui .panel { font-size: 16px; background: #0b1117f0; border-radius: 0
 #ui .fm .man { display: flex; align-items: center; gap: .7em; min-height: 2.9em; padding: 0 0 0 1em; background: #0d1319c4; } #ui .fm .man i { width: .7em; height: .7em; border-radius: 50%; flex: none; } #ui .fm .man b { font-size: 1.2em; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #ui .fm .man span { color: var(--dim); white-space: nowrap; } #ui .fm .man em { font-style: normal; } #ui .fm .man.me { box-shadow: inset .22em 0 var(--o); } #ui .fm .man :is(.x, button) { margin-left: auto; align-self: stretch; padding: 0 1em; } #ui .fm .man:is(.no, .bot) b { font-weight: 400; color: var(--dim); }
 #ui .fm .is { padding: 0 1.1em; font-size: 1.1em; font-weight: 600; } #ui .fm footer .go:disabled { background: #ffffff1f; color: var(--dim); cursor: default; } #ui .fm.guest .modes button { cursor: default; } #ui .fm.guest .pickr button { visibility: hidden; } #ui .fm.guest .sets button { cursor: default; }
 #fh .end .wait { align-self: center; padding: 0 1em; color: var(--dim); }
+
+/* a live grenade near you */
+#fh .nds { position: absolute; left: 50%; top: 50%; } #fh .nds > i { position: absolute; width: 0; height: 0; display: none; } #fh .nds b { position: absolute; left: -1.5em; top: -10.6em; width: 3em; height: 3em; display: grid; place-items: center; color: #fff; filter: drop-shadow(0 0 3px #000c); } #fh .nds b svg { width: 2.7em; height: 2.7em; } #fh .nds u { position: absolute; left: -.85em; top: -12.6em; border: solid transparent; border-width: 0 .85em 1.15em; border-bottom-color: #fff; filter: drop-shadow(0 0 2px #000a); } #fh .nds .hot b { color: #ff4a2c; } #fh .nds .hot u { border-bottom-color: #ff4a2c; }
+#fh .xh.beat { animation: xbeat .26s ease-out; } #fh .xh.hot i { background: #ff5a3a; } @keyframes xbeat { from { transform: scale(1.7); } }
