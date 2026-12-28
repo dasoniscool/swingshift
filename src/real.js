@@ -5,7 +5,8 @@ const N = 1024, LAYERS = 8;
 // eight surfaces in one stack: strength of the colour, slope sideways, slope upwards, roughness
 export async function surfaces(id) {
   const D = new Uint8Array(N * N * 4 * LAYERS), c = new OffscreenCanvas(N * 2, N * 2), x = c.getContext('2d', { willReadFrequently: true });
-  for (let l = 0; l < LAYERS; l++) { const b = await createImageBitmap(new Blob([await raw(`${id}/s${l}.webp`)]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); x.drawImage(b, 0, 0); b.close(); const p = new Uint32Array(x.getImageData(0, 0, N * 2, N * 2).data.buffer), o = new Uint32Array(D.buffer, l * N * N * 4, N * N); for (let y = 0; y < N; y++) for (let i = 0, a = y * 2 * N, d = (y + N) * 2 * N, q = y * N; i < N; i++, a++, d++, q++) o[q] = p[a] & 255 | (p[a + N] & 255) << 8 | (p[d] & 255) << 16 | (p[d + N] & 255) << 24; }
+  const all = await Promise.all(Array.from({ length: LAYERS }, async (_, l) => createImageBitmap(new Blob([await raw(`${id}/s${l}.webp`)]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })));
+  for (let l = 0; l < LAYERS; l++) { const b = all[l]; await new Promise(r => setTimeout(r)); x.drawImage(b, 0, 0); b.close(); const p = new Uint32Array(x.getImageData(0, 0, N * 2, N * 2).data.buffer), o = new Uint32Array(D.buffer, l * N * N * 4, N * N); for (let y = 0; y < N; y++) for (let i = 0, a = y * 2 * N, d = (y + N) * 2 * N, q = y * N; i < N; i++, a++, d++, q++) o[q] = p[a] & 255 | (p[a + N] & 255) << 8 | (p[d] & 255) << 16 | (p[d + N] & 255) << 24; }
   const t = new T.DataArrayTexture(D, N, N, LAYERS); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; return t;
 }
 export const REAL_PARS = `uniform sampler2D kPo; uniform highp sampler2DArray kSf; uniform highp sampler2DShadow kTop; uniform mat4 kTV;
