@@ -29,5 +29,5 @@ export function makePost(r, scene, cam, vm, world) {
       c=mix(c,vec3(1.,1.,.98),white); gl_FragColor=vec4(c,1.); }`,
   });
   c.addPass(a); c.addPass(b); c.addPass(bloom); c.addPass(fin);
-  return { c, fin: fin.uniforms, bloom };
+  return { c, fin: fin.uniforms, bloom, hand: b };
 }

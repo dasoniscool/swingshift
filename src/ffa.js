@@ -1,7 +1,7 @@
 // Free For All: a soldier's game inside this game. Own guns, own movement, own screen. main.js hands over the whole frame while this is on.
 // Everybody in the match is a Man, you included. You steer one, the others have a head of their own (ffabot.js). Nothing here knows about grapples, cards or portals.
 import * as T from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BIG } from './size.js'; import { raw } from './kitchen.js'; import { ARMS, Arm, HEALTH, MEND, FRAG, VEST, clean, made } from './arms.js'; import { Rounds } from './rounds.js'; import { FView, FILES, LOOKS } from './ffaview.js'; import { Trooper, sorted } from './ffabody.js'; import { Match } from './ffagame.js'; import { Brain, soldierly } from './ffabot.js'; import { Hud } from './ffahud.js'; import { Noise } from './ffasound.js'; import { OldArms } from './ffaold.js'; import { Kits } from './ffakits.js'; import { Trails } from './ffafx.js'; import { Streaks } from './ffastreaks.js'; import { Soldier, REAL } from './soldier.js'; import { Nav } from './nav.js'; import { KU } from './kitchen.js';
+import { BIG } from './size.js'; import { raw } from './kitchen.js'; import { ARMS, Arm, HEALTH, MEND, FRAG, VEST, clean, made } from './arms.js'; import { Rounds } from './rounds.js'; import { FView, FILES, LOOKS } from './ffaview.js'; import { Trooper, sorted } from './ffabody.js'; import { Match } from './ffagame.js'; import { Brain, soldierly } from './ffabot.js'; import { Hud } from './ffahud.js'; import { Noise } from './ffasound.js'; import { OldArms } from './ffaold.js'; import { Kits, whole } from './ffakits.js'; import { Trails } from './ffafx.js'; import { Streaks } from './ffastreaks.js'; import { Soldier, REAL } from './soldier.js'; import { Nav } from './nav.js'; import { KU } from './kitchen.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = T.MathUtils.clamp, S = BIG, UP = V(0, 1, 0), DEG = Math.PI / 180, v1 = V(), v2 = V(), v3 = V(), q1 = new T.Quaternion(), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 export const vfov = h => 2 * Math.atan(Math.tan(h * Math.PI / 360) * 9 / 16) * 180 / Math.PI;
 export class Man {
@@ -12,9 +12,13 @@ const NAMES = ['Kestrel', 'Bramble', 'Ozzo', 'Flint', 'Magpie', 'Dovetail', 'Rus
 export class Ffa {
   constructor(G) { this.G = G; this.on = false; this.men = []; this.kits = new Kits(G); this.sound = new Noise(G); this.old = new OldArms(this); this.hist = []; }
   async load(step = () => {}) { // everything of this mode, once
-    if (this.M) return; const M = {}, L = new GLTFLoader(), F = [...Object.values(FILES), 'parts', 'hands', 'trooper']; let n = 0; for (const f of F) { const b = await raw('ffa/' + f + '.glb'), g = await L.parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), ''); for (const o of [...g.scene.children]) { M[o.name] = o; o.removeFromParent(); } step(++n / F.length); } this.M = sorted(M);
+    if (this.M) return; const M = {}, L = new GLTFLoader(), F = [...Object.values(FILES), 'parts', 'hands', 'trooper', 'stuff']; let n = 0; for (const f of F) { const b = await raw('ffa/' + f + '.glb'), g = await L.parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), ''); for (const o of [...g.scene.children]) { M[o.name] = o; o.removeFromParent(); } step(++n / F.length); } this.M = sorted(M);
     this.hands = M.SoldierArm.clone(true); this.view = new FView(M, this.G.env); this.view.emit = e => this.handSound(e); await this.sound.load?.(); this.old.build(M);
   }
+  // a small picture of a gun, for the screen and the menus
+  shape(id) { const P = this.pics ||= {}; if (!P[id]) { if (!this.M) return ''; const g = whole(this, id), s = LOOKS[id] ? .0 : .0; P[id] = this.G.photo(g, s, 0, 1.25, 256, true).toDataURL(); } return `<img src="${P[id]}" alt="">`; }
+  // behind the loading screen: every hand, gun and body once in front of the camera, so nothing has to be prepared in the middle of a fight
+  warm(R, cam) { for (const s of [this.view.scene, this.old.vm.scene]) { const was = []; s.traverse(o => { was.push([o, o.visible]); o.visible = true; }); R.compile(s, s === this.view.scene ? this.view.cam : this.old.vm.cam); for (const [o, v] of was) o.visible = v; } for (const id in FILES) this.view.wield(id, [], 'none'); for (const id of Object.keys(ARMS)) this.shape(id); this.trails.blast(V(0, -40, 0), .1); R.compile(this.G.scene, cam); }
   // ── coming and going
   enter(W, P, view) {
     const G = this.G; this.on = true; this.W = W; this.P = P; this.room = view; this.leaveBodies(); this.trails ||= Object.assign(new Trails(G.scene), { fx: G.fx, models: G.models }); this.trails.clear(); this.rounds = new Rounds(W, () => this.streaks.things.length ? [...this.men, ...this.streaks.things] : this.men, (e, x) => this.round(e, x)); this.hud ||= new Hud(this); this.hud.show(true); this.streaks ||= new Streaks(this); this.streaks.clear(); this.nav ||= null; if (this.navFor !== view) { this.nav = null; this.navFor = view; }
@@ -29,7 +33,7 @@ export class Ffa {
     this.match = new Match(this, kind, o); this.match.begin();
   }
   // everybody gets the guns of their kit, full
-  equip(m, kit) { const c = m.id, say = (e, x) => this.gunEvent(m, e, x); m.kit = kit; m.guns = [new Arm(kit.main, kit.mainParts, say), new Arm(kit.side, kit.sideParts, say), new Arm(kit.hand, [], say)]; m.sel = 0; m.last = 1; m.frags = FRAG.count; m.vest = !!kit.vest; m.cook = null; m.knife = null; if (m.body) this.dressGun(m); if (c === 0) this.show(); }
+  equip(m, kit) { const c = m.id, say = (e, x) => this.gunEvent(m, e, x); m.kit = kit; m.guns = [new Arm(kit.main, kit.mainParts, say), new Arm(kit.side, kit.sideParts, say), new Arm(kit.hand, [], say)]; m.sel = 0; m.last = 1; m.frags = FRAG.count + (kit.vest ? 0 : 1); m.vest = !!kit.vest; m.cook = null; m.knife = null; if (m.body) this.dressGun(m); if (c === 0) this.show(); }
   dressGun(m) { const k = m.kit, i = m.sel, id = [k.main, k.side, k.hand][i]; m.body.arm(id, i ? i === 1 ? m.guns[1].g.parts || [] : [] : m.guns[0].g.parts || [], i ? i === 1 ? k.sideCamo : 'none' : k.mainCamo, LOOKS[id] ? null : this.old.prop(id)); }
   show() { // the gun in your own hands
     const m = this.me, k = m.kit, i = m.sel, g = m.arm.g; m.arm.up = 0; if (LOOKS[g.id]) { this.view.wield(g.id, g.parts, i ? k.sideCamo : k.mainCamo); this.view.fresh = true; this.old.put(null); } else { this.old.put(g.id); this.view.cur && (this.view.cur.K.visible = false); this.view.cur = null; } this.sound.mine('raise', i); this.hud.gun(g, m); }

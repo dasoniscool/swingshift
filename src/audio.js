@@ -31,6 +31,8 @@ export class Audio {
     if (!this.c) return; const d = Math.hypot(p.x - cam.position.x, p.y - cam.position.y, p.z - cam.position.z); if (!(d <= reach)) return; this.cam = cam;
     const v = this.voice(!follow && !near && this.sp.size > HEADS), o = this.out; Object.assign(v, { p: { x: p.x, y: p.y, z: p.z }, follow, near, loud, reach, far, first: true }); this.aim(v); this.sp.add(v); this.out = v.in; this.pitch = pitch; try { this.play(n, x); } finally { this.out = o; this.pitch = 1; } setTimeout(() => this.free(v), LONG.has(n) ? 3800 : 1700);
   }
+  // anything at all, somewhere in the world: fn plays it into this.out
+  spot(fn, p, cam, reach = 60, { near = 0, far = 0, loud = 1, ms = 1700, follow = null } = {}) { if (!this.c) return null; const d = Math.hypot(p.x - cam.position.x, p.y - cam.position.y, p.z - cam.position.z); if (!(d <= reach)) return null; this.cam = cam; const v = this.voice(!follow && !near && this.sp.size > HEADS), o = this.out; Object.assign(v, { p: { x: p.x, y: p.y, z: p.z }, follow, near, loud, reach, far, first: true }); this.aim(v); this.sp.add(v); this.out = v.in; try { fn(d); } finally { this.out = o; } setTimeout(() => this.free(v), ms); return v; }
   // your own, only softer: in the middle of your head
   soft(n, x, k) { if (!this.c) return; const g = this.c.createGain(), o = this.out; g.gain.value = k; g.connect(o); this.out = g; try { this.play(n, x); } finally { this.out = o; } setTimeout(() => g.disconnect(), 3800); }
   // ── where a sound comes from. Each one goes through a model of a human head: left and right, but also front, back, above and below sound different. In a hail of bullets the later ones only get left and right
