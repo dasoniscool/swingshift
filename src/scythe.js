@@ -21,18 +21,18 @@ export class Scythe {
 
   // ── one frame before the bullets move
   update(dt, alive, held) {
-    const G = this.G, vm = G.vm; this.cd -= dt; this.t += dt; this.arcs.update(dt); if (this.later.length) this.later = this.later.filter(x => (x.t -= dt) > 0 || (x.f(), false)); this.fly(dt); if (!alive || !this.St.scy) { if (this.up || vm.scy.on) this.stop(alive); return; }
+    const G = this.G, vm = G.vm, k = this.St.pace, own = dt * k; this.cd -= own; this.t += own; this.arcs.update(dt); if (this.later.length) this.later = this.later.filter(x => (x.t -= own) > 0 || (x.f(), false)); this.fly(dt); if (!alive || !this.St.scy) { if (this.up || vm.scy.on) this.stop(alive); return; }
     if (!this.up && this.cd <= 0 && (held || this.P.buf > 0)) { this.P.buf = 0; this.up = true; this.ct = 0; this.full = false; this.next = this.bag.next(); vm.scy.raise(this.next); G.body3().scyUp(this.long, this.next); G.au.play('scyUp'); G.au.dirge(this.long); this.say(0, this.next); }
     if (this.up) {
       this.ct += dt; const c = this.charge; vm.scy.c = c; G.body3().scyC = c; if (c > .6) G.C.shake = Math.max(G.C.shake, .04 * (c - .6) * 2.5);
       if (c >= 1 && !this.full) { this.full = true; G.au.play('scyFull'); vm.scy.full(); G.C.punch += 2.5; G.C.shake += .14; const d = this.P.look(); this.P.wave(G.cam.position.clone().addScaledVector(d, 2.2), d, 2.4, 0x3c0a96, .34); }
       if (c > .3) G.view.glow?.(G.cam.position.clone().addScaledVector(this.P.look(), .8), .13 * c * c, VIOLET);
-      if (!held && this.ct >= RAISE) this.swing(c);
+      if (!held && this.ct >= RAISE / k) this.swing(c);
     }
     if (!this.done && this.t >= REAPS[this.kind].hit) { this.done = true; this.connect(); }
   }
   swing(c) {
-    const G = this.G, i = this.kind = this.next, S = REAPS[i]; this.up = false; this.c = c; this.t = 0; this.done = false; this.cd = this.P.cd0 = (REST + S.hit - .42) / (1 + .5 * (this.St.jab || 0)); this.P.cd = this.cd; G.au.dirge(0); G.vm.scy.swing(i, c); G.body3().reaps(i, c); G.au.play('scySwing', S.hit); G.C.punch += 2; this.bar.className = 'soul'; this.say(2, i, f2(c));
+    const G = this.G, i = this.kind = this.next, S = REAPS[i]; this.up = false; this.c = c; this.t = 0; this.done = false; this.cd = (REST + S.hit - .42) / (1 + .5 * (this.St.jab || 0)); this.P.cd = this.P.cd0 = this.cd / this.St.pace; G.au.dirge(0); G.vm.scy.swing(i, c); G.body3().reaps(i, c); G.au.play('scySwing', S.hit / this.St.pace); G.C.punch += 2; this.bar.className = 'soul'; this.say(2, i, f2(c));
     this.later.push({ t: S.hit - .10, f: () => { G.C.punch += 5 + 2 * c; } }); // the view is pulled along when the blade passes, not when you let go
   }
   // the way the blade goes through the picture, for the blow that is under way
@@ -60,8 +60,8 @@ export class Scythe {
 
   // ── the sickles
   loose(e, d, cut) { const seed = Math.floor(Math.random() * 1e6), o = e.clone().addScaledVector(d, 1.0).addScaledVector(UP, -.25); this.throw(o, d, seed, true); this.say(4, ...o.toArray().map(f2), ...d.toArray().map(f3), seed); this.G.C.punch += 5; this.G.C.shake += .3; this.G.vm.scy.pulse = 1.2; }
-  throw(o, d, seed, own, av) {
-    const G = this.G, hurt = new Map(), rt = V().crossVectors(d, UP); if (rt.lengthSq() < 1e-6) rt.set(1, 0, 0); rt.normalize(); const up = V().crossVectors(rt, d); for (let i = 0; i < SICKLE.n; i++) { const s = i - (SICKLE.n - 1) / 2, q = d.clone().applyAxisAngle(up, -s * SICKLE.fan).normalize(), x = rt.clone().applyAxisAngle(up, -s * SICKLE.fan), n = q.clone().multiplyScalar(.80).addScaledVector(up, .50).addScaledVector(x, s * .45).normalize(); this.add({ o: o.clone(), d: q, n, p: o.clone(), t: -.03 * Math.abs(s), own, hurt, more: Math.sqrt(this.more || 1), sd: seed % 97 + i * 13.7, a: i * 2.1, dir: s < 0 ? 1 : s > 0 ? -1 : seed % 2 ? 1 : -1, w: 1, in: 0 }); }
+  throw(o, d, seed, own, St = this.St) { // in melee a sickle is 1.6 times as fast
+    const G = this.G, hurt = new Map(), rt = V().crossVectors(d, UP); if (rt.lengthSq() < 1e-6) rt.set(1, 0, 0); rt.normalize(); const up = V().crossVectors(rt, d); for (let i = 0; i < SICKLE.n; i++) { const fast = St?.melee ? 1.6 : 1, s = i - (SICKLE.n - 1) / 2, q = d.clone().applyAxisAngle(up, -s * SICKLE.fan).normalize(), x = rt.clone().applyAxisAngle(up, -s * SICKLE.fan), n = q.clone().multiplyScalar(.80).addScaledVector(up, .50).addScaledVector(x, s * .45).normalize(); this.add({ q: fast, o: o.clone(), d: q, n, p: o.clone(), t: -.03 * Math.abs(s), own, hurt, more: Math.sqrt(this.more || 1), sd: seed % 97 + i * 13.7, a: i * 2.1, dir: s < 0 ? 1 : s > 0 ? -1 : seed % 2 ? 1 : -1, w: 1, in: 0 }); }
     own ? G.au.play('sickGo') : G.au.playAt('sickGo', 1, o, G.cam, 80); G.view.flash(o, .5, VIOLET); this.P.wave(o.clone().addScaledVector(d, .8), d, 2.4, 0x3c0a96, .38); G.fx.ring(o, d, 1.7, 0x6a1fd0, .30, .5); for (let i = 0; i < 30; i++) this.mote(o, v1.copy(d).multiplyScalar(4 + 12 * Math.random()).add(v2.set(R(3), R(3), R(3))), .4 + Math.random() * .4, .016);
   }
   add(s) { const v = this.pool.find(p => !p.s) || this.pool.reduce((a, b) => a.s.t > b.s.t ? a : b); if (v.s) this.list = this.list.filter(x => x !== v.s); v.s = s; s.v = v; this.list.push(s); }
@@ -69,7 +69,7 @@ export class Scythe {
   fly(dt) {
     if (!this.list.length || !(dt > 0)) return; const G = this.G; let best = null, bd = 1e9;
     this.list = this.list.filter(s => {
-      s.t += dt; if (s.t < 0) return true; const was = v3.copy(s.p).clone(), u = s.t; s.p.copy(s.o).addScaledVector(s.d, runs(u)); s.p.y += Math.sin(u * 2.1 + s.sd) * .10 * cl(u - .6, 0, 1); this.through(s, was); const left = SICKLE.life - u, k = cl(left / .55, 0, 1), born = 1 - (1 - cl(u / .28, 0, 1)) ** 3; s.a += dt * SICKLE.spin * (.8 + .2 * Math.exp(-u)); s.w *= Math.exp(-7 * dt); s.r = SICKLE.r * (.25 + .75 * born) * (.9 + .1 * k);
+      s.t += dt; if (s.t < 0) return true; const was = v3.copy(s.p).clone(), u = s.t; s.p.copy(s.o).addScaledVector(s.d, runs(u * s.q)); s.p.y += Math.sin(u * 2.1 + s.sd) * .10 * cl(u - .6, 0, 1); this.through(s, was); const left = SICKLE.life - u, k = cl(left / .55, 0, 1), born = 1 - (1 - cl(u / .28, 0, 1)) ** 3; s.a += dt * SICKLE.spin * (.8 + .2 * Math.exp(-u)); s.w *= Math.exp(-7 * dt); s.r = SICKLE.r * (.25 + .75 * born) * (.9 + .1 * k);
       const n = s.n.clone().applyAxisAngle(UP, Math.sin(u * 1.3 + s.sd) * .16 * cl(u, 0, 1)).normalize(); if (s.dir < 0) n.negate(); s.v.set(s.p, n, s.a, s.r, k, s.w * .6, s.sd); if (s.own && left > .3) this.cut(s, was); const D = s.p.distanceTo(G.cam.position); if (D < bd) { bd = D; best = s; }
       const near = D < 45 ? 1 : .35; for (let i = Math.floor(dt * (18 + 40 * Math.exp(-u * 1.5)) * near + Math.random()); i > 0; i--) { const q = Math.random() * 6.283, x = v2.set(-n.y, n.x, 0); if (x.lengthSq() < .01) x.set(1, 0, 0); x.normalize(); const y = v3.crossVectors(n, x), c = Math.cos(q), z = Math.sin(q); this.mote({ x: s.p.x + (x.x * c + y.x * z) * s.r, y: s.p.y + (x.y * c + y.y * z) * s.r, z: s.p.z + (x.z * c + y.z * z) * s.r }, { x: (y.x * c - x.x * z) * 3, y: (y.y * c - x.y * z) * 3, z: (y.z * c - x.z * z) * 3 }, .25 + Math.random() * .35, .012); }
       if ((s.hum = (s.hum ?? 0) - dt) < 0) { s.hum = .21; if (D < 26) G.au.playAt('sickSpin', cl(left, 0, 1), s.p, G.cam, 26); }
@@ -81,12 +81,12 @@ export class Scythe {
   // whoever is in it: at once, and then once a second, however many of the three they stand in
   cut(s, was) {
     const G = this.G, L = G.rules(); if (!L || !L.fighting) return; const now = G.time; for (const r of L.R.values()) { if (r.dead || (s.hurt.get(r.id) ?? -9) > now) continue; const z = r.t ? BIG : r.St.size, q = r.av.pos, y0 = q.y + .25 * z, y1 = q.y + 1.65 * z; let hit = false; for (let i = 0; i <= 4 && !hit; i++) { const p = v1.copy(was).lerp(s.p, i / 4), dy = p.y - cl(p.y, y0, y1); hit = Math.hypot(p.x - q.x, dy, p.z - q.z) < s.r + .30 * z; } if (!hit) continue;
-      s.hurt.set(r.id, now + SICKLE.each); const c = V(q.x, cl(s.p.y, y0, y1), q.z), dmg = SICKLE.dmg * s.more, x = V().crossVectors(s.n, s.d).normalize(), fans = (r.hp ?? 999) <= dmg * 1.4 ? this.along(c.clone().addScaledVector(s.d, -3), c, x.lengthSq() > .1 ? x : V(1, 0, 0), r.id) : null; s.w = 1; L.strike(r.id, 'body', dmg, c, s.d.clone(), { plain: true, quiet: true, sick: 1, col: '#c98bff', ...(fans && { fans }) }); G.mark(false, false); this.nick(c, s.d, x); this.say(6, ...c.toArray().map(f2), ...x.toArray().map(f3)); }
+      s.hurt.set(r.id, now + SICKLE.each); const c = V(q.x, cl(s.p.y, y0, y1), q.z), dmg = (this.St.melee ? 25 : SICKLE.dmg) * s.more, x = V().crossVectors(s.n, s.d).normalize(), fans = (r.hp ?? 999) <= dmg * 1.4 ? this.along(c.clone().addScaledVector(s.d, -3), c, x.lengthSq() > .1 ? x : V(1, 0, 0), r.id) : null; s.w = 1; L.strike(r.id, 'body', dmg, c, s.d.clone(), { plain: true, quiet: true, sick: 1, col: '#c98bff', ...(fans && { fans }) }); G.mark(false, false); this.nick(c, s.d, x); this.say(6, ...c.toArray().map(f2), ...x.toArray().map(f3)); }
   }
   nick(p, d, x) { const G = this.G; G.au.playAt('sickHit', 1, p, G.cam, 60); G.gore.hit(p, d, 'body', .7, 1.2, x); G.punch.bat.lash(p, { side: x.lengthSq() > .1 ? x.clone().normalize() : V(1, 0, 0), d }, { c: 0xb45cff, r: 1.7, n: 16, glow: [2.4, .5, 4.2] }); }
 
   // ── what everybody sees of a blow
-  show(e, d, cut, up, c, own) { const G = this.G, side = v1.crossVectors(cut, d).normalize(), o = e.clone().addScaledVector(UP, -.42).addScaledVector(side, side.y > 0 ? -.10 : .10); this.arcs.go(o, d, cut, (REACHS * long(this.St)), c, 1.05); if (!own) return; for (let i = 0; i < 26; i++) { const a = R(1.0), r = (REACHS * long(this.St)) * (.45 + .5 * Math.random()), q = v2.copy(d).multiplyScalar(Math.cos(a)).addScaledVector(cut, Math.sin(a)); this.mote(v3.copy(o).addScaledVector(q, r), v1.copy(cut).multiplyScalar(6 + 8 * Math.random()).addScaledVector(q, 3), .22 + Math.random() * .25, .013); } }
+  show(e, d, cut, up, c, own, St = this.St) { const G = this.G, side = v1.crossVectors(cut, d).normalize(), o = e.clone().addScaledVector(UP, -.42).addScaledVector(side, side.y > 0 ? -.10 : .10); this.arcs.go(o, d, cut, (REACHS * long(St)), c, 1.05); if (!own) return; for (let i = 0; i < 26; i++) { const a = R(1.0), r = (REACHS * long(this.St)) * (.45 + .5 * Math.random()), q = v2.copy(d).multiplyScalar(Math.cos(a)).addScaledVector(cut, Math.sin(a)); this.mote(v3.copy(o).addScaledVector(q, r), v1.copy(cut).multiplyScalar(6 + 8 * Math.random()).addScaledVector(q, 3), .22 + Math.random() * .25, .013); } }
   bite(p, d, cut, big, down) {
     const G = this.G, P = this.P; P.impact(p, d, .85, 0x6a20e0); G.punch.bat.star(p.clone().addScaledVector(d, -.35), 1.2, 0xa050ff, .10); G.punch.bat.lash(p, { side: cut, d }, { c: 0xb45cff, r: 3.6, n: 34, glow: [2.6, .6, 4.4] }); G.view.flash(p, .9, VIOLET); if (big) { P.flash = Math.max(P.flash, down ? .10 : .06); P.wave(p.clone().addScaledVector(d, 1.4), d, 3.4, 0x4a10b0, .40, .04); }
     for (let i = 0; i < 40; i++) { const s = 5 + Math.random() * 15; this.mote(p, v1.copy(cut).multiplyScalar(s * (.2 + Math.random())).addScaledVector(d, s * .4 * Math.random()).add(v2.set(R(2.4), R(2.4) + 1, R(2.4))), .25 + Math.random() * .5, .015); }
@@ -97,10 +97,10 @@ export class Scythe {
   theirs(r, d) {
     const G = this.G, k = d[2], n = d.slice(3); if (r.dead || !n.every(Number.isFinite)) return; const V3 = i => V(n[i], n[i + 1], n[i + 2]), unit = i => { const q = V3(i); return q.lengthSq() > .5 ? q.normalize() : null; }, kind = x => Number.isInteger(x) && x >= 0 && x < REAPS.length ? x : 0;
     if (k === 0 && n.length === 1) { r.av.scyUp(CHARGE / (1 + .6 * (r.St.jab || 0)), kind(n[0])); G.au.playAt('scyUp', 1, r.av.head, G.cam, 40); } else if (k === 1) r.av.scyDown();
-    else if (k === 2 && n.length === 2) { const i = kind(n[0]); r.av.reaps(i, cl(n[1], 0, 1)); G.au.playAt('scySwing', REAPS[i].hit, r.av.head, G.cam, 60); }
+    else if (k === 2 && n.length === 2) { const i = kind(n[0]); r.av.reaps(i, cl(n[1], 0, 1)); G.au.playAt('scySwing', REAPS[i].hit / r.St.pace, r.av.head, G.cam, 60); }
     else if (k === 3 && n.length === 9) { const p = V3(0), q = unit(3), c = unit(6); if (q && c && p.distanceTo(r.av.pos) < 16) { G.au.playAt('scyHit', 1, p, G.cam, 120); G.gore.hit(p, q, 'body', 1.5, 1.4, c); G.punch.bat.star(p, 1.6, 0xdcb0ff, .15); G.punch.bat.lash(p, { side: c, d: q }, { c: 0xb45cff, r: 3.6, n: 30, glow: [2.6, .6, 4.4] }); G.view.flash(p, 1.2, VIOLET); } }
-    else if (k === 4 && n.length === 7) { const p = V3(0), q = unit(3); if (q && p.distanceTo(r.av.pos) < 16) this.throw(p, q, Math.abs(n[6] | 0), false); }
-    else if (k === 5 && n.length === 10) { const p = V3(0), q = unit(3), c = unit(6); if (q && c && p.distanceTo(r.av.pos) < 16) this.show(p, q, c, UP, cl(n[9], 0, 1), false); }
+    else if (k === 4 && n.length === 7) { const p = V3(0), q = unit(3); if (q && p.distanceTo(r.av.pos) < 16) this.throw(p, q, Math.abs(n[6] | 0), false, r.St); }
+    else if (k === 5 && n.length === 10) { const p = V3(0), q = unit(3), c = unit(6); if (q && c && p.distanceTo(r.av.pos) < 16) this.show(p, q, c, UP, cl(n[9], 0, 1), false, r.St); }
     else if (k === 6 && n.length === 6) { const p = V3(0), x = V3(3); if (p.distanceTo(r.av.pos) < 80) this.nick(p, x.lengthSq() > .1 ? V().crossVectors(x, UP).normalize() : V(0, 0, 1), x); }
   }
   // ── in real time

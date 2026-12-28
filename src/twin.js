@@ -19,8 +19,8 @@ export class Twin {
   stop(all) { this.done = []; this.t = 99; this.later.length = 0; if (this.out) { const a = this.out; this.out = null; if (all) { this.end(a); this.air = this.air.filter(x => x !== a); } else this.home(a, a.p, false); this.say(3, ...a.p.toArray().map(f2)); } this.G.vm?.twin?.drop(true); this.G.body3?.()?.twinDown?.(); }
   end(a) { a.over = true; a.c.hide(); a.c.busy = false; if (a.r?.av) a.r.av.grabT = 0; }
 
-  update(dt, alive, held) {
-    const G = this.G; this.cd -= dt; this.t += dt; this.rest += dt; if (this.later.length) { const L = this.later; this.later = []; for (const x of L) (x.t -= dt) > 0 ? this.later.push(x) : x.f(); } this.fly(dt); this.pulled(dt, alive); if (!alive || !this.St.twin) { if (G.vm.twin?.on || this.out) this.stop(true); return; }
+  update(dt, alive, held, live = alive) { // live: still standing. alive: and free to do something
+    const G = this.G, own = dt * this.St.pace; this.cd -= own; this.t += own; this.rest += dt; if (this.later.length) { const L = this.later; this.later = []; for (const x of L) (x.t -= own) > 0 ? this.later.push(x) : x.f(); } this.fly(dt); this.pulled(dt, live); if (!alive || !this.St.twin) { if (G.vm.twin?.on || this.out) this.stop(true); return; }
     const U = G.vm.twin; if (!U.onSnap) { U.onSnap = () => { G.au.play('twCatch'); G.C.shake += .16; G.C.punch -= 2; }; U.onJoin = () => G.au.play('twJoin'); }
     this.want -= dt; this.hcd -= dt; const q = Math.ceil(cl(this.hcd / (THROW / this.quick), 0, 1) * 30) / 30; if (q !== this.q) { this.q = q; this.P.el.style?.setProperty('--b', q); }
     if (!this.out && this.cd <= 0 && this.want > 0 && this.hcd <= 0) { this.want = 0; this.hcd = THROW / this.quick; this.begin(this.side = this.side === 4 ? 5 : 4); }
@@ -28,7 +28,7 @@ export class Twin {
     if (S.away !== undefined && !this.done[0] && this.t >= S.away && this.t < 90) { this.done[0] = 1; this.launch(); }
   }
   hurl() { this.want = .45; } // the right button: the sword on its chain, without waiting for its turn
-  begin(i) { const G = this.G, S = MOVES[i], P = G.P; this.i = i; this.t = 0; this.rest = 0; this.done = []; this.cd = (S.away !== undefined ? 3 : S.end - .06) / this.quick; this.P.cd = this.P.cd0 = Math.min(this.cd, .6); G.vm.twin.swing(i); G.body3().twins(i); S.away !== undefined ? G.au.play('twWind', S.away) : G.au.play('twSwing', S.hits[0][0]); if (S.hits[1]) G.au.play('twSwing', S.hits[1][0]); G.C.punch += 1.2; this.say(0, i);
+  begin(i) { const G = this.G, S = MOVES[i], P = G.P, q = this.St.pace; this.i = i; this.t = 0; this.rest = 0; this.done = []; this.cd = (S.away !== undefined ? 3 : S.end - .06) / this.quick; this.P.cd = this.P.cd0 = Math.min(this.cd, .6) / this.St.pace; G.vm.twin.swing(i); G.body3().twins(i); S.away !== undefined ? G.au.play('twWind', S.away / q) : G.au.play('twSwing', S.hits[0][0] / q); if (S.hits[1]) G.au.play('twSwing', S.hits[1][0] / q); G.C.punch += 1.2; this.say(0, i);
     this.later.push({ t: (S.away ?? S.hits[0][0]) - .07, f: () => { G.C.punch += 3; if (P.onGround && !P.sliding) { const d = this.P.look().setY(0); if (d.lengthSq() > .01) P.vel.addScaledVector(d.normalize(), 1.8); } } }); }
   frameOf(d, a = MOVES[this.i].cut) { const rt = V().crossVectors(d, UP); if (rt.lengthSq() < 1e-6) rt.set(1, 0, 0); rt.normalize(); const up = V().crossVectors(rt, d).normalize(), cut = rt.clone().multiplyScalar(-Math.cos(a)).addScaledVector(up, -Math.sin(a)); return { cut, side: V().crossVectors(cut, d).normalize() }; }
   // ── a slash arrives. k: how much of the damage (the full turn cuts twice)
@@ -51,9 +51,9 @@ export class Twin {
   hand(a, o = V()) { const G = this.G; if (a.r0) { const av = a.r0.av; return o.copy(av.dbHand || av.head); } const F = G.vm.fig; if (F) return o.copy(G.body3().dbHand || F.muzzle); return G.vm.twin.mouth(G.cam, o); }
   size(a) { return a.r0 ? a.r0.av.size : this.St.size || BIG; }
   chest(r, o = V()) { if (r === 'me') { const P = this.G.P; return o.copy(P.pos).setY(P.pos.y + 1.12 * (P.K ? P.K.h / 1.8 : BIG)); } return o.copy(r.av.pos).setY(r.av.pos.y + 1.12 * (r.t ? BIG : r.av.size)); }
-  fly(dt) {
-    if (!this.air.length || !(dt > 0)) return; const G = this.G, L = G.rules(); this.air = this.air.filter(a => {
-      if (a.over) return false; if (a.r0 && (a.r0.dead || !a.r0.av.vis) || a.t > 6) { this.end(a); return false; } a.t += dt; const Z = this.size(a), H = this.hand(a, v2).clone(); let hang;
+  fly(real) {
+    if (!this.air.length || !(real > 0)) return; const G = this.G, L = G.rules(); this.air = this.air.filter(a => {
+      const dt = real * ((a.r0 ? a.r0.St : this.St)?.pace || 1); /* the chain keeps the pace of whoever throws it */ if (a.over) return false; if (a.r0 && (a.r0.dead || !a.r0.av.vis) || a.t > 6) { this.end(a); return false; } a.t += dt; const Z = this.size(a), H = this.hand(a, v2).clone(); let hang;
       if (a.st === 'out') {
         const step = SPEED * dt, W = G.W.ray(a.p, a.d, step + .12); let hit = null; const max = W && !W.box.glass ? W.t : step; if (a.own && L?.R) for (const r of L.R.values()) { if (r.dead || r.t && r.t.state !== 'live') continue; const h = r.av.ray(a.p, a.d, hit ? hit.t : max, WIDTH); if (h && (!hit || h.t < hit.t)) hit = { t: h.t, r }; }
         if (hit) { a.p.addScaledVector(a.d, hit.t); this.bite(a, hit.r); } else if (W?.box.glass) { W.box.off = true; G.shatter(W.box, W.p, a.d.clone().multiplyScalar(11)); a.p.addScaledVector(a.d, step); } else if (W) { a.p.copy(W.p).addScaledVector(a.d, -.10); this.struckWall(a, W); } else a.p.addScaledVector(a.d, step); a.s += step; if (a.st === 'out' && a.s >= FAR) this.turn(a);
@@ -69,12 +69,13 @@ export class Twin {
 
   // ── it has somebody
   bite(a, r) {
-    const G = this.G, L = G.rules(), p = a.p.clone(), dmg = THROWN * this.more, down = (r.hp ?? 999) <= dmg; const cut = this.frameOf(a.d).cut, shut = this.cutUp(L, r.id, dmg, p, a.d.clone().setY(Math.max(a.d.y, .05)).normalize(), cut, a.o, { kick: 0, fx: [['reel', PULL]] }); this.flesh(p, a.d, cut, down ? 2 : 1.5, true, true); G.au.play('twHit', 1.2); G.au.playAt('twStick', 1, p, G.cam, 120); G.mark(false, true); this.say(2, r.id, ...p.toArray().map(f2), ...a.d.toArray().map(f3)); this.P.freeze(.05); G.C.shake += .3;
+    const G = this.G, L = G.rules(), p = a.p.clone(), dmg = THROWN * this.more, down = (r.hp ?? 999) <= dmg; const cut = this.frameOf(a.d).cut, shut = this.cutUp(L, r.id, dmg, p, a.d.clone().setY(Math.max(a.d.y, .05)).normalize(), cut, a.o, { kick: 0, fx: [['reel', f3(PULL / this.St.pace)]] }); this.flesh(p, a.d, cut, down ? 2 : 1.5, true, true); G.au.play('twHit', 1.2); G.au.playAt('twStick', 1, p, G.cam, 120); G.mark(false, true); this.say(2, r.id, ...p.toArray().map(f2), ...a.d.toArray().map(f3)); this.P.freeze(.05); G.C.shake += .3;
     if (down || shut === 'shut' || r.dead || r.t && r.t.state !== 'live') return this.turn(a, true); this.hook(a, r); a.at = r.av.pos.clone(); a.D = Math.max(a.at.distanceTo(G.P.pos), .1); this.i = PULLED; this.t = 0; this.done = []; this.cd = MOVES[PULLED].end - .16; this.rest = 0; G.vm.twin.swing(PULLED); G.vm.twin.yank(.8); G.body3().twins(PULLED); G.au.play('twYank', 0); this.later.push({ t: SLICE, f: () => this.slice(a, r) });
   }
   hook(a, r) { a.st = 'pull'; a.pt = 0; a.r = r; }
   // on my screen they are where my chain has them, whatever their own news says
   held(id) { const a = this.out; return a?.st === 'pull' && a.r?.id === id && a.pos ? a : null; }
+  has1(id) { const a = this.out; return a?.st === 'pull' && a.r?.id === id; } // on my chain right now
   lose(id) { const a = this.out; if (a?.st === 'pull' && a.r?.id === id && a.pt < SLICE) { this.later.length = 0; this.turn(a, true); } }
   carry(a, r, dt) {
     const G = this.G, P = G.P, look = this.P.look().setY(0); if (look.lengthSq() < .01) look.set(0, 0, -1); look.normalize(); const f = dragged(a.pt), to = a.at.clone().sub(P.pos).setY(0); if (to.lengthSq() < .04) to.copy(look); to.normalize().lerp(look, .75 * f).normalize().multiplyScalar(NEAR); to.add(P.pos); const q = a.at.clone().lerp(to, f); q.y += Math.sin(f * Math.PI) * Math.min(.05 * a.D, .9); const c = P.pos.clone().setY(P.pos.y + 1), d = q.clone().setY(q.y + 1).sub(c), l = d.length(), w = l > .6 && G.W.ray(c, d.divideScalar(l).clone(), l + .3, { glass: false }); if (w && w.t < l) q.copy(c).addScaledVector(d, Math.max(w.t - .45, .5)).setY(q.y);
@@ -94,7 +95,7 @@ export class Twin {
   // ── somebody has me on theirs: dragged to them, whatever I was doing
   reeled(by, s) { const G = this.G, P = G.P; if (this.out) this.stop(true); this.mine = { by, t: 0, T: cl(s, .1, .8) }; if (P.hook.state !== 'idle') P.release(false); G.C.shake += .6; G.C.punch += 8; G.au.play('twStick'); G.mp?.ui?.shout?.('REELED IN', '#ff7a6a', 700); }
   pulled(dt, alive) {
-    const M = this.mine, G = this.G, P = G.P; if (!M) return; const r = G.rules()?.R.get(M.by), av = r?.av; M.t += dt; if (!alive || !r || r.dead || M.t > M.T + .20) { this.mine = null; return; } if (P.hook.state !== 'idle') P.release(false); const x = v1.copy(P.pos).sub(av.pos).setY(0); if (x.lengthSq() < .01) x.set(0, 0, 1); const to = x.normalize().multiplyScalar(NEAR).add(av.pos), left = Math.max(M.T - M.t, .035), u = cl(M.t / M.T, 0, 1); to.sub(P.pos); const D = to.length(); 
+    const M = this.mine, G = this.G, P = G.P; if (!M) return; const r = G.rules()?.R.get(M.by), av = r?.av; M.t += dt; if (!alive || !r || r.dead || M.t > M.T * 1.48) { this.mine = null; return; } if (P.hook.state !== 'idle') P.release(false); const x = v1.copy(P.pos).sub(av.pos).setY(0); if (x.lengthSq() < .01) x.set(0, 0, 1); const to = x.normalize().multiplyScalar(NEAR).add(av.pos), left = Math.max(M.T - M.t, .035), u = cl(M.t / M.T, 0, 1); to.sub(P.pos); const D = to.length(); 
     if (M.t < M.T) { P.vel.copy(to).divideScalar(left).multiplyScalar(u < .28 ? .35 : 1.25).clampLength(0, 120); P.vel.y += 1.4 * (1 - u); } else P.vel.copy(to).multiplyScalar(Math.min(12, D > 3 ? 4 : 12)).clampLength(0, 20);
     P.onGround = P.sliding = false; P.noSnap = .1; P.float = .1; P.plunge = 0; P.wallLock = .1; P.wall = P.climb = P.mantle = null; G.C.shake = Math.max(G.C.shake, .22); G.C.roll += Math.sin(M.t * 17) * dt * 1.2;
   }
@@ -103,7 +104,7 @@ export class Twin {
   flesh(p, d, cut, k, own, deep) { const G = this.G; if (own) this.P.impact(p, d, .35 + .25 * k, 0xff6a50); G.gore.hit(p, d, 'body', .9 * k, deep ? 1.5 : 1.1, cut); this.P.bat.lash(p, { side: cut, d }, { c: 0xffd8d0, r: 1.7 + .8 * k, n: 16 + 10 * k | 0, glow: [2.9, 1.2, 1.1] }); if (deep) { this.P.bat.star(p.clone().addScaledVector(d, -.3), .8, 0xffffff, .09); G.view.flash(p, .6); } }
   clang(p, n, cut, own) { const G = this.G; G.fx.sparks(p, n, 26, 9, cut.clone().multiplyScalar(6)); G.fx.puff(p, n, 6, 3, .10, .26); G.view.flash(p, .5); own ? G.au.playAt('twWall', 1, p, G.cam, 90, .5) : G.au.playAt('twWall', 1, p, G.cam, 80); }
   theirs(r, d) {
-    const G = this.G, k = d[2], n = d.slice(3); if (r.dead) return; if (k === 2 && n.length === 7) { const id = n.shift(); if (!n.every(Number.isFinite)) return; const p = V(n[0], n[1], n[2]), q = V(n[3], n[4], n[5]).normalize(), a = this.air.find(a => a.r0 === r && a.st === 'out'), me = id === G.mp.me, o = me ? 'me' : G.mp.R.get(id); G.au.playAt('twStick', 1, p, G.cam, 120); G.gore.hit(p, q, 'body', 1.3, 1.5); r.av.twins(PULLED); if (a && o) { a.p.copy(p); a.seen.copy(p); this.hook(a, o); if (me) this.mine ||= { by: r.id, t: 0, T: PULL }; } return; }
+    const G = this.G, k = d[2], n = d.slice(3); if (r.dead) return; if (k === 2 && n.length === 7) { const id = n.shift(); if (!n.every(Number.isFinite)) return; const p = V(n[0], n[1], n[2]), q = V(n[3], n[4], n[5]).normalize(), a = this.air.find(a => a.r0 === r && a.st === 'out'), me = id === G.mp.me, o = me ? 'me' : G.mp.R.get(id); G.au.playAt('twStick', 1, p, G.cam, 120); G.gore.hit(p, q, 'body', 1.3, 1.5); r.av.twins(PULLED); if (a && o) { a.p.copy(p); a.seen.copy(p); this.hook(a, o); if (me) this.mine ||= { by: r.id, t: 0, T: PULL / (r.St.pace || 1) }; } return; }
     if (!n.every(Number.isFinite)) return; const V3 = i => V(n[i], n[i + 1], n[i + 2]), unit = i => { const q = V3(i); return q.lengthSq() > .5 ? q.normalize() : null; };
     if (k === 0 && n.length === 1) { const i = Number.isInteger(n[0]) && n[0] >= 0 && n[0] < PULLED ? n[0] : 0; r.av.twins(i); G.au.playAt(MOVES[i].away !== undefined ? 'twWind' : 'twSwing', .2, r.av.head, G.cam, 50); }
     else if (k === 1 && n.length === 6) { const o = V3(0), q = unit(3); if (q && o.distanceTo(r.av.pos) < 14) { for (const a of this.air) if (a.r0 === r) this.end(a); const a = this.throwOut(o, q, r); a.off.copy(this.hand(a)).sub(o).clampLength(0, 2.5); G.au.playAt('twThrow', 1, o, G.cam, 80); } }

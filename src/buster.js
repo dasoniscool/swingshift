@@ -14,13 +14,13 @@ export class Buster {
   key() { this.want = .30; } // B
 
   update(dt, alive, held) {
-    const G = this.G; this.cd -= dt; this.bcd -= dt; this.want -= dt; this.t += dt; this.rest += dt; if (this.later.length) this.later = this.later.filter(x => (x.t -= dt) > 0 || (x.f(), false)); this.fly(dt); const has = !!this.St.bust, b = G.body3?.(); if (b) b.armed = has && alive; if (!alive || !has) { if (G.vm.bus.on) this.stop(); return; }
+    const G = this.G; this.cd -= dt; this.bcd -= dt; this.want -= dt; this.t += dt * (this.kind === BEAMCUT && this.t < CUTS[BEAMCUT].hit ? this.St.wind : 1); this.rest += dt; if (this.later.length) this.later = this.later.filter(x => (x.t -= dt) > 0 || (x.f(), false)); this.fly(dt); const has = !!this.St.bust, b = G.body3?.(); if (b) b.armed = has && alive; if (!alive || !has) { if (G.vm.bus.on) this.stop(); return; }
     if (this.want > 0 && this.bcd <= 0 && !this.busy) { this.want = 0; this.begin(BEAMCUT); } else if (this.cd <= 0 && !this.busy && (held || this.P.buf > 0)) { this.P.buf = 0; if (this.rest > CHAIN) this.next = 0; this.begin(this.next); this.next = (this.next + 1) % BEAMCUT; }
     if (!this.done && this.t >= CUTS[this.kind].hit) { this.done = true; this.kind === BEAMCUT ? this.beam() : this.connect(); }
   }
   begin(i) {
-    const G = this.G, S = CUTS[i], P = G.P; this.kind = i; this.t = 0; this.rest = 0; this.done = false; this.cd = Math.max(S.end - .08, 1.02) / this.quick; if (i === BEAMCUT) { this.cd = S.end - .15; this.bcd = BEAM.rest / this.quick; } this.P.cd = this.P.cd0 = this.cd; G.vm.bus.swing(i); G.body3().cleaves(i); G.au.play(i === BEAMCUT ? 'busBeam' : 'busSwing', S.hit); G.C.punch += 1.6; this.say(0, i);
-    this.later.push({ t: S.hit - .09, f: () => { G.C.punch += i === 4 ? 8 : 5.5; G.C.shake += .10; if (P.onGround && !P.sliding) { const d = this.P.look().setY(0); if (d.lengthSq() > .01) P.vel.addScaledVector(d.normalize(), i === BEAMCUT ? 1.5 : 3.4); G.fx.puff(P.pos.clone().setY(P.pos.y + .05), UP, 10, 3.4, .13, .26); } } }); // the weight pulls you a step along
+    const G = this.G, S = CUTS[i], P = G.P; const hit = S.hit / (i === BEAMCUT ? this.St.wind : 1); this.kind = i; this.t = 0; this.rest = 0; this.done = false; this.cd = Math.max(S.end - .08, 1.02) / this.quick; if (i === BEAMCUT) { this.cd = S.end - .15 + hit - S.hit; this.bcd = BEAM.rest / this.quick + hit - S.hit; } this.P.cd = this.P.cd0 = this.cd; G.vm.bus.swing(i); G.body3().cleaves(i); G.au.play(i === BEAMCUT ? 'busBeam' : 'busSwing', hit); G.C.punch += 1.6; this.say(0, i);
+    this.later.push({ t: hit - .09, f: () => { G.C.punch += i === 4 ? 8 : 5.5; G.C.shake += .10; if (P.onGround && !P.sliding) { const d = this.P.look().setY(0); if (d.lengthSq() > .01) P.vel.addScaledVector(d.normalize(), i === BEAMCUT ? 1.5 : 3.4); G.fx.puff(P.pos.clone().setY(P.pos.y + .05), UP, 10, 3.4, .13, .26); } } }); // the weight pulls you a step along
   }
   frameOf(d) { const rt = V().crossVectors(d, UP); if (rt.lengthSq() < 1e-6) rt.set(1, 0, 0); rt.normalize(); const up = V().crossVectors(rt, d).normalize(), a = CUTS[this.kind].cut, cut = rt.clone().multiplyScalar(-Math.cos(a)).addScaledVector(up, -Math.sin(a)); return { rt, up, cut, side: V().crossVectors(cut, d).normalize() }; }
   // ── the edge arrives
@@ -29,7 +29,7 @@ export class Buster {
     for (const b of SIDE) for (const a of WIDE) { if (Math.abs(b) > .2 && !tall || tall && Math.abs(a) > .5) continue; const q = v1.copy(d).multiplyScalar(Math.cos(a)).addScaledVector(cut, Math.sin(a)).addScaledVector(side, b).normalize().clone(), far = a || b ? G.W.ray(e, q, REACHB) : null, m = a || b ? far && !far.box.glass ? far.t + .2 : REACHB : max; for (const r of L.R.values()) { if (r.dead || hits.has(r.id)) continue; const h = r.av.ray(e, q, m, .30); if (h) hits.set(r.id, { t: h.t, p: e.clone().addScaledVector(q, Math.max(h.t, .6)) }); } }
     const k = St.fists || 0, pw = St.pw || {}, more = 1 + .6 * k + .15 * (St.jab || 0) + .35 * (pw.upper || 0) + .9 * (pw.bayonet || 0), out = d.clone().multiplyScalar(.8).addScaledVector(cut, this.kind === 4 ? .15 : .6).setY(Math.max(d.y, .16) + Math.max(cut.y, 0) * .55).normalize(); let first = true;
     for (const [id, h] of hits) {
-      const foe = L.R.get(id), dmg = DMG * more, down = (foe.hp ?? 999) <= dmg, fans = Scythe.prototype.along.call(this, e, h.p, cut, id); L.strike(id, 'body', dmg, h.p, out, { kick: 20 * (1 + .3 * k), plain: true, quiet: true, bust: 1, punch: 1, ...(fans && { fans }), ...(pw.upper && { fx: [['up', 19 + 3 * pw.upper]] }) });
+      const foe = L.R.get(id), dmg = (St.melee ? 65 : DMG) * more, down = (foe.hp ?? 999) <= dmg, fans = Scythe.prototype.along.call(this, e, h.p, cut, id); L.strike(id, 'body', dmg, h.p, out, { kick: 20 * (1 + .3 * k), plain: true, quiet: true, bust: 1, punch: 1, ...(fans && { fans }), ...(pw.upper && { fx: [['up', 19 + 3 * pw.upper]] }) });
       if (pw.upper) L.pw.cast('upper', h.p); if (!down) G.gore.hit(h.p, d, 'body', 1.8, 1.4, cut); G.mark(false, true); this.bite(h.p, d, cut, first, down, true); this.say(1, ...h.p.toArray().map(f2), ...d.toArray().map(f3), ...cut.toArray().map(f3)); first = false;
     }
     if (hits.size) { G.au.play('busHit'); G.vm.bus.hit(1); this.P.freeze(this.kind === 4 ? .17 : .135); G.C.shake += .8; if (hits.size > 1) G.call(hits.size > 2 ? 'CLEAVED' : 'TWO AT ONCE'); }
@@ -81,7 +81,7 @@ export class Buster {
   // ── somebody else's sword
   theirs(r, d) {
     const G = this.G, k = d[2], n = d.slice(3); if (r.dead || !n.every(Number.isFinite)) return; const V3 = i => V(n[i], n[i + 1], n[i + 2]), unit = i => { const q = V3(i); return q.lengthSq() > .5 ? q.normalize() : null; };
-    if (k === 0 && n.length === 1) { const i = Number.isInteger(n[0]) && n[0] >= 0 && n[0] < CUTS.length ? n[0] : 0; r.av.armed = true; r.av.cleaves(i); G.au.playAt(i === BEAMCUT ? 'busBeam' : 'busSwing', CUTS[i].hit, r.av.head, G.cam, 60); }
+    if (k === 0 && n.length === 1) { const i = Number.isInteger(n[0]) && n[0] >= 0 && n[0] < CUTS.length ? n[0] : 0; r.av.armed = true; r.av.cleaves(i); G.au.playAt(i === BEAMCUT ? 'busBeam' : 'busSwing', CUTS[i].hit / (i === BEAMCUT ? r.St.wind : 1), r.av.head, G.cam, 60); }
     else if (k === 1 && n.length === 9) { const p = V3(0), q = unit(3), c = unit(6); if (q && c && p.distanceTo(r.av.pos) < 14) { G.au.playAt('busHit', 1, p, G.cam, 130); G.gore.hit(p, q, 'body', 1.8, 1.4, c); this.bite(p, q, c, false, false, false); } }
     else if (k === 2 && n.length === 7) { const p = V3(0), q = unit(3); if (q && p.distanceTo(r.av.pos) < 16) this.go(p, q, Math.abs(n[6] | 0), false, r.id); }
     else if (k === 3 && n.length === 4) { const s = this.list.find(s => s.who === r.id && s.sd === n[0] && !s.end), p = V3(1); if (s && p.distanceTo(s.o) < BEAM.far + 10) { s.p.copy(p).addScaledVector(s.d, -.4); this.burst(s, p, null, true); G.gore.hit(p, s.d, 'body', .9, 1.3); } }

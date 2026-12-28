@@ -7,7 +7,7 @@ export const Busted = {
   cleaves(i) { const f = (this.busQ && this.busW > .1 ? this.busQ : GUARD.they).slice(); f[11] = 0; this.busI = i; this.busPath = cleave(i, 'they', f); this.un = 0; this.gale().material.uniforms.sd.value = Math.random() * 40; },
   busDown() { if (this.un >= CUTS[this.busI].end) this.un = 99; },
   gale() { if (this.ux) return this.ux; const f = this.ux = wake(40); this.scene.add(f); f.layers.set(this.layer); return f; },
-  busTick(dt) { this.un += dt; const S = CUTS[this.busI]; this.busW = damp(this.busW, !this.script && this.un < S.end + HOLD ? 1 : 0, this.un < S.end ? 17 : 11, dt); if (this.busW < .03) this.busQ = null; return this.busW > .03 && !this.script && !!this.busPath; },
+  busTick(dt) { const S = CUTS[this.busI]; this.un += dt * (S.beam && this.un < S.hit ? this.wind || 1 : 1); this.busW = damp(this.busW, !this.script && this.un < S.end + HOLD ? 1 : 0, this.un < S.end ? 17 : 11, dt); if (this.busW < .03) this.busQ = null; return this.busW > .03 && !this.script && !!this.busPath; },
   busPose() { const S = CUTS[this.busI], a = this.busPath.at(this.un); this.busQ = a; const b = V(), e = V(); aimAt(a[0], a[1], a[2], a[3], b, e); const s = a[11] % 6.2831853; return { bus: 1, p: V(a[4], a[5], a[6]), b, e, twist: a[7], lean: a[8], drop: a[9], lunge: a[10], spin: Math.abs(s) > 6.28 ? 0 : s, dig: S.dig && this.ground ? cl((this.un - S.hit) / .06, 0, 1) * cl((S.pull + .06 - this.un) / .08, 0, 1) : 0 }; },
   // both fists on the short handle, the right one above. Out of reach, the sword comes to the arms. A.W: a place in the world instead; A.free {p, k, s}: hand s has let go
   bear(A, at, aim, size, w, W2, dt) {

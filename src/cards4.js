@@ -123,7 +123,8 @@ export const FOURTH = [
   C('twinopen', 'Two Wounds', 1, '#ff8a8a', 'One would have been enough.', ['Every slash bleeds:', '10 more over 3s'], [], null, 'M4 3l9 12M20 3l-9 12M8 17c1 2 1 3 0 4-1-1-1-2 0-4M16 17c1 2 1 3 0 4-1-1-1-2 0-4', B('tether')),
 ];
 // the older cards that work without a gun
-export const OLD = new Set(('big feather vampire phoenix shield moon double glass berserk martyr harpoon tiny stomp regen fists jet rush sky thorns dash rope soap exec stunt crit dodge low payback jab ' +
-  'ember mark domino soul confetti interest vertigo underdog collector hotfeet blackice clap devil blur metal blink icewall timeout rewind push smoke fireside magnet adrenal angel gust body blades upper liverope wreck sonar ' +
-  'dejavu airmail papercut guillo fingers rust blood grudge bounty giants cornered tailwind cling trophy lap grave pogo glider freight springs phase bungee warmup drift skater whirl dive tramp lift brolly mirror curse walk energy igloo gavel balloons human tea ' +
-  'karma turtle wrap ink nope laststand insure collar weather payplan kevlar petrock fairy cold knuckle bloodbank clothes steady papertiger travel').split(' '));
+// Not among them: whatever gives another life or swallows a whole hit (phoenix, shield, wrap, petrock, dodge, blur, phase, brolly). The user wants every hit to count in there
+export const OLD = new Set(('big feather vampire moon double glass berserk martyr harpoon tiny stomp regen fists jet rush sky thorns dash rope soap exec stunt crit low payback jab ' +
+  'ember mark domino soul confetti interest vertigo underdog collector hotfeet blackice clap devil metal blink icewall timeout rewind push smoke fireside magnet adrenal angel gust body blades upper liverope wreck sonar ' +
+  'dejavu airmail papercut guillo fingers rust blood grudge bounty giants cornered tailwind cling trophy lap grave pogo glider freight springs bungee warmup drift skater whirl dive tramp lift mirror curse walk energy igloo gavel balloons human tea ' +
+  'karma turtle ink nope laststand insure collar weather payplan kevlar fairy cold knuckle bloodbank clothes steady papertiger travel').split(' '));

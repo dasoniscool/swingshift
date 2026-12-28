@@ -10,6 +10,7 @@ export const hitOf = c => ({ dmg: mix(24, 55, c), kick: mix(20, 46, c) }), windO
 // where strand u (-1..1) of a line is after s metres: it opens like a fan in the first few metres, the ends hang back a little, and it narrows again far out
 export function at(w, u, s, out) { const q = Math.max(s - .58 * u * u * w.half, 0), h = w.half * (.30 + .70 * (1 - Math.exp(-q / 1.9))) * (1 - .28 * cl(q / w.range, 0, 1)); return out.copy(w.o).addScaledVector(w.d, q).addScaledVector(w.side, u * h).addScaledVector(w.up, -.30 * (1 - cl(q / LEAD, 0, 1)) ** 2); }
 export function makeWind(o, d, tilt, c) { const right = V().crossVectors(d, UP); if (right.lengthSq() < 1e-6) right.set(1, 0, 0); right.normalize(); const top = V().crossVectors(right, d).normalize(), side = right.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(top, Math.sin(tilt)), w = { o: o.clone(), d: d.clone(), side, up: V().crossVectors(side, d).normalize(), c, t: 0, s: .5, dead: 0, seen: new Set(), dug: new Set(), ...windOf(c) }; if (w.up.y < 0 && Math.abs(d.y) < .9) w.up.negate(); w.st = Array.from({ length: N }, (_, i) => { const u = i / (N - 1) * 2 - 1; return { u, on: true, p: o.clone(), hit: null }; }); return w; }
+export const airOf = (St, ...a) => { const w = makeWind(...a); if (St?.melee) w.half *= .65; return w; }; // 35% narrower in melee
 // one step of a line of air. walls(from, dir, length): what is in the way; folk(from, dir, length): called for every free stretch it crosses
 export function stepWind(w, dt, walls, folk) {
   w.t += dt; w.s += w.speed * dt; let any = false; for (const a of w.st) { if (!a.on) continue; const q = at(w, a.u, w.s, v1), d = v2.copy(q).sub(a.p), L = d.length(); if (L < 1e-5) { any = true; continue; } d.divideScalar(L); const h = walls(a.p, d, L); folk?.(a, d, h ? h.t : L); if (h) { a.on = false; a.hit = { p: h.p.clone(), n: h.n.clone(), t: w.t, box: h.box }; a.p.copy(h.p); } else { a.p.copy(q); any = true; } }
@@ -42,27 +43,27 @@ export class Bat {
 
   // ── one frame before the bullets move
   update(dt, alive, held) {
-    const G = this.G, vm = G.vm; this.cd -= dt; this.t += dt; if (!alive) { if (this.up || vm.bat.on) this.stop(); this.fly(dt); return; }
+    const G = this.G, vm = G.vm, k = this.St.pace, own = dt * k; this.cd -= own; this.t += own; if (!alive) { if (this.up || vm.bat.on) this.stop(); this.fly(dt); return; }
     if (!this.St.bat) { if (this.up) this.stop(); this.fly(dt); return; }
     if (!this.up && this.cd <= 0 && (held || this.P.buf > 0)) { this.P.buf = 0; this.up = true; this.ct = 0; this.full = false; vm.bat.raise(); G.au.play('batUp'); if (this.net) this.net.all('q', ['k', this.round, 0]); }
-    if (this.up) { this.ct += dt; const c = this.charge; vm.bat.c = c; G.body3().batC = c; if (c >= 1 && !this.full) { this.full = true; G.au.play('batFull'); vm.bat.glint(); G.C.punch += 1.2; } if (!held && this.ct >= RAISE) this.swing(c); }
+    if (this.up) { this.ct += own; const c = this.charge; vm.bat.c = c; G.body3().batC = c; if (c >= 1 && !this.full) { this.full = true; G.au.play('batFull'); vm.bat.glint(); G.C.punch += 1.2; } if (!held && this.ct >= RAISE) this.swing(c); }
     if (!this.done && this.t >= CONTACT) { this.done = true; this.connect(); }
     this.fly(dt);
   }
   swing(c) {
-    const G = this.G, tilt = this.tilt = TILT[this.n++ % TILT.length]; this.up = false; this.c = c; this.t = 0; this.done = false; this.cd = this.P.cd0 = REST / (1 + (this.St.jab || 0)); this.P.cd = this.cd; this.P.swung(); G.vm.bat.swing(tilt, c); const b = G.body3(); b.batC = null; b.swat(tilt); G.au.play('batSwing', c); G.C.punch += 3 + 5 * c; this.bar.className = '';
+    const G = this.G, tilt = this.tilt = TILT[this.n++ % TILT.length]; this.up = false; this.c = c; this.t = 0; this.done = false; this.cd = REST / (1 + (this.St.jab || 0)); this.P.cd = this.P.cd0 = this.cd / this.St.pace; this.P.swung(); G.vm.bat.swing(tilt, c); const b = G.body3(); b.batC = null; b.swat(tilt); G.au.play('batSwing', c); G.C.punch += 3 + 5 * c; this.bar.className = '';
     if (this.net) this.net.all('q', ['k', this.round, 2, f2(tilt), f2(c)]);
   }
   // ── the moment the barrel comes through
   connect() {
-    const G = this.G, L = G.rules(), St = this.St, c = this.c, e = G.cam.position.clone(), d = this.P.look(), w = makeWind(e, d, this.tilt, c), wall = G.W.ray(e, d, (REACHB * long(this.St)) + .4), max = Math.min((REACHB * long(this.St)), wall && !wall.box.glass ? wall.t + .3 : (REACHB * long(this.St))), hits = new Map(); if (!L) return;
+    const G = this.G, L = G.rules(), St = this.St, c = this.c, e = G.cam.position.clone(), d = this.P.look(), w = airOf(St, e, d, this.tilt, c), wall = G.W.ray(e, d, (REACHB * long(this.St)) + .4), max = Math.min((REACHB * long(this.St)), wall && !wall.box.glass ? wall.t + .3 : (REACHB * long(this.St))), hits = new Map(); if (!L) return;
     for (const [a, b] of ARC) { const q = v1.copy(d).multiplyScalar(Math.cos(a)).addScaledVector(w.side, Math.sin(a)).addScaledVector(w.up, b).normalize().clone(), far = a || b ? G.W.ray(e, q, max) : null; for (const r of L.R.values()) { if (r.dead || hits.has(r.id)) continue; const h = r.av.ray(e, q, far && !far.box.glass ? Math.min(max, far.t + .2) : max, .30); if (h) hits.set(r.id, { t: h.t, p: e.clone().addScaledVector(q, Math.max(h.t, .6)) }); } } // everyone in the arc of the bat, not just one
     const k = St.fists || 0, pw = St.pw || {}, more = 1 + .6 * k + .15 * (St.jab || 0) + .35 * (pw.upper || 0) + .9 * (pw.bayonet || 0), H = hitOf(c), out = d.clone().setY(Math.max(d.y, .20)).normalize(); let first = true;
     for (const [id, h] of hits) { w.seen.add(id); const foe = L.R.get(id), dmg = Math.min(H.dmg * more, .85 * (foe.St?.hp || 100)), kick = Math.min(H.kick * (1 + .3 * k), 60); const hp0 = foe.hp; /* one swing never takes a healthy player down, whatever the cards */ L.strike(id, 'body', dmg, h.p, out, { kick, plain: true, quiet: true, bat: 1, punch: 1, ...(c >= 1 && { smash: 1 }), ...(pw.upper && { fx: [['up', 19 + 3 * pw.upper]] }) }); if (pw.upper) L.pw.cast('upper', h.p); const down = c >= 1 && (hp0 ?? 999) <= dmg; if (!down) G.gore.hit(h.p, d, 'body', .8 + 1.4 * c, 1.4); G.mark(false, true); this.follow(L.R.get(id)); this.crack(h.p, d, c, first, down); if (this.net) this.net.all('q', ['k', this.round, 4, ...h.p.toArray().map(f2), ...d.toArray().map(f3), f2(c)]); first = false; }
     if (hits.size) { G.au.play('batHit', c); G.vm.bat.hit(c); this.P.freeze(.07 + .09 * c); G.C.shake += .35 + .5 * c; if (c >= 1) G.call(hits.size > 1 ? 'GRAND SLAM' : 'HOME RUN'); }
     else if (G.gore.graze(e, d, max, 70, true)) { G.au.play('batHit', c * .6); this.crack(e.clone().addScaledVector(d, 1.2), d, c * .5, true); this.P.freeze(.06); }
     else if (wall && wall.t < 2.7) { this.P.wall(wall, d, .6 + .5 * c); G.vm.bat.hit(.5); }
-    this.send(w, true); if (this.net) this.net.all('q', ['k', this.round, 3, f2(this.tilt), f2(c), ...e.toArray().map(f2), ...d.toArray().map(f3)]);
+    if (St.melee && c < 1) return; /* there only a full swing cuts the air */ this.send(w, true); if (this.net) this.net.all('q', ['k', this.round, 3, f2(this.tilt), f2(c), ...e.toArray().map(f2), ...d.toArray().map(f3)]);
   }
   // ── the wind
   send(w, own) { const p = this.pool.find(p => !p.w) || this.pool.reduce((a, b) => a.w.t > b.w.t ? a : b); if (p.w) this.winds = this.winds.filter(x => x !== p.w); p.w = w; w.own = own; w.view = p; w.sd = Math.random() * 9; p.u.sd.value = w.sd; this.winds.push(w); const G = this.G; own ? G.au.play('windCut', w.c) : G.au.playAt('windCut', w.c, w.o, G.cam, 70); const f = w.o.clone().addScaledVector(w.d, 1.6); if (own && w.c > .5) this.P.wave(f, w.d, 1.6 + w.c, 0xa9c4d4, .22); G.fx.puff(f.addScaledVector(UP, -.5), w.d, Math.round(6 + 8 * w.c), 5, .12, .16); }
@@ -101,7 +102,7 @@ export class Bat {
     const G = this.G, k = d[2], n = d.slice(3); if (r.dead || !n.every(Number.isFinite)) return; const V3 = i => V(n[i], n[i + 1], n[i + 2]), near = p => p.distanceTo(r.av.pos) < 14, unit = i => { const q = V3(i); return q.lengthSq() > .5 ? q.normalize() : null; };
     if (k === 0) { r.av.batUp(1 + .6 * (r.St.jab || 0)); G.au.playAt('batUp', 1, r.av.head, G.cam, 26); } else if (k === 1) r.av.batDown();
     else if (k === 2 && n.length === 2) { r.av.swat(cl(n[0], -1, 1)); G.au.playAt('batSwing', cl(n[1], 0, 1), r.av.head, G.cam, 45); }
-    else if (k === 3 && n.length === 8) { const e = V3(2), q = unit(5); if (q && near(e)) this.send(makeWind(e, q, cl(n[0], -1, 1), cl(n[1], 0, 1)), false); }
+    else if (k === 3 && n.length === 8) { const e = V3(2), q = unit(5); if (q && near(e)) this.send(airOf(r.St, e, q, cl(n[0], -1, 1), cl(n[1], 0, 1)), false); }
     else if (k === 4 && n.length === 7) { const p = V3(0), q = unit(3); if (q && p.distanceTo(r.av.pos) < 16) { const c = cl(n[6], 0, 1); G.au.playAt('batHit', c, p, G.cam, 110); G.gore.hit(p, q, 'body', .8 + 1.4 * c, 1.4); this.star(p, 1.6 + c, 0xffc060, .15); G.fx.ring(p, q, 2.2, 0xffd08a, .34, .8); G.fx.sparks(p, UP, 30, 12); } }
     else if (k === 5 && n.length === 9) { const p = V3(0), s = unit(3), q = unit(6); if (s && q && p.distanceTo(r.av.pos) < 640) { G.au.playAt('windHit', 1, p, G.cam, 60); this.lash(p, { side: s, d: q }); G.gore.hit(p, q, 'body', .9, 1.4); } }
   }
