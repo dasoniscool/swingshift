@@ -1,0 +1,3 @@
+# Builds the zoo's props into zprops.blend; does the work of dbuildprops.py with the other list.   blender -b -P tools/outside/zbuild.py -- [names]   (ZPREVIEW=<file>: contact sheet only)
+import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+s = open(HERE+'/dbuildprops.py', encoding='utf8').read(); s = s.replace('import dprops; from dprops import *; desert_materials()', 'import zprops; from zprops import *; materials_()').replace('dprops.P.items()', 'zprops.P.items()').replace('/dprops.blend', '/zprops.blend').replace('DPREVIEW','ZPREVIEW').replace('DPART','ZPART').replace('G = 12.5','G = float(os.environ.get("ZGAP","12.5"))'); exec(compile(s, 'zbuild', 'exec'))

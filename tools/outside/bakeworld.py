@@ -4,7 +4,7 @@ a = sys.argv[sys.argv.index('--')+1:]; NAME = a[0]; SZ = int(a[1]); NS = int(a[2
 for n in ('Glass','Leaves'):
     if n in bpy.data.objects: bpy.data.objects[n].hide_render = True
 others = [o for o in bpy.data.objects if o.type == 'LIGHT' and o != sun]; world = s.world.node_tree.nodes['Background']; w0 = world.inputs[1].default_value; B = s.render.bake; B.use_pass_color = False; B.margin = 0; B.margin_type = 'ADJACENT_FACES'; s.cycles.use_denoising = False; s.cycles.max_bounces = 4; s.cycles.diffuse_bounces = 4; s.cycles.sample_clamp_indirect = 5; s.cycles.caustics_reflective = False; s.render.use_persistent_data = True
-for n in ('glow','bulb','lampW','lit','tR','glowW','glowG'):
+for n in ('glow','bulb','lampW','lit','tR','glowW','glowG','glowB','glowP'):
     if n in bpy.data.materials: bpy.data.materials[n].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 0
 def bake(o, img, n):
     for m in {m for m in o.data.materials if m}: t = m.node_tree; x = t.nodes.get('BK') or t.nodes.new('ShaderNodeTexImage'); x.name = 'BK'; x.image = img; t.nodes.active = x

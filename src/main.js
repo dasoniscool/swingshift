@@ -82,7 +82,7 @@ function photo(model, tilt, turn, lit = 1, n = 256) { // photograph the real mod
   const rt = new T.WebGLRenderTarget(n, n, { samples: 4, colorSpace: T.SRGBColorSpace }); R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); R.render(s, o); const px = new Uint8Array(n * n * 4); R.readRenderTargetPixels(rt, 0, 0, n, n, px); R.setRenderTarget(null); R.setClearColor(0x141b23, 1); rt.dispose();
   const cv = document.createElement('canvas'); cv.width = cv.height = n; const x = cv.getContext('2d'), im = x.createImageData(n, n); for (let y = 0; y < n; y++) for (let i = 0; i < n * 4; i++) { const v = px[(n - 1 - y) * n * 4 + i]; im.data[y * n * 4 + i] = i % 4 === 3 ? v : 255 * (v / 255) ** (1 / 2.2); } x.putImageData(im, 0, 0); return cv;
 }
-const HUNTS = { kitchen: makeKitchen, street: s => makeOutside('street', 'Town', s), garden: s => makeOutside('garden', 'Garden', s), desert: s => makeOutside('desert', 'Desert', s), mart: s => makeOutside('mart', 'Wowmart', s) }; // prop hunt maps, unpacked when first played
+const HUNTS = { kitchen: makeKitchen, street: s => makeOutside('street', 'Town', s), garden: s => makeOutside('garden', 'Garden', s), desert: s => makeOutside('desert', 'Desert', s), mart: s => makeOutside('mart', 'Wowmart', s), zoo: s => makeOutside('zoo', 'Zoo', s) }; // prop hunt maps, unpacked when first played
 // One map at a time: a load that is asked for while another is running waits for it. Two at once used to leave both maps standing inside each other.
 let loading = Promise.resolve();
 function load(id) { const p = loading.then(() => build(id)); loading = p.catch(() => {}); return p; }

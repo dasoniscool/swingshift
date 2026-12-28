@@ -7,6 +7,10 @@ const at = (k, x, z, hx, hz, y0, y1, face, o = {}) => ({ k, r: [x - hx, x + hx, 
 const car = (k, x, z, yaw, y = 0) => { const L = { car: 3.9, van: 4.1, pickup: 4.2 }[k.replace(/taxi|hatch/, 'car')], c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw)); return at(k, x, z, 1.75 * c + L * s, 1.75 * s + L * c, y + .02, y + 4.2, yaw + PI, { not: STREET }); };
 const tree = (k, x, z, r, y1) => at(k, x, z, r, r, -.6, y1, 0, { only: /^(bark|leafcore|corepink|trunk|boot|dates|figG)$/, leaves: 1.2, x, z });
 export const GIANTS = {
+  zoo: [
+    { k: 'engine', r: [83.4, 86.2, .14, 3.5, 54, 60.3], face: PI, only: /^(black|green|brass|red|lampW)$/ }, { k: 'wagon', r: [83.4, 86.2, .06, 3.2, 60.4, 65.9], face: PI, only: /^(black|yellow|brass|woodX|clothR)$/ }, { k: 'wagon', r: [83.4, 86.2, .06, 3.2, 66, 71.6], face: PI, only: /^(black|blue|brass|woodX|clothY)$/ },
+    { k: 'submarine', r: [82.4, 90.6, .3, 5.6, -49, -45], face: PI / 2, only: /^(yellow|steel|cGlass|red)$/ }, at('tractor', -64.6, 54.4, 3.2, 3.2, -1, 3.6, PI / 2 + .5, { only: /^(red|black|rub|darkY|steel|yellow|brass|white|lampW)$/ }),
+    ...[[-8.6, 37.6], [-19.6, -13.2], [-20, 2], [40, -29], [12.4, 68], [-45, 66], [91.6, 62], [55, -50.4]].map(([x, z]) => tree('tree', x, z, 4.4, 13))],
   desert: [
     { k: 'sphinx', r: [-12.5, 24.5, -1, 22, -20.4, -1.6], face: statue(0), only: /^sculp$/, stone: 1 }, ...[-52.4, -31.6].map(z => at('pharaoh', 38.4, z, 5, 5, -1, 13, statue(PI), { only: /^sculp$/ })), at('pharaoh', 86, -42, 5, 5, 0, 14, statue(PI), { only: /^granite$/ }),
     ...[9, 14, 19, 24, 29].flatMap(x => [-1, 1].map(s => at('ram', x, -42 + s * 5.2, 2.45, 3.4, -1, 6, statue(PI / 2 * s), { only: /^sculp$/ }))), ...[-46.8, -37.2].map(z => at('obeliskBig', 35.6, z, 1.9, 1.9, -.2, 21, -PI / 2, { only: /^(limeW|granite|gold|carved)$/ })), ...[-56, -44].map(x => at('jackalBig', x, -49.4, 1.6, 3.4, -.1, 5.6, statue(-PI / 2), { only: /^(basalt|gold)$/ })),
@@ -20,7 +24,7 @@ export const GIANTS = {
 // a map with vehicles of its own (the supermarket) says where they stand
 const FLOOR = /^(asph|pave|paveG|cobble|line|liney|grass|curb|gravel|dirt|epoxy|floor.|roof|roofR|cone|safety|fence|mesh)$/, NAMED = { bigturtle: 'turtleBig' };
 const lot = J => (J.veh || []).map(v => { const c = Math.abs(Math.cos(v.a)), s = Math.abs(Math.sin(v.a)), [w, h, l] = v.d, W = w / 2 + .3, L = l / 2 + ({ truck: .95, forklift: .75 }[v.k] || .3), k = NAMED[v.k] || v.k; return { k, r: [v.p[0] - W * c - L * s, v.p[0] + W * c + L * s, v.p[1] - .03, v.p[1] + h + .5, v.p[2] - W * s - L * c, v.p[2] + W * s + L * c], face: v.a + PI, x: v.p[0], z: v.p[2], ...(k === 'turtleBig' ? { only: /^turt.$/ } : { not: FLOOR }), o: [Math.cos(v.a), Math.sin(v.a), W, L] }; });
-export const GIANT = { sedan: 'Car', monster: 'Monster truck', bus: 'School bus', rv: 'Camper', foodtruck: 'Food truck', truck: 'Delivery truck', semi: 'Big truck', forklift: 'Forklift', turtleBig: 'Giant turtle',  sphinx: 'The Great Sphinx', pharaoh: 'Giant pharaoh', ram: 'Ram statue', obeliskBig: 'Obelisk', jackalBig: 'Giant jackal', skeleton: 'Giant skeleton', tentBig: 'Desert tent', pickup: 'Pickup truck', palm: 'Palm tree', taxi: 'Taxi', hatch: 'Small car', car: 'Car', van: 'Van', tree: 'Tree' };
+export const GIANT = { engine: 'Steam train', wagon: 'Train wagon', submarine: 'Yellow submarine', tractor: 'Tractor', sedan: 'Car', monster: 'Monster truck', bus: 'School bus', rv: 'Camper', foodtruck: 'Food truck', truck: 'Delivery truck', semi: 'Big truck', forklift: 'Forklift', turtleBig: 'Giant turtle',  sphinx: 'The Great Sphinx', pharaoh: 'Giant pharaoh', ram: 'Ram statue', obeliskBig: 'Obelisk', jackalBig: 'Giant jackal', skeleton: 'Giant skeleton', tentBig: 'Desert tent', pickup: 'Pickup truck', palm: 'Palm tree', taxi: 'Taxi', hatch: 'Small car', car: 'Car', van: 'Van', tree: 'Tree' };
 
 export class Giants {
   constructor(id, J, room, solids) { // solids: the map's own boxes and statues, as the world knows them
