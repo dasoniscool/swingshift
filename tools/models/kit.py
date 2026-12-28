@@ -34,7 +34,19 @@ def materials():
     # targets
     mat('tred',(222,30,26),.5); mat('tdark',(70,14,18),.6); mat('tblack',(24,22,28),.45,.2); mat('twhite',(240,236,232),.5)
 
+PARK = False; _cur = [None] # PARK: keep finished pieces out of the scene until they are joined. Every operator looks at the whole scene, so a few hundred pieces make each step slow
+def _link(o):
+    if not o.users_collection: C().scene.collection.objects.link(o)
 def sel(o):
+    if PARK:
+        try:
+            q = _cur[0]
+            if q is not None and q != o and q.users_collection and not q.children and not q.parent: [c.objects.unlink(q) for c in q.users_collection]
+        except ReferenceError: pass # it was a cutter and is gone
+        _cur[0] = o; _link(o)
+        for q in C().selected_objects:
+            if q != o: q.select_set(False)
+        o.select_set(True); C().view_layer.objects.active = o; return
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); C().view_layer.objects.active = o
 def apply(o, loc=False): sel(o); bpy.ops.object.transform_apply(location=loc, rotation=True, scale=True)
 def mods(o):
@@ -113,6 +125,7 @@ def prof(pts, width, m, bevel=.001, x=0, seg=2, edge=None, angle=35, raw=False, 
     o = mesh('prof', vs, [tuple(range(n)), tuple(range(2*n-1, n-1, -1))]+[(i, (i+1)%n, (i+1)%n+n, i+n) for i in range(n)], m)
     return o if raw else finish(o, m, bevel, seg, edge, angle)
 def cut(o, *cs, tidy=True):
+    if PARK: [_link(c) for c in cs]
     for c in cs:
         b = o.modifiers.new('c','BOOLEAN'); b.operation='DIFFERENCE'; b.object = c; b.solver='EXACT'; sel(o); bpy.ops.object.modifier_apply(modifier=b.name); bpy.data.objects.remove(c)
     if tidy:
@@ -154,6 +167,7 @@ def empty(name, loc=(0,0,0), parent=None, rot=(0,0,0)):
     if parent: attach(o, parent)
     return o
 def join(name, objs, origin=None, parent=None):
+    if PARK: [_link(o) for o in objs]; _cur[0] = None
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs: o.select_set(True)
     C().view_layer.objects.active = objs[0]

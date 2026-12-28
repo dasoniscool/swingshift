@@ -1,7 +1,7 @@
 # The military set for Free For All. Our own guns. Same axes and the same grip as the other weapons: +Y forward, +X right, +Z up, origin at the top of the grip, real metres.
 import bpy, sys, os, math, random
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0, ROOT+'/tools/models'); sys.path.insert(0, ROOT+'/tools/arms'); sys.dont_write_bytecode = True
-import kit; from kit import *
+import kit; kit.PARK = True; from kit import *
 from mathutils.bvhtree import BVHTree
 def fmats():
     mat('f_steel',(44,46,50),.52,.85); mat('f_edge',(112,114,118),.34,.95); mat('f_dark',(26,27,30),.60,.70); mat('f_bolt',(150,152,156),.26,1.); mat('f_wood',(112,62,32),.46,.0); mat('f_wedge',(150,92,54),.42,.0); mat('f_poly',(33,34,36),.70,.0); mat('f_pedge',(62,64,67),.58,.0); mat('f_rub',(19,19,21),.92); mat('f_brass',(196,150,72),.28,1.); mat('f_copper',(176,96,58),.32,1.); mat('f_ink',(222,222,214),.6); mat('f_red',(176,34,26),.5); mat('f_tan',(140,120,92),.68); mat('f_tedge',(176,156,124),.6); mat('f_grime',(12,12,13),.95); mat('f_glass',(20,34,44),.05,.2)
