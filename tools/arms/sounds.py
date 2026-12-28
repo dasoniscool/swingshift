@@ -1,9 +1,9 @@
-# Cuts the recorded shots and gun handling of Free For All out of the CC0 recordings and packs them: python -I tools/arms/sounds.py <folder with the gun recordings> <folder with the steps and breaking things>
+# Cuts the recorded shots and gun handling of Free For All out of the CC0 recordings and packs them: python -I tools/arms/sounds.py <folder with the gun recordings> <folder with the steps and breaking things> <folder with clicks and metal>
 # Every source is named in the README. The recordings themselves are not kept in the project.
 import sys, os, json, glob
 sys.path.append('C:/Users/dason/AppData/Local/Packages/PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0/LocalCache/local-packages/Python313/site-packages')
 import numpy as np, soundfile as sf
-D = sys.argv[1]; D2 = sys.argv[2]; HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '../../public/ffa'); RATE = 32000; L = 'lib/Prepared SFX Library/'
+D = sys.argv[1]; D2 = sys.argv[2]; D3 = sys.argv[3]; HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '../../public/ffa'); RATE = 32000; L = 'lib/Prepared SFX Library/'
 # name: (file, times of the hits, length, speed, lowpass Hz, push, first ms before the hit, highpass Hz)
 SHOTS = {
  'tarn': (L+'AK-47/C_28P.wav', [.6,3.24,6.02,9.14], .95, 1.0, 0, 1.9, 40), 'kesh': (L+'Tikka/W_29P.wav', [.56,5.66], 1.15, .94, 0, 2.2, 35), 'kesh+': (L+'Marlin 336/I_22P.wav', [.74,7.0], 1.15, .94, 0, 2.2, 35),
@@ -76,11 +76,21 @@ def whip(f, w): N = int(.26 * RATE); t = np.arange(N) / RATE; c = np.zeros(N); c
 [put('whip', whip(f, w)) for f, w in ((2300, .018), (1900, .024), (2800, .015))]
 def whine(f0, f1, d): N = int(d * RATE); t = np.arange(N) / RATE; f = f1 + (f0 - f1) * np.exp(-t / (d * .45)); p = 2 * np.pi * np.cumsum(f * (1 + .012 * np.sin(2 * np.pi * 38 * t))) / RATE; y = (np.sin(p) + .45 * np.sin(2.01 * p) + .2 * np.sin(3.02 * p)) * np.minimum(1, t / .01) * np.exp(-t / (d * .32)); y = y * (.75 + .25 * band(rng.standard_normal(N), 30, 200) / .1).clip(0, 1.4); q = piece(B('metal_hit_01'), .2, 1.2); y[:len(q)] += q * 1.1; return ends(norm(y, .85), .1)
 [put('spin', whine(a_, b_, d)) for a_, b_, d in ((3900, 1500, .50), (3100, 1250, .60), (4600, 2300, .42))]
-# ── what tells you that you hit: dry and short, a drier wood knock with a tick on top; the head rings; an end has weight and answers itself
-def hit(k): N = int(.085 * RATE); w = piece(B('wood_hit_01'), .07, 1.9 * k, 0, 500); y = ring(N, [(1720 * k, 1, .0095), (860 * k, .85, .015), (3440 * k, .45, .005), (5200 * k, .25, .003)]); y[:len(w)] += w[:N] * .8; y += norm(band(rng.standard_normal(N), 3800, 0), .8) * env(N, .0022); return ends(norm(np.tanh(y * 1.2)), .02)
-def head(k): N = int(.24 * RATE); y = np.zeros(N); h = hit(k * 1.12); y[:len(h)] += h * .9; y += ring(N, [(2637 * k, .55, .060), (3951 * k, .42, .045), (5274 * k, .28, .032), (6620 * k, .15, .02)]); m = piece(B('metal_hit_04'), .12, 1.7, 0, 900); y[:len(m)] += m * .35; return ends(norm(np.tanh(y * 1.1)), .06)
-def kill(k, hd): N = int(.34 * RATE); y = np.zeros(N); h = head(1.) if hd else hit(.92); y[:len(h)] += h * .8; y += boomy(N, 210, 74, .050, .02) * .95; o = int(.062 * RATE); z = ring(N - o, [(1318.5 * k, .55, .045), (1976 * k, .40, .055), (2637 * k, .22, .040)]) * np.minimum(1, np.arange(N - o) / 40); y[o:] += z; w = piece(B('wood_hit_02'), .12, 1.1, 0, 90); y[:len(w)] += w * .6; return ends(norm(np.tanh(y * 1.25)), .1)
-[put('hm', hit(k)) for k in (1, 1.035, .97)]; [put('hmHead', head(k)) for k in (1, 1.03)]; put('hmKill', kill(1, False)); put('hmKill', kill(1.06, False)); put('hmKillHead', kill(1.122, True)); N = int(.10 * RATE); put('hmDull', ends(norm(ring(N, [(420, 1, .02), (610, .4, .012)]) + norm(band(rng.standard_normal(N), 200, 900), .5) * env(N, .01), .7), .03))
+# ── what tells you that you hit: real clicks and small blows on metal, cut very short. Four kinds to choose from; for a head a bright ping lies on top, for an end a heavy second blow
+C = lambda n: os.path.join(D3, 'x', n); K1, M1 = 'kenney_interfaceSounds/Audio/', '100-CC0-wood-metal-SFX/'
+def lay(d, *L): # (file, where, how loud, speed, how fast it dies, from Hz, up to Hz)
+    N = int(d * RATE); y = np.zeros(N)
+    for f, at_, g, sp, tau, lo, hi in L: x = piece(C(f), .2, sp, hi, lo, .0008); x = x * env(len(x), tau, .001).clip(0, 1); x = norm(np.where(np.arange(len(x)) < 40, x, x)); o = int(at_ * RATE); n = min(len(x), N - o); y[o:o + n] += x[:n] * g
+    return ends(norm(np.tanh(norm(y, 1.5))), min(.03, d * .3))
+SNAP, HAM, TINK, MET = 'click.wav', M1 + 'hammer_04.ogg', M1 + 'metal_hit_05.ogg', M1 + 'metal_hit_01.ogg'
+for v in (1, .985, 1.015):
+    put('hm1', lay(.095, (SNAP, 0, 1, 1.0 * v, .010, 900, 9000), (HAM, 0, .75, 1.25 * v, .014, 700, 7500), (SNAP, .030, .62, 1.16 * v, .012, 1200, 9500), (HAM, .030, .40, 1.5 * v, .012, 900, 8000))) # tick-tick, the classic
+    put('hm2', lay(.110, (HAM, 0, 1, .95 * v, .020, 350, 6000), (MET, 0, .6, 1.2 * v, .016, 400, 6000), (SNAP, 0, .5, .9 * v, .008, 900, 8000), (MET, .034, .35, 1.6 * v, .014, 700, 7000))) # heavier
+    put('hm3', lay(.120, (TINK, 0, 1, .82 * v, .024, 1200, 10000), (SNAP, 0, .8, 1.1 * v, .008, 1200, 10000), (K1 + 'glass_005.ogg', .002, .35, 1.3 * v, .020, 1000, 9000))) # small and bright
+    put('hm4', lay(.070, (K1 + 'tick_004.ogg', 0, 1, 1.0 * v, .012, 700, 9000), (K1 + 'click_003.ogg', 0, .8, 1.0 * v, .010, 700, 9000), (SNAP, .001, .5, .8 * v, .006, 900, 9000))) # one dry click
+    put('hmPing', lay(.20, (TINK, 0, 1, 1.05 * v, .045, 2200, 12000), (M1 + 'metal_hit_02.ogg', .002, .5, .80 * v, .040, 2000, 12000), (K1 + 'glass_002.ogg', .002, .35, 1.7 * v, .035, 1500, 10000)))
+    x = lay(.26, (MET, 0, 1, .72 * v, .045, 160, 5000), (HAM, 0, .8, .66 * v, .035, 250, 6000), (SNAP, 0, .5, .8 * v, .010, 900, 9000), (HAM, .055, .45, 1.1 * v, .025, 600, 7000)); put('hmEnd', ends(norm(np.tanh(x + boomy(len(x), 190, 78, .040, .018) * .6)), .08))
+put('hmDull', lay(.09, (M1 + 'wood_hit_03.ogg', 0, 1, .9, .018, 200, 1400)))
 # ── the voice of the screen: soft wood and glass, no toys
 def ui(P, d): N = int(d * RATE); y = np.zeros(N); [y.__setitem__(slice(int(t * RATE), N), y[int(t * RATE):] + ring(N - int(t * RATE), [(f, g, tau), (f * 2.0, g * .22, tau * .6), (f * 3.01, g * .08, tau * .4)]) * np.minimum(1, np.arange(N - int(t * RATE)) / 60)) for t, f, g, tau in P]; return ends(norm(y, .8), .1)
 put('uiReady', ui([(0, 392, .8, .16), (.09, 587, .8, .18), (.18, 880, .9, .30)], .85)); put('uiPulse', ui([(0, 1174, .8, .10), (.012, 880, .4, .20)], .5)); put('uiTick', ui([(0, 990, 1, .03)], .14)); put('uiGo', ui([(0, 587, .9, .22), (0, 880, .7, .26), (0, 1174, .4, .22)], .7)); put('uiWon', ui([(0, 392, .8, .5), (.14, 494, .8, .5), (.28, 587, .8, .6), (.42, 784, 1, .9), (.42, 392, .6, .9)], 2.0)); put('uiLost', ui([(0, 392, .8, .5), (.2, 330, .8, .5), (.4, 262, 1, .9), (.4, 131, .7, .9)], 1.8)); put('uiMedal', ui([(0, 1318, .7, .09), (.06, 1760, .8, .20)], .6)); put('uiLow', ui([(0, 220, 1, .05), (.07, 196, .8, .06)], .22))

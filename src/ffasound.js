@@ -10,7 +10,7 @@ const HANDS = { magOut: ['magOut', .85], magTouch: ['touch', .7], magIn: ['magIn
 const GUNS = { tarn: ['tarn', 'farR', 1, 1], kesh: ['kesh', 'farB', 1.08, 1], varg: ['varg', 'farP', .92, 1], moth: ['moth', 'farP', .9, 1], trill: ['trill', 'farP', .86, 1], hornet: ['hornet', 'farP', .84, 1], judge: ['judge', 'farB', 1.12, 1], cinder: ['cinder', 'farB', 1.1, 1], post: ['post', 'farR', .7, 1.05], skarn: ['skarn', 'farS', 1.25, 1], cairn: ['cairn', 'farB', 1.18, 1], heron: ['heron', 'farB', 1.1, 1], stoat: ['stoat', 'farR', 1, 1], magpie: ['magpie', 'farP', .82, 1], anvil: ['anvil', 'farB', 1.18, 1] };
 const FLOOR = [null, 'snow', 'wood', 'stone', 'metal', 'snow'], WALL = [null, 'snow', 'wood', 'stone', 'metal', 'snow'];
 export class Noise {
-  constructor(G) { this.G = G; this.last = {}; this.live = []; this.mouths = new Map(); this.buf = {}; this.walls = 0; this.casing = 0; this.combo = 0; this.comboT = -9; }
+  constructor(G) { this.G = G; this.last = {}; this.live = []; this.mouths = new Map(); this.buf = {}; this.walls = 0; this.casing = 0; }
   async load() { const [b, j] = await Promise.all([raw('ffa/snd.bin'), raw('ffa/snd.json')]); this.map = JSON.parse(new TextDecoder().decode(j)); this.pcm = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); }
   // what the floors and walls of this map are made of (tools/outside/kinds.py)
   async ground(id, J, W) { if (this.at_ === id) return; this.at_ = id; this.feet = null; try { const b = await inflate(await raw(id + '/feet.bin')), v = new DataView(b.buffer, b.byteOffset); const nx = v.getUint16(0, true), nz = v.getUint16(2, true), n = v.getUint16(4, true); this.feet = { nx, nz, x: J.size[0], z: J.size[1], w: b.subarray(6, 6 + n), f: b.subarray(6 + n) }; } catch {} if (this.at_ === id && this.feet && W) { const L = W.level.boxes.slice(-J.solids.length); L.forEach((o, i) => o.what = this.feet.w[i]); } }
@@ -33,8 +33,9 @@ export class Noise {
   mine(n, x) {
     const A = this.G.au, r = 1 + R(.025); if (!A.c) return; if (n === 'hit' || n === 'hithead' || n === 'killed' || n === 'killhead') return this.hit(n); if (n === 'ouch') { this.self(() => { this.put('flesh', .9, { rate: .85 + R(.06), pr: 4 }); A.noise(.10, 420, .8, .8, 'lowpass', 120); }); return; } if (n === 'heart') { this.self(() => { A.tone(.10, 72, 38, .55); A.tone(.12, 60, 34, .42, 'sine', A.out, A.c.currentTime + .17); }); return; }
     const h = HANDS[n]; if (h && this.self(() => this.put(h[0], h[1], { rate: r, pr: 3 }))) return; if (OWN[n]) A.play(OWN[n], x); }
-  // you hit somebody: the quicker the next one lands, the higher it sounds
-  hit(n) { const t = performance.now() / 1000; this.combo = t - this.comboT < .42 ? Math.min(7, this.combo + 1) : 0; this.comboT = t; const up = 1 + this.combo * .026; this.self(() => { if (n === 'hit') this.put('hm', 1.25, { rate: up, pr: 6 }); else if (n === 'hithead') this.put('hmHead', 1.3, { rate: up, pr: 6 }); else this.put(n === 'killhead' ? 'hmKillHead' : 'hmKill', 1.5, { pr: 7 }); }); }
+  async try() { this.G.au.start(); if (!this.map) await this.load(); this.hit('hit'); }
+  // you hit somebody. Which click it is you choose in the menu; the same every time, so the ear learns it
+  hit(n) { const k = 'hm' + (this.G.FO?.tick || 1); this.self(() => { const t = this.put(k, 1.3, { rate: 1 + R(.01), pr: 9 }); if (n === 'hithead' || n === 'killhead') this.put('hmPing', .8, { pr: 8 }); if (n === 'killed' || n === 'killhead') this.put('hmEnd', 1.25, { at: .045, pr: 9 }); return t; }); }
   at(n, p, x, m) {
     const q = FAR[n], A = this.G.au; if (!A.c) return; if (n === 'boom') return this.boom(p); if (n === 'glass') { A.spot(() => { this.put('glassy', 2.5, { rate: 1 + R(.06), pr: 5 }); }, p, this.G.cam, 70, { near: 12, ms: 1700 }); return; }
     const by = f => m ? this.from(m, 'feet', f) : p ? A.spot(f, p, this.G.cam, 34, { near: 5, ms: 1500 }) : this.self(f); if (n === 'bolt') return by(() => { this.put('boltBack', .8, { at: .35 }); this.put('boltShut', .8, { at: .62 }); }); if (n === 'reload') return by(() => { this.put('magOut', .8); this.put('magIn', .9, { at: .8 }); this.put('boltShut', .7, { at: 1.25 }); });
