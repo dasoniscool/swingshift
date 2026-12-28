@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 const V = (x, y, z) => new T.Vector3(x, y, z), qa = new T.Quaternion(), qb = new T.Quaternion(), va = V(), vb = V(), m4 = new T.Matrix4(), cl = T.MathUtils.clamp;
-const TIP = [.0139, .0170, .0185, .0168, .0287], RAD = [.0092, .0099, .0101, .0100, .0118];
+export const TIP = [.0139, .0170, .0185, .0168, .0287]; export const RAD = [.0092, .0099, .0101, .0100, .0118];
 export class Hand { // canonical left hand: wrist at the origin, fingers -Z, palm facing -Y, thumb +X. side -1 mirrors it
   constructor(model, side = 1) {
     this.o = clone(model); this.side = side; this.o.position.set(0, 0, 0); this.o.quaternion.identity(); this.o.scale.set(1, 1, 1); this.o.updateMatrixWorld(true);
