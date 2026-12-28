@@ -65,7 +65,7 @@ export class Ffa {
   // what bullets meet
   round(e, x) {
     const G = this.G, by = this.men.find(m => m.id === (x.k?.who ?? x.who));
-    if (e === 'wall') { const k = x.k; if (k.kind === 'saw') { G.fx.sparks(x.p, x.n, 14, 6); this.at('sawHit', x.p); } else if (k.kind !== 'rocket') { G.fx.impact(x.p, x.n, x.d, { big: 0 }); this.trails.hole(x.p, x.n, x.box); this.sound.hitWall(x.p, x.box); } if (by !== this.me) this.whiz(k, x.p); }
+    if (e === 'wall') { const k = x.k; if (k.kind === 'saw') { G.fx.sparks(x.p, x.n, 14, 6); this.at('sawHit', x.p); } else if (k.kind !== 'rocket') { G.fx.impact(x.p, x.n, x.d, { big: 0, dim: .35 }); this.trails.hole(x.p, x.n, x.box); this.sound.hitWall(x.p, x.box); } if (by !== this.me) this.whiz(k, x.p); }
     if (e === 'person') { const m = x.m, g = x.k?.g; if (!m.alive) return; if (m.thing) { if (by === m.owner) return; G.fx.sparks(x.p, x.d.clone().negate(), 7, 6); const gone = this.streaks.hurt(m, x.dmg, by); if (by === this.me) { this.hud.mark(gone ? 'dead' : 'hit'); this.sound.mine(gone ? 'killed' : 'hit'); } return; } this.blood(x.p, x.d, x.zone, m); this.hurt(m, x.dmg, by, { zone: x.zone, gun: x.k?.gid || (x.kind === 'rocket' ? 'cinder' : x.kind === 'charge' ? 'thunder' : 'frag'), d: x.d.clone(), p: x.p, metres: x.metres, blast: x.blast, straight: x.straight, vest: m.vest }); if (g && g.kind === 'saw') this.at('sawHit', x.p); }
     if (e === 'glass') { const v = this.room.glass?.get(x.box); if (v) v.visible = v.userData.t ? v.userData.t.visible = false : false; G.fx.glass(x.box, x.p, x.d.clone().multiplyScalar(5)); this.at('glass', x.p); }
     if (e === 'boom') this.boom(x.p, x.kind, x.B); if (e === 'clink') this.at('clink', x.p);
@@ -100,7 +100,7 @@ export class Ffa {
     this.shine(dt); this.hud.update(dt, inp); }
   // a soldier's body does what its man does, now or (in the replay) as it was
   stand(m, dt, now) {
-    const b = m.body; if (!m.alive && b.state === 'dead') { const r = this.cam3?.kind === 'replay' && !now; b.root.visible = !r && b.dead < 9; b.shade.visible = false; if (b.dead > 8.2) b.root.position; b.update(dt); if (!r) return; }
+    if (this.match?.stage) return; const b = m.body; if (!m.alive && b.state === 'dead') { const r = this.cam3?.kind === 'replay' && !now; b.root.visible = !r && b.dead < 9; b.shade.visible = false; if (b.dead > 8.2) b.root.position; b.update(dt); if (!r) return; }
     let s = m, k = null; if (this.cam3?.kind === 'replay' && !now) { k = this.then(m.id); if (!k) { b.root.visible = b.shade.visible = false; return; } } if (!k && !m.alive) return; if (k) { this.ghost(m, b, k, dt); return; } const see = m !== this.me || !!this.cam3 && this.cam3.kind !== 'dead'; if (!see && !now) { if (b.vis) b.visible = false; return; } if (!b.vis) b.visible = true;
     b.pos.copy(m.pos); b.vel.copy(m.vel); Object.assign(b, { yaw: m.yaw, pitch: m.pitch, low: m.low, slide: m.slide, ground: m.ground, wall: m.wall, sprint: m.sprint, aim: m.arm?.aim || 0 }); b.update(dt, this.G.cam); }
   // ── remembering the last seconds, for the replay of how you died
