@@ -111,4 +111,4 @@ Main menu > Customize, or Options > Customize. Everything is saved in the browse
 ## Free For All (in the making)
 Its own game inside the game: soldiers, no cards, no grapple. So far the draft of its first map and the way you move.
 - `src/soldier.js`: the movement, in real metres and seconds (`REAL`), made bigger by `BIG` like every body. Check: `node tools/soldiercheck.mjs` (no browser).
-- Snowline, our own map: `tools/outside/snow.py`, 24 places to appear in `FFA`. Build: `SIZE=3072 sh tools/outside/map.sh snow <scratch folder> 24` (leave `SIZE` out for the final light, it needs about 7 GB of free memory). Checks: `node tools/snowcheck.mjs` (places, routes, views), `node tools/ffawalk.mjs` (short, real game).
+- Snowline, our own map: `tools/outside/snow.py`, 24 places to appear in `FFA`. Build: `SIZE=3072 sh tools/outside/map.sh snow <scratch folder> 24` (leave `SIZE` out for the final light, it needs about 7 GB of free memory). Checks: `node tools/snowcheck.mjs` (places, routes, views), `node tools/snowtread.mjs` (does anything low stop you), `node tools/ffawalk.mjs` (short, real game).

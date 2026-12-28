@@ -8,7 +8,7 @@ export const ACTS = [
   ['Looking', [['view', 'First or third person', GM, 'KeyN'], ['side', 'Other shoulder', GM, 'KeyZ'], ['inspect', 'Inspect your weapon', G, 'KeyI'], ['path', 'Path of swerving bullets', G, 'KeyG'], ['board', "Everybody's powers", ALL, 'Tab']]],
   ['Alone', [['check', 'Back to checkpoint', GM, 'KeyQ'], ['again', 'Restart level', GM, 'KeyT'], ['dummy', 'Place a dummy', GM, 'KeyB'], ['nodummy', 'Remove a dummy', GM, 'KeyM']]],
   ['Prop hunt', [['sprint', 'Sprint', H, 'ShiftLeft', 'ShiftRight'], ['whistle', 'Whistle', H, 'KeyQ'], ['decoy', 'Leave a decoy', H, 'KeyC'], ['turn', 'Rotate', H, 'KeyR']]],
-  ['Free For All', [['run', 'Sprint', F, 'ShiftLeft'], ['crouch', 'Crouch. While sprinting: power slide', F, 'KeyC']]]
+  ['Free For All', [['run', 'Sprint', F, 'ShiftLeft'], ['crouch', 'Crouch. While sprinting: power slide', F, 'KeyC'], ['prone', 'Lie down, get up', F, 'KeyZ']]]
 ];
 const LIST = ACTS.flatMap(([, L]) => L), BY = Object.fromEntries(LIST.map(a => [a[0], a])), INF = ['inf', 'Infinity', GM, 'KeyV'];
 const NEVER = { Escape: 'IS FOR THE MENU', ControlLeft: 'CLOSES THE TAB TOGETHER WITH W', ControlRight: 'CLOSES THE TAB TOGETHER WITH W', MetaLeft: 'BELONGS TO WINDOWS', MetaRight: 'BELONGS TO WINDOWS', F5: 'RELOADS THE PAGE', F11: 'IS FOR FULL SCREEN', F12: 'BELONGS TO THE BROWSER' }, MUST = new Set(['fwd', 'back', 'left', 'right', 'jump', 'fire']);
