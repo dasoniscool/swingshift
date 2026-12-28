@@ -2,7 +2,7 @@
 import numpy as np, sys, os, time
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
-t0 = time.time(); Z = np.load(sys.argv[1]+'/lm.npz'); lm = Z['lm'].astype('f4'); pos = Z['pos']; raw = Z['nor'].astype('f4'); RANGE = 8.
+t0 = time.time(); Z = np.load(sys.argv[1]+'/lm.npz'); lm = Z['lm'].astype('f4'); pos = Z['pos']; raw = Z['nor'].astype('f4'); RANGE = 2. if sys.argv[-1] == 'snow' else 8.
 enc = (raw+1)/2; full = np.abs(enc).sum(2) > 1e-3; nor = raw/np.maximum(np.linalg.norm(raw, axis=2), 1e-6)[...,None]; dead = full & (lm.sum(2) < 1e-4); good = full & ~dead; H = lm.shape[0]
 print('used', round(float(full.mean()),3), 'inside things', int(dead.sum()), 'load', round(time.time()-t0), flush=True)
 def strips(fn, pad, n=32, w=6):
