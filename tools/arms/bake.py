@@ -1,11 +1,29 @@
 # From the fine soldier to the one in the game: a light skin on bones, with the fine one's relief, shade and worn edges in two pictures.
 from base import *
-import numpy as np; from trooper import BONES
-N = 2048
+import numpy as np, bmesh; from mathutils.bvhtree import BVHTree; from trooper import BONES
+N = 3072
 def light(o, k, soft_): # fewer triangles, same outline
     q = o.copy(); q.data = o.data.copy(); C().scene.collection.objects.link(q); t = tris([q]); sel(q)
     if t > k: d = q.modifiers.new('d','DECIMATE'); d.ratio = max(k/t,.001); mods(q)
     q.data.polygons.foreach_set('use_smooth',[True]*len(q.data.polygons)); bpy.ops.object.shade_smooth_by_angle(angle=math.radians(180 if soft_ else 62)); return q
+def clean(o, name): # no broken points, every shell the right way out
+    P = np.empty(len(o.data.vertices)*3); o.data.vertices.foreach_get('co',P); bad = np.nonzero(~np.isfinite(P.reshape(-1,3)).all(1))[0]
+    if len(bad): print('BROKEN',name,len(bad),flush=True); m = bmesh.new(); m.from_mesh(o.data); m.verts.ensure_lookup_table(); bmesh.ops.delete(m,geom=[m.verts[i] for i in bad],context='VERTS'); m.to_mesh(o.data); m.free()
+    m = bmesh.new(); m.from_mesh(o.data); bmesh.ops.recalc_face_normals(m,faces=m.faces); f = m.faces; f.ensure_lookup_table()
+    if name in ('lens','gband') and sum((q.calc_center_median()-Vector((0,-.02,1.67))).dot(q.normal) for q in f) < 0: bmesh.ops.reverse_faces(m,faces=m.faces)
+    m.to_mesh(o.data); m.free(); o.data.update()
+def unseen(o, reach=.035, rays=40): # triangles from which no look ever gets out
+    m = bmesh.new(); m.from_mesh(o.data); t = BVHTree.FromBMesh(m); g = np.random.default_rng(1); D = g.normal(size=(rays,3)); D /= np.linalg.norm(D,axis=1,keepdims=True); D = [Vector(d) for d in D]; gone = []
+    for f in m.faces:
+        n = f.normal; free = False
+        for v in [f.calc_center_median()]+[v.co*.9+f.calc_center_median()*.1 for v in f.verts]:
+            p = v+n*.0006
+            for d in D:
+                q = d if d.dot(n) > 0 else -d
+                if q.dot(n) > .08 and t.ray_cast(p,q,reach)[0] is None: free = True; break
+            if free: break
+        if not free: gone.append(f)
+    k = len(m.faces); bmesh.ops.delete(m,geom=gone,context='FACES'); m.to_mesh(o.data); m.free(); print('UNSEEN',len(gone),'of',k,flush=True)
 def joined(name, L):
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in L]; C().view_layer.objects.active = L[0]; bpy.ops.object.join(); o = C().object; o.name = o.data.name = name; return o
 def shift(o, K, sg): # every part stands on its own while the light is caught, so none shades or hides its neighbour
@@ -18,7 +36,7 @@ def run(PARTS, out):
         if p: ad.edit_bones[n_].parent = ad.edit_bones[p]
     bpy.ops.object.mode_set(mode='OBJECT')
     for i, (name, o, k, w) in enumerate(PARTS):
-        q = light(o,k,name.startswith(SOFT)); q.vertex_groups.clear(); gs = {}
+        clean(o,name); q = light(o,k,name.startswith(SOFT)); q.vertex_groups.clear(); gs = {}
         for v in q.data.vertices:
             for b, x in w(v.co).items():
                 if x > .002:
@@ -26,8 +44,11 @@ def run(PARTS, out):
                     gs[b].add([v.index],x,'REPLACE')
         for z in (o,q): a = z.data.attributes.new('part','INT','POINT'); a.data.foreach_set('value',[i]*len(z.data.vertices))
         H.append(o); L.append(q)
-    hi = joined('Hi',H); lo = joined('TrooperMesh',L); print('LIGHT',tris([lo]),'from',tris([hi]),round(time.time()-t0,1),flush=True)
-    sel(lo); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(70),island_margin=.0,area_weight=.5,correct_aspect=True,scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=True,margin=.0022,margin_method='FRACTION',shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT'); print('UV',round(time.time()-t0,1),flush=True)
+    hi = joined('Hi',H); lo = joined('TrooperMesh',L); print('LIGHT',tris([lo]),'from',tris([hi]),round(time.time()-t0,1),flush=True); bpy.ops.wm.save_as_mainfile(filepath=out+'/stage.blend'); finish_(hi,lo,arm,out)
+def finish_(hi, lo, arm, out):
+    import time; t0 = time.time()
+    tr = lo.modifiers.new('t','TRIANGULATE'); mods(lo); lo.data.validate(); unseen(lo); [lo.data.uv_layers.remove(l) for l in list(lo.data.uv_layers)]; l = lo.data.uv_layers.new(name='UV'); l.active = l.active_render = True; C().scene.tool_settings.use_uv_select_sync = False
+    sel(lo); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.reveal(); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(82),island_margin=.0,area_weight=.5,correct_aspect=True,scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=True,margin=.0010,margin_method='FRACTION',shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT'); u = np.empty(len(lo.data.loops)*2,'f4'); lo.data.uv_layers[0].data.foreach_get('uv',u); u = u.reshape(-1,3,2); ar = abs(np.cross(u[:,1]-u[:,0],u[:,2]-u[:,0])).sum()/2; print('UV range',u.min(),u.max(),'covers',round(float(ar),3),'layers',len(lo.data.uv_layers),round(time.time()-t0,1),flush=True); assert ar > .2
     s = C().scene; s.render.engine = 'CYCLES'; p = C().preferences.addons['cycles'].preferences; p.compute_device_type = 'OPTIX'; p.get_devices(); [setattr(d,'use',d.type != 'CPU') for d in p.devices]; s.cycles.device = 'GPU'; b = s.render.bake; b.use_selected_to_active = True; b.cage_extrusion = .010; b.max_ray_distance = .030; b.margin = 6; w = bpy.data.worlds.new('w'); s.world = w; w.light_settings.distance = .06
     def picture(kind, fill, samples, dist=None, self_=False):
         im = bpy.data.images.new(kind,N,N,float_buffer=True); im.colorspace_settings.name = 'Non-Color'; im.generated_color = fill
