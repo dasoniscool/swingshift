@@ -20,6 +20,10 @@ for step, rad in ((1,.30),(2,.42),(4,.62),(1,.25)): # only texels on the same fl
                 d = sh(P,y,x)-P; w = (sh(g0,y,x)*(np.einsum('ijk,ijk->ij',d,d) < rad*rad*2.2)*(np.einsum('ijk,ijk->ij',sh(N,y,x),N) > .94)*(.125 if x and y else .25)).astype('f4'); acc += sh(L,y,x)*w[...,None]; W += w
         ok = (W > 1e-4) & full[s]; return np.where(ok[...,None], acc/np.maximum(W,1e-4)[...,None], L), ok
     lm, good = strips(f, step)
+if os.environ.get('HUE'): # wide smooth snow shows every blotch of colour: the colour (not the brightness) is spread much further
+    LU = np.array([.3,.59,.11],'f4'); L0 = lm @ LU; keep = lm.copy()
+    for step, rad in ((6,1.2),(12,2.2),(24,4.),(9,1.6)): lm, _ = strips(f, step); lm = lm.astype('f4')
+    lm = lm*(L0/np.maximum(lm @ LU, 1e-5))[...,None]; lm[~full] = keep[~full]; lm = lm.astype('f4')
 print('filtered', round(time.time()-t0), 'still empty', int((full&~good).sum()), flush=True)
 for _ in range(6): # grow the edges so smooth sampling never meets an empty texel
     def f(s):

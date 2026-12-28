@@ -8,7 +8,7 @@ const HANDS = { magOut: ['magOut', .85], magTouch: ['touch', .7], magIn: ['magIn
   tick: ['uiTick', .55], go: ['uiGo', .6], won: ['uiWon', .7], lost: ['uiLost', .7], streak: ['uiReady', .6], crate: ['magIn', .9], no: ['hmDull', .6], sweep: ['uiPulse', .20], medal: ['uiMedal', .26], dull: ['hmDull', .8] };
 // near: the shot itself. far: its echo. k: how loud, up: how fast it is played
 const GUNS = { tarn: ['tarn', 'farR', 1, 1], kesh: ['kesh', 'farB', 1.08, 1], varg: ['varg', 'farP', .92, 1], moth: ['moth', 'farP', .9, 1], trill: ['trill', 'farP', .86, 1], hornet: ['hornet', 'farP', .84, 1], judge: ['judge', 'farB', 1.12, 1], cinder: ['cinder', 'farB', 1.1, 1], post: ['post', 'farR', .7, 1.05], skarn: ['skarn', 'farS', 1.25, 1], cairn: ['cairn', 'farB', 1.18, 1], heron: ['heron', 'farB', 1.1, 1], stoat: ['stoat', 'farR', 1, 1], magpie: ['magpie', 'farP', .82, 1], anvil: ['anvil', 'farB', 1.18, 1] };
-const FLOOR = [null, 'snow', 'wood', 'stone', 'metal', 'snow'], WALL = [null, 'snow', 'wood', 'stone', 'metal', 'snow'];
+export const FLOOR = [null, 'snow', 'wood', 'stone', 'metal', 'snow'], WALL = [null, 'snow', 'wood', 'stone', 'metal', 'snow'];
 export class Noise {
   constructor(G) { this.G = G; this.last = {}; this.live = []; this.mouths = new Map(); this.buf = {}; this.walls = 0; this.casing = 0; }
   async load() { const [b, j] = await Promise.all([raw('ffa/snd.bin'), raw('ffa/snd.json')]); this.map = JSON.parse(new TextDecoder().decode(j)); this.pcm = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); }
