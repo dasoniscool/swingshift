@@ -2,12 +2,12 @@
 import * as T from 'three'; import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ARMS, PARTS, MOST, fits, clean, made, hurt } from './arms.js'; import { CAMOS, coat, weld, dye } from './ffamat.js'; import { LOOKS } from './ffaview.js'; import { STREAKS, DEAL } from './ffastreaks.js'; import { glyph } from './ffahud.js'; import { MOUNT, PIECE } from './ffaold.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = T.MathUtils.clamp, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), pick = L => L[Math.random() * L.length | 0], esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-export const MAIN = ['tarn', 'kesh', 'varg', 'skarn', 'cairn', 'ripsaw'], SIDE = ['moth', 'trill', 'hornet', 'magpie', 'anvil', 'judge', 'cinder'], HAND = ['kunai', 'bat'];
+export const MAIN = ['tarn', 'kesh', 'varg', 'skarn', 'cairn', 'heron', 'stoat', 'ripsaw'], SIDE = ['moth', 'trill', 'hornet', 'magpie', 'anvil', 'judge', 'cinder'], HAND = ['kunai', 'bat'];
 const FIRST = [
   { name: 'Allrounder', main: 'tarn', mainParts: ['dot', 'grip'], mainCamo: 'none', side: 'moth', sideParts: [], sideCamo: 'none', hand: 'kunai', vest: false, streaks: ['flare', 'sled', 'post'] },
   { name: 'Close up', main: 'varg', mainParts: ['holo', 'laser', 'quick'], mainCamo: 'none', side: 'trill', sideParts: ['laser'], sideCamo: 'none', hand: 'bat', vest: true, streaks: ['flare', 'whiteout', 'post'] },
   { name: 'Far off', main: 'skarn', mainParts: ['pad'], mainCamo: 'none', side: 'hornet', sideParts: [], sideCamo: 'none', hand: 'kunai', vest: false, streaks: ['flare', 'thunder', 'owl'] },
-  { name: 'Quiet', main: 'tarn', mainParts: ['hush', 'holo', 'stock'], mainCamo: 'none', side: 'moth', sideParts: ['hush'], sideCamo: 'none', hand: 'kunai', vest: false, streaks: ['whiteout', 'sled', 'post'] },
+  { name: 'Quiet', main: 'stoat', mainParts: ['hush', 'scope', 'stock'], mainCamo: 'none', side: 'moth', sideParts: ['hush'], sideCamo: 'none', hand: 'kunai', vest: false, streaks: ['whiteout', 'sled', 'post'] },
   { name: 'Workshop', main: 'ripsaw', mainParts: ['dot'], mainCamo: 'none', side: 'cinder', sideParts: [], sideCamo: 'none', hand: 'bat', vest: true, streaks: ['sled', 'thunder', 'owl'] },
 ];
 // nonsense from an older version never reaches a match
@@ -28,7 +28,7 @@ export class Kits {
   constructor(G) { this.G = G; const s = G.store?.get('ffa.kits', null); this.sel = cl(s?.sel | 0, 0, 4); this.L = FIRST.map((d, i) => sound(s?.L?.[i], d)); this.on = false; this.view = 'main'; }
   save() { this.G.store?.set('ffa.kits', { sel: this.sel, L: this.L }); }
   now() { return structuredClone(this.L[this.sel]); }
-  any() { const main = pick(['tarn', 'tarn', 'tarn', 'kesh', 'kesh', 'varg', 'varg', 'varg', 'ripsaw', 'skarn', 'cairn']), side = pick(['moth', 'moth', 'trill', 'hornet', 'magpie', 'anvil', 'judge']), some = (id, n) => clean(id, Object.keys(PARTS).sort(() => Math.random() - .5)).slice(0, n), c = Object.keys(CAMOS), S = Object.keys(STREAKS).sort(() => Math.random() - .5).slice(0, 3); return sound({ name: 'Bot', main, mainParts: some(main, 1 + Math.random() * 3 | 0), mainCamo: Math.random() < .5 ? 'none' : pick(c), side, sideParts: some(side, Math.random() * 2 | 0), sideCamo: 'none', hand: pick(HAND), vest: Math.random() < .25, streaks: S }); }
+  any() { const main = pick(['tarn', 'tarn', 'tarn', 'kesh', 'kesh', 'varg', 'varg', 'varg', 'ripsaw', 'skarn', 'cairn', 'heron', 'stoat']), side = pick(['moth', 'moth', 'trill', 'hornet', 'magpie', 'anvil', 'judge']), some = (id, n) => clean(id, Object.keys(PARTS).sort(() => Math.random() - .5)).slice(0, n), c = Object.keys(CAMOS), S = Object.keys(STREAKS).sort(() => Math.random() - .5).slice(0, 3); return sound({ name: 'Bot', main, mainParts: some(main, 1 + Math.random() * 3 | 0), mainCamo: Math.random() < .5 ? 'none' : pick(c), side, sideParts: some(side, Math.random() * 2 | 0), sideCamo: 'none', hand: pick(HAND), vest: Math.random() < .25, streaks: S }); }
   get kit() { return this.L[this.sel]; }
   // ── the bench
   async open(F, after) {
