@@ -13,4 +13,4 @@ import importlib; views = getattr(m,'VIEWS',[((1.30,-.06,.42),(0,.13,.0)),((-.62
 for n in only or names:
     for q in names: 
         for o in [bpy.data.objects[q], *bpy.data.objects[q].children_recursive]: o.hide_render = q != n or o.name.endswith(hide)
-    for i, (p, t) in enumerate(views): cam.location = p; cam.rotation_euler = (Vector(t)-Vector(p)).to_track_quat('-Z','Y').to_euler(); s.render.filepath = f'{out}/{n}{i}.png'; bpy.ops.render.render(write_still=True)
+    for i, (p, t) in enumerate(getattr(m,'VIEW',{}).get(n,views)): cam.location = p; cam.rotation_euler = (Vector(t)-Vector(p)).to_track_quat('-Z','Y').to_euler(); s.render.filepath = f'{out}/{n}{i}.png'; bpy.ops.render.render(write_still=True)

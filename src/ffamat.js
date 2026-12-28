@@ -1,7 +1,7 @@
 // What the soldiers' things are made of: one material for everything, told apart by numbers in the points (so a gun part is one draw), with grain, worn edges, dirt in the corners, and camouflage painted over it.
 import * as T from 'three';
 // kind of surface: 0 bare metal, 1 metal that takes paint, 2 worn edge, 3 plastic or wood that takes paint, 4 cloth, 5 leather, 6 shines by itself, 7 plastic left alone
-const KIND = { f_steel: 1, f_edge: 2, f_dark: 0, f_bolt: 0, f_wood: 3, f_wedge: 3, f_poly: 3, f_pedge: 2.5, f_rub: 7, f_brass: 0, f_copper: 0, f_ink: 7, f_red: 7, f_tan: 3, f_tedge: 3, f_grime: 7, f_olive: 3, f_yel: 7, glove: 4, glove2: 4, palm: 5, rubber: 7, polymer: 7, polyedge: 7, black: 7, g_guard: 7, g_sleeve: 4.5, g_sleeve2: 4.5, g_cuff: 4, g_tag: 4 };
+const KIND = { f_steel: 1, f_edge: 2, f_dark: 0, f_bolt: 0, f_wood: 3, f_wedge: 3, f_poly: 3, f_pedge: 2.5, f_rub: 7, f_brass: 0, f_copper: 0, f_ink: 7, f_red: 7, f_tan: 3, f_tedge: 3, f_grime: 7, f_olive: 3, f_yel: 7, glove: 4, glove2: 4, palm: 5, rubber: 7, polymer: 7, polyedge: 7, black: 7, g_guard: 7, g_sleeve: 4.5, g_sleeve2: 4.5, g_cuff: 4, g_tag: 4, t_coat: 4.5, t_pants: 4, t_vest: 4, t_pouch: 4, t_strap: 4, t_glove: 4, t_palm: 5, t_boot: 5, t_sole: 7, t_helm: 4, t_hard: 7, t_lens: 0, t_mask: 4, t_pad: 7, t_tag: 4, t_metal: 0 };
 const c = h => new T.Color(h), pal = (...h) => h.map(c);
 // our own patterns. p: which drawing, s: how small, k: four colours, r: rough, m: metal
 export const CAMOS = {

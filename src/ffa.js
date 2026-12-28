@@ -1,7 +1,7 @@
 // Free For All: a soldier's game inside this game. Own guns, own movement, own screen. main.js hands over the whole frame while this is on.
 // Everybody in the match is a Man, you included. You steer one, the others have a head of their own (ffabot.js). Nothing here knows about grapples, cards or portals.
 import * as T from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BIG } from './size.js'; import { raw } from './kitchen.js'; import { ARMS, Arm, HEALTH, MEND, FRAG, VEST, clean, made } from './arms.js'; import { Rounds } from './rounds.js'; import { FView, FILES, LOOKS } from './ffaview.js'; import { Trooper, sorted } from './ffabody.js'; import { Match } from './ffagame.js'; import { Brain } from './ffabot.js'; import { Hud } from './ffahud.js'; import { Noise } from './ffasound.js'; import { OldArms } from './ffaold.js'; import { Kits } from './ffakits.js'; import { Trails } from './ffafx.js'; import { Streaks } from './ffastreaks.js'; import { Soldier, REAL } from './soldier.js'; import { Nav } from './nav.js'; import { KU } from './kitchen.js';
+import { BIG } from './size.js'; import { raw } from './kitchen.js'; import { ARMS, Arm, HEALTH, MEND, FRAG, VEST, clean, made } from './arms.js'; import { Rounds } from './rounds.js'; import { FView, FILES, LOOKS } from './ffaview.js'; import { Trooper, sorted } from './ffabody.js'; import { Match } from './ffagame.js'; import { Brain, soldierly } from './ffabot.js'; import { Hud } from './ffahud.js'; import { Noise } from './ffasound.js'; import { OldArms } from './ffaold.js'; import { Kits } from './ffakits.js'; import { Trails } from './ffafx.js'; import { Streaks } from './ffastreaks.js'; import { Soldier, REAL } from './soldier.js'; import { Nav } from './nav.js'; import { KU } from './kitchen.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = T.MathUtils.clamp, S = BIG, UP = V(0, 1, 0), DEG = Math.PI / 180, v1 = V(), v2 = V(), v3 = V(), q1 = new T.Quaternion(), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 export const vfov = h => 2 * Math.atan(Math.tan(h * Math.PI / 360) * 9 / 16) * 180 / Math.PI;
 export class Man {
@@ -17,7 +17,7 @@ export class Ffa {
   }
   // ── coming and going
   enter(W, P, view) {
-    const G = this.G; this.on = true; this.W = W; this.P = P; this.room = view; this.leaveBodies(); this.trails ||= new Trails(G.scene); this.trails.clear(); this.rounds = new Rounds(W, () => this.men, (e, x) => this.round(e, x)); this.hud ||= new Hud(this); this.hud.show(true); this.streaks ||= new Streaks(this); this.streaks.clear(); this.nav ||= null; if (this.navFor !== view) { this.nav = null; this.navFor = view; }
+    const G = this.G; this.on = true; this.W = W; this.P = P; this.room = view; this.leaveBodies(); this.trails ||= Object.assign(new Trails(G.scene), { fx: G.fx, models: G.models }); this.trails.clear(); this.rounds = new Rounds(W, () => this.streaks.things.length ? [...this.men, ...this.streaks.things] : this.men, (e, x) => this.round(e, x)); this.hud ||= new Hud(this); this.hud.show(true); this.streaks ||= new Streaks(this); this.streaks.clear(); this.nav ||= null; if (this.navFor !== view) { this.nav = null; this.navFor = view; }
     this.me = new Man(0, G.myName?.() || 'You', 0); this.me.pos = P.pos; this.men = [this.me]; this.t = 0; this.A = 0; this.zoom = 1; this.hist.length = 0; this.cam3 = null; this.down = null; this.shake = 0; this.kick = V(); this.tilt = 0; this.match = null; this.light = 1; this.hud.reset(); }
   leaveBodies() { for (const m of this.men) { m.body?.dispose(); m.body = null; } this.men = []; }
   leave() { if (!this.on) return; this.on = false; this.leaveBodies(); this.trails?.clear(); this.rounds?.clear(); this.streaks?.clear(); this.hud?.show(false); this.sound.quiet?.(); this.match = null; }
@@ -25,7 +25,7 @@ export class Ffa {
   start(kind, o = {}) {
     this.leaveBodies(); const me = this.me; this.men = [me]; Object.assign(me, { kills: 0, deaths: 0, helps: 0, points: 0, life: 0 }); this.hist.length = 0; this.rounds.clear(); this.streaks.clear(); this.hud.reset(); this.cam3 = null; this.down = null; const n = kind === 'range' ? 6 : cl(o.bots ?? 7, 1, 7), names = NAMES.slice().sort(() => Math.random() - .5);
     for (let i = 1; i <= n; i++) { const m = new Man(i, names[i], i); m.body = new Trooper(this.M, this.G.scene, i); m.body.visible = false; this.men.push(m); } me.body = new Trooper(this.M, this.G.scene, 0); me.body.visible = false;
-    if (kind === 'match') { this.nav ||= new Nav(this.W, this.G.level()); for (const m of this.men) if (m !== me) { m.P = new Soldier(this.W, (e, x) => this.botEvent(m, e, x)); m.pos = m.P.pos; m.vel = m.P.vel; m.bot = new Brain(this, m, o.level ?? 1); } }
+    if (kind === 'match') { this.nav ||= soldierly(new Nav(this.W, this.G.level())); for (const m of this.men) if (m !== me) { m.P = new Soldier(this.W, (e, x) => this.botEvent(m, e, x)); m.pos = m.P.pos; m.vel = m.P.vel; m.bot = new Brain(this, m, o.level ?? 1); } }
     this.match = new Match(this, kind, o); this.match.begin();
   }
   // everybody gets the guns of their kit, full
@@ -62,7 +62,7 @@ export class Ffa {
   round(e, x) {
     const G = this.G, by = this.men.find(m => m.id === (x.k?.who ?? x.who));
     if (e === 'wall') { const k = x.k; if (k.kind === 'saw') { G.fx.sparks(x.p, x.n, 14, 6); this.at('sawHit', x.p); } else if (k.kind !== 'rocket') { G.fx.impact(x.p, x.n, x.d, { big: 0 }); this.trails.hole(x.p, x.n, x.box); this.sound.hitWall(x.p, x.box); } if (by !== this.me) this.whiz(k, x.p); }
-    if (e === 'person') { const m = x.m, g = x.k?.g; if (!m.alive) return; this.blood(x.p, x.d, x.zone, m); this.hurt(m, x.dmg, by, { zone: x.zone, gun: x.k?.gid || (x.kind === 'rocket' ? 'cinder' : x.kind || 'frag'), d: x.d.clone(), p: x.p, metres: x.metres, blast: x.blast, straight: x.straight, vest: m.vest }); if (g && g.kind === 'saw') this.at('sawHit', x.p); }
+    if (e === 'person') { const m = x.m, g = x.k?.g; if (!m.alive) return; if (m.thing) { if (by === m.owner) return; G.fx.sparks(x.p, x.d.clone().negate(), 7, 6); const gone = this.streaks.hurt(m, x.dmg, by); if (by === this.me) { this.hud.mark(gone ? 'dead' : 'hit'); this.sound.mine(gone ? 'killed' : 'hit'); } return; } this.blood(x.p, x.d, x.zone, m); this.hurt(m, x.dmg, by, { zone: x.zone, gun: x.k?.gid || (x.kind === 'rocket' ? 'cinder' : x.kind === 'charge' ? 'thunder' : 'frag'), d: x.d.clone(), p: x.p, metres: x.metres, blast: x.blast, straight: x.straight, vest: m.vest }); if (g && g.kind === 'saw') this.at('sawHit', x.p); }
     if (e === 'glass') { const v = this.room.glass?.get(x.box); if (v) v.visible = v.userData.t ? v.userData.t.visible = false : false; G.fx.glass(x.box, x.p, x.d.clone().multiplyScalar(5)); this.at('glass', x.p); }
     if (e === 'boom') this.boom(x.p, x.kind, x.B); if (e === 'clink') this.at('clink', x.p);
   }

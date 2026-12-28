@@ -47,7 +47,7 @@ export class Soldier extends Player {
   rise(room) { if (!room(this.K.hs)) { this.emit('noRoom'); return; } this.prone = false; this.downT = 0; this.emit('prone', false); }
   hold(top) { const v = this.speed; if (v > top) { this.vel.x *= top / v; this.vel.z *= top / v; } }
   top(inp) { // metres a second, for the way you are going
-    const R = REAL; if (this.sprinting) return R.sprint * S * (inp.x ? .97 : 1); const n = Math.hypot(inp.x, inp.z) || 1, z = inp.z / n, k = z >= 0 ? R.side + (1 - R.side) * z : R.side + (R.back - R.side) * -z; const flat = this.height < this.K.hs; return (flat ? R.crawl * (this.downT < .35 ? .3 : 1) : this.low ? R.crouch : R.walk) * S * k * (inp.ads ? flat ? .6 : this.low ? .8 : R.aim : 1);
+    const R = REAL; if (this.sprinting) return R.sprint * S * (this.pace || 1) * (inp.x ? .97 : 1); const n = Math.hypot(inp.x, inp.z) || 1, z = inp.z / n, k = z >= 0 ? R.side + (1 - R.side) * z : R.side + (R.back - R.side) * -z; const flat = this.height < this.K.hs; return (flat ? R.crawl * (this.downT < .35 ? .3 : 1) : this.low ? R.crouch : R.walk) * S * k * (this.pace || 1) * (inp.ads ? flat ? .6 : this.low ? .8 : this.aimPace || R.aim : 1);
   }
   ground(dt, inp) {
     const v = this.vel, w = this.wish, n = this.groundN;
