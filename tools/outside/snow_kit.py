@@ -237,7 +237,7 @@ def stack(x, z, y0, y1): # a chimney of field stones with a cap and snow
 def picture(s, u, y, w, h, d, seed=0): # a framed print on the inside of a wall: peaks, a moon, our own
     s.bx(u-w/2,u+w/2,y,y+h,-d-.05,-d,'darkX',.015); s.bx(u-w/2+.07,u+w/2-.07,y+.07,y+h-.07,-d-.06,-d-.05,('cream','navy','teal')[seed%3],0); P = lambda a, b, e=.066: s.p(u-w/2+.09+(w-.18)*a, y+.09+(h-.18)*b, -d-e)
     for i, (l, m, r, t, c) in enumerate(((.0,.3,.62,.62,'busB'),(.35,.7,1.,.78,'groom' if seed%2 else 'jacketB'),(.0,.5,1.,.30,'white'))): quads([P(l,0,.066+i*.004),P(r,0,.066+i*.004),P(m,t,.066+i*.004)], [(0,1,2),(2,1,0)], c)
-def rug(x0, x1, z0, z1, y, m='red', m2='cream'): bx(x0,x1,y,y+.03,z0,z1,m,0,False); [bx(x0+e,x1-e,y+.03,y+.035,z0+e,z1-e,c,0,False) for e, c in ((.16,m2),(.26,m))]; [bx(x0+(x1-x0)*(i+.5)/5-.28,x0+(x1-x0)*(i+.5)/5+.28,y+.035,y+.04,(z0+z1)/2-.28,(z0+z1)/2+.28,m2,0,False) for i in range(5)]; [bx(x0+.05+i*.12,x0+.08+i*.12,y,y+.015,z+q*.09-.09,z+q*.09+.09,m2,0,False) for i in range(int((x1-x0)/.12)) for z, q in ((z0,-1),(z1,1))]
+def rug(x0, x1, z0, z1, y, m='red', m2='cream'): bx(x0,x1,y,y+.03,z0,z1,m,0,False); [flat(x0+e,x1-e,z0+e,z1-e,y+.03+h,c) for e, c, h in ((.16,m2,.014),(.26,m,.028))]; [bx(x0+(x1-x0)*(i+.5)/5-.28,x0+(x1-x0)*(i+.5)/5+.28,y+.03,y+.074,(z0+z1)/2-.28,(z0+z1)/2+.28,m2,0,False) for i in range(5)]; [bx(x0+.05+i*.12,x0+.08+i*.12,y,y+.015,z+q*.09-.09,z+q*.09+.09,m2,0,False) for i in range(int((x1-x0)/.12)) for z, q in ((z0,-1),(z1,1))]
 def mug(x, y, z, m='white'): turned([(0,0),(.055,0),(.06,.13),(.05,.13),(.047,.02),(0,.02)],x,y,z,m,12); wire([(x+.055,y+.10,z),(x+.095,y+.09,z),(x+.09,y+.045,z),(x+.055,y+.03,z)],.010,m,5,2)
 def lodge_in(F1, F2): # own coordinates of the lodge, as in snow.py
     b = (-29,-13,-11,7); I = {k: Side(k, *b) for k in 'nsew'}
@@ -283,3 +283,133 @@ def shop_out(F1, F2): # the front to the street: a striped awning, a lit sign wi
     for k in 'wsen':
         s = Side(k,13,29,-4,16); s.bx(0,s.W,0,.5,-.02,.07,'stoneD',.02) if k != 'w' else None; s.bx(-.06,s.W+.06,F1-.12,F1+.16,-.02,.12,'trimD',.03); [s.bx(u-.09,u+.09,F1+.16,F2,-.02,.09,'trimD',.02) for u in (.09,s.W-.09)]; rod(s.p(.45,F2+.3,.18),s.p(.45,.2,.18),.075,'alu',9); [s.bx(.33,.57,y-.03,y+.03,.05,.27,'iron',0) for y in (1.4,3.6,6.2,8.6)]; ice(s.p(.3,F2-.1,.66),s.p(s.W-.3,F2-.1,.66),int(s.W*1.5),.6,ord(k))
     [rod((x,F2+.5,z),(x,F2+1.7,z),.16,'alu',12) or turned([(0,.34),(.30,.12),(.30,.06),(0,.06)],x,F2+1.7,z,'alu',14) for x, z in ((15.4,-1.6),(26.6,13.6),(21.4,6.6))]; rod((27.6,F2+.5,-2.4),(27.6,F2+3.8,-2.4),.05,'iron',7); [rod((27.6-.9+.12*i,F2+2.4+i*.42,-2.4),(27.6+.9-.12*i,F2+2.4+i*.42,-2.4),.022,'alu',5) for i in range(4)]
+
+# ── yards and square
+def crate_bits(x, z, s, y, m): # army boxes: battens, latches, rope handles, a painted band and marks of our own
+    h = s*.72; e = s/2
+    if m != 'olive' or s < 1.1: return
+    for sx, sz in ((0,1),(0,-1),(1,0),(-1,0)):
+        P = lambda u, d: (x+(sx*(e+d) if sx else u), z+(sz*(e+d) if sz else u)); B = lambda u0, u1, y0, y1, d, mm: (lambda a, b: bx(min(a[0],b[0]),max(a[0],b[0]),y+y0,y+y1,min(a[1],b[1]),max(a[1],b[1]),mm,0,False))(P(u0,0),P(u1,d))
+        [B(u-.06,u+.06,.0,h,.035,'olive') for u in (-e+.10,e-.10)]; B(-e*.42,e*.42,h*.40,h*.62,.008,'cream'); [B(-e*.34+i*e*.24,-e*.34+i*e*.24+e*.13,h*.45,h*.57,.014,'olive') for i in range(3)]
+        if sz: [B(u-.05,u+.05,h-.32,h-.08,.06,'alu') for u in (-e*.62,e*.62)]
+        else: a, c, b = P(-.17,.03), P(0,.16), P(.17,.03); wire([(a[0],y+h*.80,a[1]),(c[0],y+h*.68,c[1]),(b[0],y+h*.80,b[1])],.022,'sack',5,3)
+def hoard(x0, x1, z0, z1, m, seed=0): # an advertising wall: posts, a frame, planks at the back, braces and a poster of ours; snow on top is there already
+    ax = x1-x0 > z1-z0; L = (x1-x0) if ax else (z1-z0); mid = ((x0+x1)/2, (z0+z1)/2); n = max(2, round(L/1.9)); H = 4.6
+    for sg in (-1,1):
+        P = lambda u, y, d, sg=sg: (mid[0]+u*sg, y, z1+d if sg > 0 else z0-d) if ax else ((x1+d if sg > 0 else x0-d), y, mid[1]-u*sg)
+        def B(u0, u1, y0, y1, d0, d1, mm): a, b = P(u0,y0,d0), P(u1,y1,d1); bx(min(a[0],b[0]),max(a[0],b[0]),y0,y1,min(a[2],b[2]),max(a[2],b[2]),mm,0,False)
+        [B(-L/2+L*i/n-.09,-L/2+L*i/n+.09,0,H+.05,0,.10,'darkX') for i in range(n+1) if i in (0,n) or sg*(1 if seed%2 else -1) > 0]; [B(-L/2,L/2,y,y+.16,0,.12,'darkX') for y in (.45,H-.2)]
+        if sg*(1 if seed%2 else -1) > 0: # planks, unpainted
+            [B(-L/2+.1,L/2-.1,.62+i*.42,.62+i*.42+.39,0,.04,('woodY','woodX','woodZ')[(i*5+seed)%3]) for i in range(9)]
+        else: # the poster: sky, three peaks, a sun, runs down the hill, a cabin on its rope
+            a, b, lo, hi = -L/2+.2, L/2-.2, .75, H-.32; T = lambda u, v, d: P(a+(b-a)*u, lo+(hi-lo)*v, d); sky, far, near = (('cream','jacketB','busB'),('busB','white','teal'),('jacketA','plum','navy'),('teal','cream','groom'))[seed%4]; B(a-.05,b+.05,lo-.05,hi+.05,0,.05,'white'); B(a,b,lo,hi,.05,.06,sky)
+            q = [T(.76+math.cos(t)*.42/L*1.6, .78+math.sin(t)*.42/(hi-lo)*1.6, .075) for t in np.linspace(0,2*PI,19)[:-1]]; quads(q, [tuple(range(18))], 'gold' if sky != 'jacketA' else 'cream')
+            for i, (l, c, r, t, mm) in enumerate(((.0,.24,.62,.66,far),(.40,.66,1.,.74,far),(.0,.44,.98,.44,near))): quads([T(l,0,.09+i*.02),T(r,0,.09+i*.02),T(c,t,.09+i*.02)], [(0,1,2)], mm); mm == far and quads([T(c+(l-c)*.3,t*.7,.10+i*.02),T(c+(l-c)*.1,t*.76,.10+i*.02),T(c+(r-c)*.08,t*.70,.10+i*.02),T(c+(r-c)*.28,t*.72,.10+i*.02),T(c,t,.10+i*.02)], [(0,1,4),(1,2,4),(2,3,4)], 'white' if far != 'white' else 'busB')
+            r0, r1 = T(.02,.62,.16), T(.98,.93,.16); rod(r0, r1, .02, 'black', 4); c = T(.40,.66,.15); B(a+(b-a)*.40-.28,a+(b-a)*.40+.28,lo+(hi-lo)*.55,lo+(hi-lo)*.68,.13,.17,'red'); B(a+(b-a)*.40-.22,a+(b-a)*.40+.22,lo+(hi-lo)*.61,lo+(hi-lo)*.66,.17,.18,'cream')
+        [rod(P(u,2.9,.05),P(u,0,.05+1.15),.055,'darkY',5) for u in (-L/2+.5,L/2-.5) if sg*(1 if seed%2 else -1) > 0]
+def pistemap(x, z0, z1, y0, y1): # the big board with the runs, on legs, seen from the square and from the slope: also closes the longest view of the map
+    solid(x-.16,x+.16,y0,y1,z0,z1); bx(x-.14,x+.14,y0,y1,z0,z1,'darkX',.03,False); [bx(x-.13,x+.13,0,y0,z-.13,z+.13,'logY',.03) for z in (z0+.4,z1-.4)]; bx(x-.55,x+.55,y1,y1+.12,z0-.3,z1+.3,'darkY',.03,False); bx(x-.5,x+.5,y1+.12,y1+.34,z0-.25,z1+.25,'snowT',.08,False); L = z1-z0-.5; H = y1-y0-.5; R = random.Random(12)
+    for s in (-1,1):
+        T = lambda u, v, d: (x+s*(.14+d), y0+.25+H*v, (z1-.25-L*u) if s < 0 else (z0+.25+L*u)); F = (lambda k: tuple(range(k))[::-1]) if s < 0 else (lambda k: tuple(range(k))[::-1]); quads([T(0,0,.01),T(1,0,.01),T(1,1,.01),T(0,1,.01)], [F(4)], 'teal')
+        for i, (l, c, r, t) in enumerate(((-.0,.22,.5,.72),(.32,.56,.86,.92),(.62,.84,1.,.66),(0,.5,1.,.42))): quads([T(l,.0,.02+i*.012),T(r,.0,.02+i*.012),T(c,t,.02+i*.012)], [F(3)], 'white' if i < 3 else 'cream')
+        for m, pts in (('red',((.56,.86),(.52,.7),(.60,.52),(.50,.34),(.54,.1))),('busB',((.56,.86),(.66,.66),(.62,.44),(.72,.26),(.66,.08))),('groom',((.22,.66),(.28,.48),(.20,.32),(.30,.1))),('green',((.84,.6),(.80,.42),(.88,.24),(.80,.08)))): wire([T(u,v,.075) for u, v in pts], .035, m, 5, 5)
+        for (u0,v0),(u1,v1) in (((.42,.06),(.55,.88)),((.10,.06),(.22,.68)),((.92,.06),(.845,.62))): rod(T(u0,v0,.085),T(u1,v1,.085),.014,'black',4)
+        [rod(T(u,v,.07),T(u,v,.10),.075,m,10) for u, v, m in ((.56,.88,'black'),(.22,.68,'black'),(.845,.62,'black'),(.42,.06,'gold'),(.54,.10,'red'),(.30,.10,'groom'),(.66,.08,'busB'),(.80,.08,'green'))]; [rod((x+s*.14,y1-.05,z),(x+s*.62,y1+.02,z),.03,'iron',6) or sphere(.10,x+s*.62,y1-.04,z,'glow',n=8) for z in (z0+.9,(z0+z1)/2,z1-.9)]
+def flags(p, q, sag, n, seed=0): # a line of little flags over the square
+    f = lambda t: (p[0]+(q[0]-p[0])*t, p[1]+(q[1]-p[1])*t-sag*4*t*(1-t), p[2]+(q[2]-p[2])*t); wire([f(t) for t in np.linspace(0,1,15)], .018, 'black', 4, 1); d = Vector((q[0]-p[0],0,q[2]-p[2])).normalized()
+    for i in range(n): a = f((i+.5)/n); w = .20; quads([(a[0]-d.x*w,a[1],a[2]-d.z*w),(a[0]+d.x*w,a[1],a[2]+d.z*w),(a[0]+d.z*.05*(-1)**i,a[1]-.46,a[2]-d.x*.05*(-1)**i)], [(0,1,2),(2,1,0)], ('red','cream','teal','gold')[(i+seed)%4])
+def tracks(pts, w=.0, step=.95): # footprints: pairs of shallow dents, a darker snow
+    P = [Vector((a,0,b)) for a, b in pts]; side = 1
+    for a, b in zip(P, P[1:]):
+        d = (b-a); L = d.length; d.normalize(); n = Vector((d.z,0,-d.x)); k = 0
+        while k*step < L:
+            c = a+d*(k*step)+n*.17*side; side = -side; k += 1; e = [(c.x+d.x*math.cos(t)*.23+n.x*math.sin(t)*.095,.032,c.z+d.z*math.cos(t)*.23+n.z*math.sin(t)*.095) for t in np.linspace(0,2*PI,8)[:-1]]; quads(e, [tuple(range(7))[::-1], ], 'print')
+def ropeway(x, z): pass
+def yards(F1, PY): # everything round the houses that is only there to be looked at (what stops you is built in snow.py)
+    # ice: lines, two goals with nets, sticks, a puck, a string of bulbs
+    a, b, c, d = -56,-43.4,9.4,24.4; mz = (c+d)/2; mx = (a+b)/2; [flat(a+.1,b-.1,z-.07,z+.07,.066,m) for z, m in ((mz,'red'),(mz-2.6,'busB'),(mz+2.6,'busB'))]; disc(mx,mz,1.0,1.1,.068,'busB',28)
+    for z, s in ((10.6,-1),(23.2,1)):
+        for i in range(8): u = -1.2+2.4*i/7; wire([(mx+u,1.72,z),(mx+u,1.3,z+s*.55),(mx+u,.07,z+s*.8)],.008,'white',3,1)
+        [rod((mx-1.2,y,z+s*q),(mx+1.2,y,z+s*q),.008,'white',3) for y, q in ((.35,.76),(.7,.70),(1.05,.62),(1.4,.45))]
+    [(rod((x,.09,z),(x+q,1.42,z_),.028,'woodY',5), tb((x-q*.3,.10,z),(.34,.10,.05),(0,0,0),'black',0,False)) for x, z, q, z_ in ((-52.6,24.1,.2,24.28),(-52.0,24.05,.12,24.28),(-46.0,24.1,-.2,24.28))]; turned([(0,0),(.07,0),(.07,.05),(0,.05)],-50.8,.055,13.2,'black',10)
+    for p, q in (((a,c),(b,c)),((a,d),(b,d)),((a,c),(a,d)),((b,c),(b,d))): flags((p[0],4.6,p[1]),(q[0],4.6,q[1]),.7,14)
+    [(rod((x,0,z),(x,4.8,z),.06,'iron',7), turned([(0,.0),(.13,-.02),(.05,.10),(0,.10)],x,4.7,z,'iron',8)) for x in (a,b) for z in (c,d)]
+    # wood shed: a chopping block with an axe, a sledge, chips; the tub: hoops, steps, a towel; the fire ring gets logs
+    turned([(0,0),(.52,0),(.46,.12),(.44,.72),(0,.72)],-46.6,0,-10.4,'bark',14); disc(-46.6,-10.4,0,.43,.725,'woodX',14); solid(-47,-46.2,0,.72,-10.8,-10.0); rod((-46.6,.80,-10.4),(-45.9,1.45,-10.2),.035,'woodY',6); tb((-46.62,.86,-10.4),(.34,.30,.07),(0,-.3,.8),'alu',.02,False); R = random.Random(7); [tb((-46.6+R.uniform(-1.3,1.3),.04,-10.4+R.uniform(-1.2,1.2)),(.18,.03,.07),(0,R.uniform(0,3),0),'woodX',0,False) for _ in range(16)]
+    [rod((-50.6+math.cos(q)*.5,.2,-1.6+math.sin(q)*.5),(-50.6+math.cos(q+PI)*.12,.95,-1.6+math.sin(q+PI)*.12),.085,'bark',7) for q in np.arange(0,6,1.05)]
+    for h in (.35,1.15): disc_ = [(-43.6+math.cos(t)*(1.93+h*.066),h,3.6+math.sin(t)*(1.93+h*.066)) for t in np.linspace(0,2*PI,27)]; wire(disc_,.035,'iron',5,1)
+    [bx(-43.6-.7,-43.6+.7,y0,y0+.1,z0,z0+.42,'woodX',.02,False) for y0, z0 in ((.35,5.95),(.75,5.55))]; [bx(-43.6+q-.05,-43.6+q+.05,0,.8,5.55,6.3,'woodY',0,False) for q in (-.6,.6)]; skin(lambda u, v: (-42.3+u, 1.53-(0 if v < .3 else (v-.3)*.9), 4.75+v*.5+.06*math.sin(u*9)*v), np.linspace(0,.8,7), np.linspace(0,1,6), 'red', True)
+    # slope: gates get cloths and flex, nets along the edge, a tow with bars, a start hut's bell
+    [skin(lambda u, v, x=x, y=y, z=z: (x+.1+u*1.15, y+.55+v*.62, z+.06*math.sin(u*5)), np.linspace(0,1,6), [0,.5,1], m, True) for x, y, z, m in ((46.9,.9,-20.1,'red'),(51.7,1.6,-23.1,'busB'),(48.9,2.4,-26.3,'red'))]
+    for i in range(5): t = (i+.5)/5; p = Vector((44.2,3.3+2.8*t,-17-14*t)); rod(p,(p.x+.35,p.y-1.25,p.z),.02,'iron',5); rod((p.x+.35-.28,p.y-1.3,p.z),(p.x+.35+.28,p.y-1.2,p.z),.045,'red',6)
+    for i in range(8): z = -16.4-i*1.75; y = 3.1*i/7; rod((56.1,y,z),(56.1,y+1.6,z),.04,'groom',6); i < 7 and [rod((56.1,y+h,z),(56.1,y+h+3.1/7,z-1.75),.014,'groom',4) for h in (.35,.7,1.05,1.4)]
+    # garage: a bench, tyres, tools, a rolled-up door, marks on the floor
+    bx(54.95,55.85,.95,1.08,3.8,8.6,'woodX',.02); [bx(55.0,55.75,0,.95,z,z+.1,'iron',0,False) for z in (3.9,6.1,8.4)]; bx(55.0,55.75,.3,.36,3.9,8.4,'woodY',0,False); bx(55.82,55.88,1.5,3.1,4.0,8.3,'corr',0,False); [rod((55.78,2.0,4.4+i*.42),(55.78,2.0+.3+.2*(i%3),4.4+i*.42),.022,('chrome','red','darkY')[i%3],5) for i in range(9)]; [bx(55.15+q*.3,55.5+q*.3,1.08,1.42,z,z+.5,m,.03,False) for q, z, m in ((0,4.2,'red'),(.02,7.4,'busB'))]
+    [turned([(.20,0),(.52,.02),(.58,.12),(.52,.26),(.20,.28),(.20,0)],48.2,.05+i*.28,11.8,'rub',18) for i in range(4)]; solid(47.6,48.8,0,1.15,11.2,12.4); rod((47.0+.62,3.95,4.7),(47.0+.62,3.95,8.5),.26,'alu',12); [flat(49.4,54.6,z-.05,z+.05,.056,'gold') for z in (4.6,7.6)]; [turned([(0,0),(.26,0),(.26,.62),(.22,.66),(0,.66)],54.6+i*.62,.05,12.2,m,14) for i, m in enumerate(('busB','groom'))]; solid(54.3,55.6,0,.7,11.9,12.5)
+    # fuel: bands, a gauge, a hose; platform: benches, a clock, a ticket window, turnstile bars, a board with the times
+    [rod((x,1.75,z),(x+.10,1.75,z),.80,'iron',20) for x in (23.9,26.6) for z in (-16.75,-15.05)]; wire([(25.2,1.2,-14.22),(25.4,.7,-13.9),(24.7,.25,-13.7),(24.2,.6,-14.1),(24.0,1.3,-14.24)],.045,'black',6,4); bx(23.8,24.4,1.2,1.9,-14.3,-14.12,'red',.03,False); [quads([(25.1+q,2.3,z),(25.6+q,2.3,z),(25.35+q,2.75,z)],[(0,1,2)][::1],'gold') for q in (.6,) for z in (-14.18,)]
+    with_ = lambda x, z: (x, z-8) # the platform stands 8 further north than it was drawn
+    for x in (-9.6,4.6): X_, Z_ = with_(x,-24.8); [bx(X_,X_+2.6,PY+.62,PY+.68,Z_+i*.17,Z_+i*.17+.13,'woodX',0,False) for i in range(3)]; [bx(X_,X_+2.6,PY+.92+i*.2,PY+1.07+i*.2,Z_-.10,Z_-.05,'woodX',0,False) for i in range(2)]; [bx(X_+q,X_+q+.07,PY,PY+1.3 if e else PY+.62,Z_-.05 if e else Z_+.36,Z_+.02 if e else Z_+.43,'iron',0,False) for q in (.2,2.3) for e in (0,1)]; solid(X_,X_+2.6,PY,PY+.68,Z_-.1,Z_+.5)
+    X_, Z_ = with_(-3.3,-22.72); bx(X_-1.5,X_+1.5,PY+1.28,PY+1.38,Z_,Z_+.34,'alu',.02,False); [bx(X_+q-.03,X_+q+.03,PY+1.5,PY+3.1,Z_-.02,Z_+.04,'trimD',0,False) for q in (-1.7,-.55,.55,1.7)]; [bx(X_-1.72,X_+1.72,PY+y,PY+y+.07,Z_-.02,Z_+.04,'trimD',0,False) for y in (1.46,3.07)]
+    X_, Z_ = with_(8.5,-17.64); turned([(0,-.02),(.62,-.02),(.62,.10),(0,.10)],0,0,0,'white',26).data.transform(Matrix.Translation(g(X_,PY+4.6,Z_))@Matrix.Rotation(PI/2,4,'X').to_4x4()); [tb((X_+math.sin(t)*.50,PY+4.6+math.cos(t)*.50,Z_+.12),(.04,.12,.02),(0,0,-t),'black',0,False) for t in np.arange(0,6.2,PI/6)]; [tb((X_+math.sin(t)*l/2,PY+4.6+math.cos(t)*l/2,Z_+.14),(.045,l,.02),(0,0,-t),'black',0,False) for t, l in ((1.1,.30),(4.4,.44))]
+    [quads([(x,.045,z),(x+1.2,.045,z),(x+1.6,.045,z+.32),(x+.4,.045,z+.32)][::-1],[(0,1,2,3)],'gold') for x, z in ()]
+    # over the square and on the ground
+    flags((-21.0,9.6,2.0),(21.0,9.2,5.0),1.5,34); flags((-21.0,9.4,-6.0),(21.0,9.0,9.0),1.7,34,2)
+    for p in (((-38,-14),(-44,-9),(-46,-4),(-44,1.5)),((-49,7.6),(-46,4),(-41,-1),(-40,-6)),((41,-6),(45,0),(46,7)),((41,24),(45,21.6),(49,19),(53,14.6)),((-30,18),(-35,22),(-42,29.5)),((30,-17),(36,-22),(42,-18)),((-30,-20),(-24,-25),(-14,-27))): tracks(p)
+def rooms2(F1, F2): # what the first look at the rooms asked for: a floor with a life in the workshop
+    [flat(x0,x1,z0,z1,.052,'gold') for x0, x1, z0, z1 in ((14.2,18.4,8.2,8.32),(14.2,18.4,11.4,11.52),(14.2,14.32,8.2,11.5),(18.28,18.4,8.2,11.5))]; [flat(14.6+i*.95,15.3+i*.95,-1.0,.1,.055,'rub') for i in range(6)]
+    for z in (9.2,10.5): [bx(x,x+.10,0,1.0,z-.05,z+.05,'steel',0,False) for x in (14.8,17.6)]; rod((14.6,1.0,z),(17.9,1.0,z),.05,'steel',7)
+    for i, m in enumerate(('red','teal','cream')): tb((16.3,1.08,9.25+i*.55),(3.0,.045,.14),(0,0,0),m,0,False)
+    solid(14.6,17.9,0,1.1,9.1,10.6); bx(27.7,28.45,0,1.7,6.4,8.4,'red',.04); [bx(27.66,27.7,.12+i*.31,.38+i*.31,6.5,8.3,'groom',0,False) or rod((27.62,.30+i*.31,6.9),(27.62,.30+i*.31,7.9),.02,'chrome',5) for i in range(5)]; wire([(28.4,2.2,9.8+math.cos(t)*.42) if False else (28.36,2.6+math.sin(t)*.42,10.0+math.cos(t)*.42) for t in np.linspace(0,12.4,34)],.03,'groom',5,1)
+    for x, z in ((17,-1.2),(24,1.0),(18,12.0)): bx(x-1.1,x+1.1,F2-.24,F2-.13,z-.16,z+.16,'alu',.0,False); bx(x-1.0,x+1.0,F2-.27,F2-.24,z-.11,z+.11,'glow',0,False); LAMPS.append((x,F2-1.15,z,110))
+
+def cliff(x0, x1, z0, z1, y0, y1, seed=1, m='rock', cap=True): # a rock face in layers that lean back, cracks, snow on every ledge. Stays inside the box that stops you
+    R = random.Random(seed*7+1); W, D, H = x1-x0, z1-z0, y1-y0; low = H < 6.2; st = 1.15; P = []
+    for (ax, az), (bx_, bz), (nx, nz) in (((x0,z1),(x1,z1),(0,1)),((x1,z1),(x1,z0),(1,0)),((x1,z0),(x0,z0),(0,-1)),((x0,z0),(x0,z1),(-1,0))):
+        L = abs(bx_-ax)+abs(bz-az); n = max(2, round(L/st)); [P.append((ax+(bx_-ax)*i/n, az+(bz-az)*i/n, nx, nz, i == 0)) for i in range(n)]
+    N = len(P); rows = max(3, round(H/.95)); cx, cz = (x0+x1)/2, (z0+z1)/2; ph = [R.uniform(0,6.3) for _ in range(8)]
+    big = [.5+.5*math.sin(p[0]*.42+p[1]*.55+ph[0])*math.sin(p[0]*.19-p[1]*.23+ph[1]) for p in P]; crack = [max(0, math.sin(p[0]*1.3+p[1]*1.7+ph[2])-.72)*2.6 for p in P]; band = [0.]; hs = [0.]
+    for v in range(1, rows+1): band.append(band[-1]+(R.uniform(.28,.62) if v%2 == 0 else R.uniform(-.06,.05))*(.35 if low else 1)); hs.append(min(1, max(hs[-1]+.02, v/rows+R.uniform(-.035,.035))) if v < rows else 1.)
+    k = (.5 if low else 2.6)/max(band[-1], .01); band = [min(q, q*k) for q in band]; vs = []
+    for v in range(rows+1):
+        for i, (x, z, nx, nz, cor) in enumerate(P):
+            o = (.12 if v == 0 else 0)+band[v]*(.75+.5*big[i])+(big[i]*.55+crack[i]*.45+R.uniform(0,.38))*(.4 if low else 1)*(0 if v == 0 else 1); o = min(o, W*.42 if nx else D*.42)
+            dx, dz = nx, nz
+            if cor: q = P[i-1]; dx, dz = nx+q[2], nz+q[3]
+            else: # near a corner the two sides must not cross
+                e = min(abs(x-x0),abs(x-x1)) if nz else min(abs(z-z0),abs(z-z1)); lim = 0 if e > o else o-e
+                if lim: (dx, dz) = (dx+(-1 if x > cx else 1)*-lim/max(o,.01), dz) if nz else (dx, dz+(-1 if z > cz else 1)*-lim/max(o,.01))
+            y = y0+H*hs[v]+(R.uniform(-.16,.16) if 0 < v < rows else 0)*(.5 if low else 1)+((big[i]-.5)*(1.6 if not low else .2) if v == rows else 0)*(-1); y = min(y, y1+.7) if v == rows else y; vs.append((x-dx*o, y, z-dz*o))
+    top = rows*N
+    for s, up in ((.72,.10),(.38,.22),(.0,.26)):
+        for i in range(N): q = vs[top+i]; vs.append((cx+(q[0]-cx)*s, q[1]*(s)+(y1)*(1-s)+(up+R.uniform(-.12,.12))*(0 if low else 1), cz+(q[2]-cz)*s))
+    F = {m: [], 'snow': []}; A = [Vector(v) for v in vs]
+    for v in range(rows+3):
+        for i in range(N):
+            a, b, c, d = v*N+i, v*N+(i+1)%N, (v+1)*N+(i+1)%N, (v+1)*N+i
+            for t in ((a,b,c),(a,c,d)):
+                n = (A[t[1]]-A[t[0]]).cross(A[t[2]]-A[t[0]]); l = n.length
+                if l > 1e-4: F['snow' if (cap and n.y/l > .52) or v >= rows else m].append(t)
+    for mm, f in F.items():
+        if f: use = sorted({q for t in f for q in t}); ix = {q: i for i, q in enumerate(use)}; quads([vs[q] for q in use], [tuple(ix[q] for q in t) for t in f], mm if cap or mm != 'snow' else m)
+def snowmobile(col): # round 0,0, nose to -z: hood, screen, seat, belt with cleats, skis that turn up, handlebar, lamp
+    sec = [(-2.05,.40,.52,.30),(-1.85,.50,.72,.52),(-1.45,.56,.98,.60),(-1.0,.52,1.16,.62),(-.55,.42,1.22,.56),(-.15,.34,1.10,.46)]
+    def hood(u, v): z, lo, hi, w = [float(np.interp(v, range(6), [q[i] for q in sec])) for i in range(4)]; c, s = math.cos(u), math.sin(u); return (math.copysign(abs(c)**.6,c)*w, lo+(hi-lo)*max(0,s)**.55, z)
+    skin(hood, np.linspace(PI,0,13), np.linspace(0,5,11), col, True); quads([hood(u,0) for u in np.linspace(PI,0,13)], [tuple(range(13)),tuple(range(13))[::-1]], 'black'); [skin(lambda u, v, s=s: (s*(.60-.02*v), .60+.16*v+.05*u, -1.75+1.35*u), [0,1], [0,1], 'white', True) for s in (-1,1)]
+    bx(-.52,.52,.28,.56,-1.9,-.2,'black',.04,False); [sphere(.12,s*.27,.80,-1.86,'lampW',(1.3,.8,.5),9) for s in (-1,1)]; [tb((s*.44,1.0,-1.1),(.10,.03,.42),(.42,0,-s*.5),'black',0,False) for s in (-1,1)]
+    skin(lambda u, v: (math.sin(u)*.40*(1-.25*v), 1.16+.52*v, -.72+.30*v-math.cos(u)*.30*(1-.2*v)+.10), np.linspace(-1.25,1.25,9), np.linspace(0,1,4), 'pane', True)
+    rod((0,1.05,-.32),(0,1.42,-.16),.05,'black',7); wire([(-.52,1.40,.02),(-.30,1.48,-.12),(.30,1.48,-.12),(.52,1.40,.02)],.028,'iron',6,3); [rod((s*.36,1.46,-.09),(s*.56,1.385,.05),.042,'rub',7) for s in (-1,1)]
+    seat_ = [(-.12,.86,.24),(.1,.98,.27),(.9,1.0,.29),(1.15,1.10,.28),(1.7,1.12,.24),(1.82,1.0,.18)]; skin(lambda u, v: (lambda z, h, w: (math.copysign(abs(math.cos(u))**.6,math.cos(u))*w, .62+(h-.62)*max(0,math.sin(u))**.5, z))(*[float(np.interp(v, range(6), [q[i] for q in seat_])) for i in range(3)]), np.linspace(PI,0,11), np.linspace(0,5,9), 'black', True); bx(-.24,.24,.55,.64,1.5,2.1,'iron',0,False); bx(-.20,.20,.62,.78,1.86,1.92,'lampR',0,False)
+    loop = [(-.35,.52),(-.5,.30),(-.35,.10),(.6,.05),(1.75,.06),(2.0,.26),(1.8,.50)]; Lz = wire_ = None
+    skin(lambda u, v: (u, float(np.interp(v, range(8), [q[1] for q in loop+loop[:1]])), float(np.interp(v, range(8), [q[0] for q in loop+loop[:1]]))), [-.30,.30], np.linspace(0,7,15), 'rub', True); [bx(-.31,.31,.0,.07,z,z+.05,'black',0,False) for z in np.arange(-.3,1.8,.17)]; [rod((s*.32,.22,z),(s*.26,.22,z),.13,'alu',9) for s in (-1,1) for z in (.2,.8,1.4)]
+    for s in (-1,1):
+        X_ = s*.72; skin(lambda u, v, X_=X_: (X_+u*(.13-.05*max(0,v-.8)*4), .045+max(0,v-.72)**2*4.6, -.55-1.75*v), [-1,1], np.linspace(0,1,9), col, True); wire([(X_,.06,-.7),(X_,.10,-1.3),(X_,.19,-1.9)],.03,'black',5,2); rod((X_,.08,-1.35),(s*.60,.62,-1.25),.045,'alu',7); rod((X_,.22,-1.35),(s*.40,.50,-1.55),.03,'iron',6); rod((X_,.22,-1.35),(s*.40,.50,-1.05),.03,'iron',6); wire([(X_,.50,-2.05),(X_,.60,-1.96),(X_,.42,-1.80)],.02,'iron',5,2)
+        bx(s*.36 if s > 0 else -.62,.62 if s > 0 else -.36,.36,.42,-.3,1.7,'alu',0,False)
+def kiosk(x, z): # hot chocolate and lift tickets: closes the view from yard to yard, and gives cover on the pavement
+    w, d = 1.25, 1.35; y = .17; solid(x-w,x+w,y,3.9,z-d,z+d); bx(x-w,x+w,y,y+.14,z-d,z+d,'stoneD',.03,False); bx(x-w+.06,x+w-.06,y+.14,y+1.4,z-d+.06,z+d-.06,'red',.05,False); bx(x-w+.10,x+w-.10,y+1.4,y+2.9,z-d+.10,z+d-.10,'woodX',.02,False)
+    for sx in (-1,1):
+        for sz in (-1,1): bx(x+sx*(w-.02)-.08,x+sx*(w-.02)+.08,y+.14,y+2.95,z+sz*(d-.02)-.08,z+sz*(d-.02)+.08,'darkY',.02,False)
+    F_ = x+w; bx(F_-.12,F_-.04,y+1.5,y+2.7,z-.95,z+.95,'darkZ',0,False); [bx(F_-.06,F_+.03,y+1.5+i*.133,y+1.6+i*.133,z-.95,z+.95,'alu',0,False) for i in range(9)]; bx(F_-.1,F_+.42,y+1.38,y+1.46,z-1.1,z+1.1,'woodY',.02,False)
+    n = 8; [skin(lambda u, v, i=i: (F_-.02+1.0*v, y+2.98-.42*v, z-1.3+2.6*(i+u)/n), [0,1], [0,.5,1], 'red' if i%2 else 'cream', True) for i in range(n)]; [quads([(x-w-.3,y+2.95,z-d-.3),(x+w+.3,y+2.95,z-d-.3),(x+w+.3,y+2.95,z+d+.3),(x-w-.3,y+2.95,z+d+.3),(x,y+3.95,z)],[(1,0,4),(2,1,4),(3,2,4),(0,3,4),(0,1,2,3)],'darkX')]; quads([(x-w-.22,y+3.05,z-d-.22),(x+w+.22,y+3.05,z-d-.22),(x+w+.22,y+3.05,z+d+.22),(x-w-.22,y+3.05,z+d+.22),(x,y+4.2,z)],[(1,0,4),(2,1,4),(3,2,4),(0,3,4)],'snowT'); ice((x-w-.25,y+2.98,z+d+.25),(x+w+.25,y+2.98,z+d+.25),9,.4,4)
+    turned([(.0,0),(.22,0),(.30,.42),(.27,.42),(.2,.04),(0,.04)],x-.3,y+4.0-.35,z,'white',14); wire([(x-.03,y+4.0,z),(x+.12,y+3.95,z),(x+.10,y+3.8,z),(x-.06,y+3.76,z)],.035,'white',6,2); [wire([(x-.35+q,y+4.12,z),(x-.29+q,y+4.3,z),(x-.37+q,y+4.45,z),(x-.30+q,y+4.62,z)],.022,'cream',5,3) for q in (0,.14)]
+    bx(x-w-.01,x-w+.05,y+1.55,y+2.65,z-.8,z+.8,'cream',.0,False); [bx(x-w-.03,x-w,y+1.72+i*.2,y+1.80+i*.2,z-.62,z+(.1 if i%2 else .45),'navy',0,False) for i in range(4)]; turned([(0,0),(.26,0),(.30,.75),(.22,.75),(.2,.05),(0,.05)],x+w+.45,y,z+d+.35,'iron',12)
