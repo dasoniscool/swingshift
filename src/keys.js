@@ -8,7 +8,7 @@ export const ACTS = [
   ['Looking', [['view', 'First or third person', GM, 'KeyN'], ['side', 'Other shoulder', GM, 'KeyZ'], ['inspect', 'Inspect your weapon', G, 'KeyI'], ['path', 'Path of swerving bullets', G, 'KeyG'], ['board', "Everybody's powers", ALL, 'Tab']]],
   ['Alone', [['check', 'Back to checkpoint', GM, 'KeyQ'], ['again', 'Restart level', GM, 'KeyT'], ['dummy', 'Place a dummy', GM, 'KeyB'], ['nodummy', 'Remove a dummy', GM, 'KeyM']]],
   ['Prop hunt', [['sprint', 'Sprint', H, 'ShiftLeft', 'ShiftRight'], ['whistle', 'Whistle', H, 'KeyQ'], ['decoy', 'Leave a decoy', H, 'KeyC'], ['turn', 'Rotate', H, 'KeyR']]],
-  ['Free For All', [['run', 'Sprint', F, 'ShiftLeft'], ['crouch', 'Crouch. While sprinting: power slide', F, 'KeyC'], ['prone', 'Lie down, get up', F, 'KeyZ']]]
+  ['Free For All', [['run', 'Sprint', F, 'ShiftLeft'], ['duck', 'Crouch (hold). While sprinting: power slide', F, 'ControlLeft', 'KeyC'], ['prone', 'Lie down, get up', F, 'KeyZ']]]
 ];
 const LIST = ACTS.flatMap(([, L]) => L), BY = Object.fromEntries(LIST.map(a => [a[0], a])), INF = ['inf', 'Infinity', GM, 'KeyV'];
 const NEVER = { Escape: 'IS FOR THE MENU', ControlLeft: 'CLOSES THE TAB TOGETHER WITH W', ControlRight: 'CLOSES THE TAB TOGETHER WITH W', MetaLeft: 'BELONGS TO WINDOWS', MetaRight: 'BELONGS TO WINDOWS', F5: 'RELOADS THE PAGE', F11: 'IS FOR FULL SCREEN', F12: 'BELONGS TO THE BROWSER' }, MUST = new Set(['fwd', 'back', 'left', 'right', 'jump', 'fire']);
@@ -17,7 +17,7 @@ const long = c => ({ ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowR
 export class Keys {
   constructor(store, admin, changed) { this.store = store; this.changed = changed; this.by = { ...BY, ...(admin && { inf: INF }) }; this.list = admin ? [...LIST, INF] : LIST; this.groups = admin ? ACTS.map(([n, L]) => [n, n === 'Alone' ? [...L, INF] : L]) : ACTS; this.load(store.get('keys', null)); }
   // what was saved, piece by piece: nonsense and doubles fall back to nothing, an action that is new since then gets its own key if that is still free
-  load(saved) { const s = saved && typeof saved === 'object' ? saved : {}, k = this.k = {}; for (const [a, , , ...d] of this.list) k[a] = ['', '']; const put = (a, i, c) => { if (typeof c === 'string' && c && !NEVER[c] && !this.owner(c, a) && !k[a].includes(c)) k[a][i] = c; }; for (const [a] of this.list) if (Array.isArray(s[a])) [0, 1].forEach(i => put(a, i, s[a][i])); for (const [a, , , ...d] of this.list) if (!Array.isArray(s[a])) d.forEach((c, i) => put(a, i, c)); }
+  load(saved) { const s = saved && typeof saved === 'object' ? saved : {}, k = this.k = {}; for (const [a, , , ...d] of this.list) k[a] = ['', '']; const put = (a, i, c) => { if (typeof c === 'string' && c && !this.never(a, c) && !this.owner(c, a) && !k[a].includes(c)) k[a][i] = c; }; for (const [a] of this.list) if (Array.isArray(s[a])) [0, 1].forEach(i => put(a, i, s[a][i])); for (const [a, , , ...d] of this.list) if (!Array.isArray(s[a])) d.forEach((c, i) => put(a, i, c)); }
   owner(c, a) { const at = this.by[a][2]; return this.list.find(([b, , w]) => b !== a && meet(w, at) && this.k[b].includes(c))?.[0]; }
   is(a, c) { return !!c && this.k[a]?.includes(c); }
   held(a, down) { const k = this.k[a]; return !!k && (k[0] !== '' && down.has(k[0]) || k[1] !== '' && down.has(k[1])); }
@@ -27,7 +27,9 @@ export class Keys {
   main(a) { const k = this.k[a]; return k ? k[0] || k[1] : ''; }
   name(a) { return this.main(a) ? long(this.main(a)) : 'no key'; } tiny(a) { return TINY(this.main(a)); } both(a) { return this.k[a].filter(Boolean).map(long).join(' or ') || 'no key'; }
   // returns what lost the key, null when nothing did, false when it cannot be used
-  bind(a, i, c) { if (NEVER[c]) return false; const lost = []; for (const [b, n, w] of this.list) if (b === a || meet(w, this.by[a][2])) for (const j of [0, 1]) if (this.k[b][j] === c && !(b === a && j === i)) { this.k[b][j] = ''; if (b !== a) lost.push(n); } this.k[a][i] = c; this.save(); return lost.length ? lost.join(' and ') : null; }
+  // Ctrl is only safe where the game fills the screen and holds on to the keyboard: Free For All
+  never(a, c) { return NEVER[c] && !(/^Control/.test(c) && this.by[a][2].every(x => x === 'ffa')); }
+  bind(a, i, c) { if (this.never(a, c)) return false; const lost = []; for (const [b, n, w] of this.list) if (b === a || meet(w, this.by[a][2])) for (const j of [0, 1]) if (this.k[b][j] === c && !(b === a && j === i)) { this.k[b][j] = ''; if (b !== a) lost.push(n); } this.k[a][i] = c; this.save(); return lost.length ? lost.join(' and ') : null; }
   clear(a, i) { this.k[a][i] = ''; this.save(); }
   reset() { this.load(null); this.store.set('keys', null); this.changed?.(); }
   save() { this.store.set('keys', this.k); this.changed?.(); }

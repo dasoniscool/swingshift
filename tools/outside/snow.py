@@ -2,7 +2,7 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import world; from world import *
 BASE.update(snow=('#e8eef5',13,.95,0), snowP=('#cfd8e2',16,.95,0), rock=('#747a82',12,.95,0), rockD=('#5a6068',12,.95,0), ice=('#a9cfe0',12,.25,0), logX=('#8a5a34',1,.75,0), logY=('#8a5a34',1,.75,0), logZ=('#8a5a34',1,.75,0), conc=('#9a9c9e',13,.9,0), olive=('#565c42',0,.7,0), busB=('#2c5f7c',0,.35,0), busW=('#dfe3e2',0,.35,0), groom=('#c8481f',0,.4,0), cabin=('#b3261e',0,.25,0), skin=('#d9d3c8',0,.45,0), jacketA=('#e08a1e',0,.9,0), jacketB=('#1f7f86',0,.9,0), jacketC=('#a22f52',0,.9,0), pantsA=('#2b3140',0,.9,0), sack=('#8d8465',0,.95,0), burn=('#ff9a3c',9,1,0), fir=('#2f4f38',0,1,0), snowT=('#e8eef5',0,.95,0), farR=('#7f8a9a',12,.95,0), farS=('#e4ebf4',0,.95,0))
-world.GRID = set(world.GRID)|{'fir','snowT','sack','bark','rub','chrome','farR','farS','skin','jacketA','jacketB','jacketC','pantsA'}; materials(BASE); X, Z = 58, 38; F1 = 5.2; F2 = 10.2; PY = 3.6; CY = -4.8
+world.GRID = set(world.GRID)|{'fir','snowT','sack','bark','rub','chrome','farR','farS','skin','jacketA','jacketB','jacketC','pantsA','busB','busW','groom','cabin','red','navy','white','plum'}; materials(BASE); X, Z = 58, 38; F1 = 5.2; F2 = 10.2; PY = 3.6; CY = -4.8
 LO = (-29,-13,-11,7); SH = (13,29,-4,16); CEL = (-27,27,1,6)  # lodge, shop, cellar tunnel: x0 x1 z0 z1
 HOLES = [(-35,-27,1,6), (27,35,1,6)]; HL, HS = (-27,-19,1,6), (19,27,1,6)  # where the two cellar stairs go down
 class moved:  # what is built inside is pushed aside afterwards, collisions, lamps and leaves too
@@ -163,13 +163,13 @@ def bus(x, z):
         for q in (-4.9,4.6): o = spin([(0,.42),(.45,.42),(.55,.5),(.92,.46),(1.0,.3),(1.0,0),(0,0)],0,0,0,'rub',26); o.data.transform(Matrix.Rotation(s*PI/2,4,'Y')); o.location = g(x+s*(w-.35), 1.0, z+q); OB.append(o); o = spin([(0,.06),(.4,.05),(.44,0)],0,0,0,'chrome',18); o.data.transform(Matrix.Rotation(s*PI/2,4,'Y')); o.location = g(x+s*(w+.07), 1.0, z+q); OB.append(o)
         bx(x+s*w-.16,x+s*w+.16,0,.75,z-L,z+L,'black',.02); [bx(x+s*1.35-.5,x+s*1.35+.5,.95,1.65,q-.4,q+.4,'plum',.08) or bx(x+s*1.35-.5,x+s*1.35+.5,1.6,2.75,q+.28,q+.45,'plum',.06) for q in ((-6.2,2.6,5.0) if s > 0 else (-5.6,-3.4,3.0,5.2))]
     for a, b in ((x-w-1.0,x-w),(x+w,x+w+1.0)): q = z if a < x else z-4.2; bx(a,b,0,.45,q-1.1,q+1.1,'steel',.03)
-bus(-6.4,9.5)
+from snow_kit import ghost, shuttle, piste, cabin as cabin_; ghost(bus,-6.4,9.5); shuttle(-6.4,9.5)
 # ── the groomer: tracks, cab, blade (climb it)
 def groomer(x, z):
     for s in (-1,1): bx(x-3.6,x+3.0,.25,1.35,z+s*2.0-.65,z+s*2.0+.65,'rub',.3,True,2); [bx(x-3.5+i*.42,x-3.32+i*.42,1.33,1.45,z+s*2.0-.68,z+s*2.0+.68,'steel',.01,False) for i in range(15)]; [rod((x-2.9+i*1.3,.8,z+s*2.0-.72),(x-2.9+i*1.3,.8,z+s*2.0+.72),.42,'iron',14) for i in range(5)]
     bx(x-3.4,x+2.6,1.0,1.95,z-1.4,z+1.4,'groom',.12,True,2); bx(x-.6,x+2.2,1.95,3.9,z-1.5,z+1.5,'pane',.25,True,2); [bx(x+a-.08,x+a+.08,1.95,3.9,z+s*1.5-.08,z+s*1.5+.08,'groom',.03,False) for a in (-.6,2.2) for s in (-1,1)]; bx(x-.8,x+2.4,3.9,4.15,z-1.65,z+1.65,'groom',.1); bx(x-3.2,x-.9,1.95,2.7,z-1.2,z+1.2,'black',.08)
     bx(x+3.9,x+4.2,.1,1.7,z-3.0,z+3.0,'groom',.06); [rod((x+2.4,1.1,z+s*1.0),(x+4.0,.8,z+s*1.0),.12,'steel',8) for s in (-1,1)]; [sphere(.17,x+2.0,4.3,z+s*1.2,'lampW',n=10) for s in (-1,1)]
-groomer(6.4,-4.4)
+ghost(groomer,6.4,-4.4); piste(6.4,-4.4)
 # ── a cable car cabin set down on beams, doors open on both sides
 def gondola(x, z):
     [bx(x-3.2,x+3.2,0,.4,z+s*1.4-.25,z+s*1.4+.25,'logX',.05) for s in (-1,1)]; bx(x-3.0,x+3.0,.4,.62,z-2.1,z+2.1,'steel',.05)
@@ -177,7 +177,7 @@ def gondola(x, z):
         for a, b in ((x-3.0,x-1.0),(x+1.0,x+3.0)): bx(a,b,.62,1.9,z+s*2.05-.1,z+s*2.05+.1,'cabin',.06); bx(a+.12,b-.12,1.9,3.5,z+s*2.05-.04,z+s*2.05+.04,'steel',0,False) if False else quads([(a,1.9,z+s*2.05),(b,1.9,z+s*2.05),(b,3.5,z+s*2.05),(a,3.5,z+s*2.05)],[(0,1,2,3)],'pane',glass=True)
         bx(x+s*2.95-.1,x+s*2.95+.1,.62,1.9,z-2.05,z+2.05,'cabin',.06); quads([(x+s*2.95,1.9,z-2.0),(x+s*2.95,1.9,z+2.0),(x+s*2.95,3.5,z+2.0),(x+s*2.95,3.5,z-2.0)],[(0,1,2,3)],'pane',glass=True); [bx(x+s*a-.09,x+s*a+.09,1.9,3.5,z+q*2.05-.09,z+q*2.05+.09,'cabin',.03) for a in (1.0,2.95) for q in (-1,1)]
     bx(x-3.1,x+3.1,3.5,3.95,z-2.2,z+2.2,'cabin',.2,True,2); bx(x-2.8,x+2.8,3.95,4.2,z-1.9,z+1.9,'snow',.12,False); rod((x,4,z),(x,5.8,z+.2),.16,'iron',10); bx(x-1.3,x+1.3,5.6,6.0,z,z+.4,'iron',.06,False)
-gondola(6.6,21.5)
+ghost(gondola,6.6,21.5); cabin_(6.6,21.5)
 # ── soldiers have moved in: sandbags, crates, a radio post, nets
 [bags(*q) for q in ((-1.4,-12.0,6),(12.6,3.0,5,'z'),(-13.4,-3.6,5,'z'),(-9.6,24.6,6),(3.0,30.6,6),(29,24.4,6),(-29,16.6,6),(-45,-18.4,5),(46,-6.4,5),(-50,30.6,5),(50,24.6,5))]
 [crate(*q) for q in ((-10.8,-9.6,1.7),(-9.0,-10.2,1.2),(11.2,12.2,1.7),(10.6,14.0,1.3),(-11.0,.6,1.4),(56,18,1.8),(54.4,18.8,1.3),(-56,1.4,1.8),(-22.6,20.6,1.9),(-20.6,21.2,1.4),(22,26.8,1.9),(24,27.6,1.4),(33,-13.6,1.9),(35,-14.2,1.4),(-34,-18.4,2.0),(-32,-19.0,1.4),(-10.6,33.4,1.8),(19.6,-9.0,1.5))]
