@@ -3,7 +3,7 @@ import bpy, sys, os, time, json, zlib, functools; import numpy as np; HERE = os.
 a = sys.argv[sys.argv.index('--')+1:]; NAME = a[0]; SZ = int(a[1]); NS = int(a[2]); WHAT = a[3] if len(a) > 3 else 'all'; TMP = os.environ['BAKE_TMP']; OUT = HERE+'/../../public/'+NAME; os.makedirs(OUT, exist_ok=True); s = bpy.context.scene; sun, SUN = olight.setup(s, NAME); J = json.load(open(HERE+'/%s.json' % NAME)); room = bpy.data.objects['Room']; RANGE = 8.
 for n in ('Glass','Leaves'):
     if n in bpy.data.objects: bpy.data.objects[n].hide_render = True
-others = [o for o in bpy.data.objects if o.type == 'LIGHT' and o != sun]; world = s.world.node_tree.nodes['Background']; w0 = world.inputs[1].default_value; B = s.render.bake; B.use_pass_color = False; B.margin = 0; B.margin_type = 'ADJACENT_FACES'; s.cycles.use_denoising = False; s.cycles.max_bounces = 4; s.cycles.diffuse_bounces = 4; s.cycles.sample_clamp_indirect = 5; s.cycles.caustics_reflective = False; s.render.use_persistent_data = True
+others = [o for o in bpy.data.objects if o.type == 'LIGHT' and o != sun]; world = s.world.node_tree.nodes['Background']; w0 = world.inputs[1].default_value; B = s.render.bake; B.use_pass_color = False; B.margin = 0; B.margin_type = 'ADJACENT_FACES'; s.cycles.use_denoising = False; s.cycles.max_bounces = 4; s.cycles.diffuse_bounces = 4; s.cycles.sample_clamp_indirect = 5; s.cycles.caustics_reflective = False; s.render.use_persistent_data = False; s.cycles.use_auto_tile = True; s.cycles.tile_size = 1024
 for n in ('glow','bulb','lampW','lit','tR','glowW','glowG','glowB','glowP'):
     if n in bpy.data.materials: bpy.data.materials[n].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 0
 def bake(o, img, n):

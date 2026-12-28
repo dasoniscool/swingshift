@@ -302,7 +302,7 @@ def unwrap(o, SZ=4096, low={}, name='A'):
     for _ in range(15): k = (lo_+hi_)/2; lo_, hi_ = (k, hi_) if rows(k) else (lo_, k)
     pos = np.zeros((K,2)); pos[od] = rows(lo_); od2 = np.argsort(-(hi-lo).prod(1)*dn**2*(~off)); print('biggest', [(me.materials[mi[un[i]]].name, [round(float(q),1) for q in (hi-lo)[i]*dn[i]]) for i in od2[:14]]); uv = uv*lo_+pos[lc]+pad/2; uv[off[lc]] = 0; l = me.uv_layers.get(name) or me.uv_layers.new(name=name); l.data.foreach_set('uv', uv.astype('f4').ravel()); print(o.name, 'pieces', len(od), 'of', K, 'light texels per metre', round(lo_*SZ,1))
 def finish(name, size, spawn, low={}, extra={}, cull=True):
-    coll = C().collection; print('shapes', len(OB), round(time.time()-T0)); r = geo.join('Room', OB, M, lambda top, n: (n[:,2] < -.9) & (top < .06)); print('joined', round(time.time()-T0)); unwrap(r, low=low); print('unwrapped', round(time.time()-T0))
+    coll = C().collection; print('shapes', len(OB), round(time.time()-T0)); r = geo.join('Room', OB, M, lambda top, n: (n[:,2] < -.9) & (top < .06) & (top > -.1)); "undersides that lie on the ground go, a cellar ceiling stays"; print('joined', round(time.time()-T0)); unwrap(r, low=low); print('unwrapped', round(time.time()-T0))
     if GL: gl = geo.join('Glass', GL, M); gl.data.uv_layers.new(name='A')
     vs, fs, uv, uw, nn, hu = [], [], [], [], [], []
     for p, a, e, n, h, ph, sw in LEAF:

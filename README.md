@@ -107,3 +107,8 @@ Main menu > Customize, or Options > Customize. Everything is saved in the browse
 - `src/optics.js`: the optics (4 for the pistol, 5 for the AK, 5 sniper scopes), where they sit, and the glass with the reticle. Models: `tools/models/optics.py`. A new one needs a body, a pane `...G` and an empty `...Eye`.
 - `src/crosshair.js`: all settings of the three crosshairs, presets, the share code and the drawing. `src/gear.js` puts everything on guns, bodies, bullets and the screen. `src/custom.js` is the screen itself.
 - Checks: `node tools/lookcheck.mjs` (rules, no browser), `node tools/adssheet.mjs <out.ppm> gun:blink,ak:viper:hip:2` and `opticsheet.mjs` (pictures, no browser), `node tools/czlook.mjs <folder> <steps>` (short and muted, real game).
+
+## Free For All (in the making)
+Its own game inside the game: soldiers, no cards, no grapple. So far the draft of its first map and the way you move.
+- `src/soldier.js`: the movement, in real metres and seconds (`REAL`), made bigger by `BIG` like every body. Check: `node tools/soldiercheck.mjs` (no browser).
+- Snowline, our own map: `tools/outside/snow.py`, 24 places to appear in `FFA`. Build: `SIZE=3072 sh tools/outside/map.sh snow <scratch folder> 24` (leave `SIZE` out for the final light, it needs about 7 GB of free memory). Checks: `node tools/snowcheck.mjs` (places, routes, views), `node tools/ffawalk.mjs` (short, real game).

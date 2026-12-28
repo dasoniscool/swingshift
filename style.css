@@ -157,3 +157,5 @@ body.out #fair{display:none}
 
 #ropet.jet u{background:#ffa53a}#ropet.jet.low u{background:#ff5a3c}#ropet.over{animation:hot .3s infinite alternate}@keyframes hot{to{box-shadow:0 0 14px #ff5a3c}}
 #upd{position:fixed;left:50%;top:18px;transform:translateX(-50%);display:none;padding:10px 22px;border-radius:10px;background:#0b1118e8;color:#ffd34d;font-size:20px;z-index:60;pointer-events:none;white-space:nowrap}#upd.on{display:block}
+
+body.ffa #slots, body.ffa #iname { display: none; }

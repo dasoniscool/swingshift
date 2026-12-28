@@ -1,13 +1,14 @@
 // Every key of the game, and the menu to change them. An action holds up to two keys, mouse buttons or turns of the wheel, all by one name (KeyF, Mouse2, WheelUp).
 // main.js never asks for a key, it asks for an action: keys.is('swing', code), keys.held('fwd', down). Two actions may share a key when they are never in use at the same time (guns, melee, prop hunt).
 import { nameOf } from './builds.js';
-const G = ['gun'], M = ['melee'], H = ['hunt'], GM = ['gun', 'melee'], ALL = ['gun', 'melee', 'hunt'];
+const G = ['gun'], M = ['melee'], H = ['hunt'], GM = ['gun', 'melee'], ALL = ['gun', 'melee', 'hunt', 'ffa'], F = ['ffa'];
 export const ACTS = [
   ['Moving', [['fwd', 'Forward', ALL, 'KeyW', 'ArrowUp'], ['back', 'Back', ALL, 'KeyS', 'ArrowDown'], ['left', 'Left', ALL, 'KeyA', 'ArrowLeft'], ['right', 'Right', ALL, 'KeyD', 'ArrowRight'], ['jump', 'Jump', ALL, 'Space'], ['slide', 'Slide', GM, 'ShiftLeft', 'KeyC']]],
-  ['Fighting', [['fire', 'Shoot, grapple, swing', ALL, 'Mouse0'], ['alt', 'Aim. Melee: second attack', ALL, 'Mouse2'], ['swing', 'Punch, swing the blade', ALL, 'KeyF'], ['use', 'Power cards, reel in, doors', ALL, 'KeyE'], ['hook', 'Melee: grapple, blade in hand', M, 'KeyG'], ['reload', 'Reload', G, 'KeyR'], ['s1', 'Slot 1: grapple', GM, 'Digit1'], ['s2', 'Slot 2: weapon', GM, 'Digit2'], ['s3', 'Slot 3: portal gun', G, 'Digit3'], ['s4', 'Slot 4', G, 'Digit4'], ['s5', 'Slot 5', G, 'Digit5'], ['next', 'Next slot', GM, 'WheelDown'], ['prev', 'Previous slot', GM, 'WheelUp']]],
+  ['Fighting', [['fire', 'Shoot, grapple, swing', ALL, 'Mouse0'], ['alt', 'Aim. Melee: second attack', ALL, 'Mouse2'], ['swing', 'Punch, swing the blade', ALL, 'KeyF'], ['use', 'Power cards, reel in, doors', ALL, 'KeyE'], ['hook', 'Melee: grapple, blade in hand', M, 'KeyG'], ['reload', 'Reload', ['gun', 'ffa'], 'KeyR'], ['s1', 'Slot 1: grapple', GM, 'Digit1'], ['s2', 'Slot 2: weapon', GM, 'Digit2'], ['s3', 'Slot 3: portal gun', G, 'Digit3'], ['s4', 'Slot 4', G, 'Digit4'], ['s5', 'Slot 5', G, 'Digit5'], ['next', 'Next slot', GM, 'WheelDown'], ['prev', 'Previous slot', GM, 'WheelUp']]],
   ['Looking', [['view', 'First or third person', GM, 'KeyN'], ['side', 'Other shoulder', GM, 'KeyZ'], ['inspect', 'Inspect your weapon', G, 'KeyI'], ['path', 'Path of swerving bullets', G, 'KeyG'], ['board', "Everybody's powers", ALL, 'Tab']]],
   ['Alone', [['check', 'Back to checkpoint', GM, 'KeyQ'], ['again', 'Restart level', GM, 'KeyT'], ['dummy', 'Place a dummy', GM, 'KeyB'], ['nodummy', 'Remove a dummy', GM, 'KeyM']]],
-  ['Prop hunt', [['sprint', 'Sprint', H, 'ShiftLeft', 'ShiftRight'], ['whistle', 'Whistle', H, 'KeyQ'], ['decoy', 'Leave a decoy', H, 'KeyC'], ['turn', 'Rotate', H, 'KeyR']]]
+  ['Prop hunt', [['sprint', 'Sprint', H, 'ShiftLeft', 'ShiftRight'], ['whistle', 'Whistle', H, 'KeyQ'], ['decoy', 'Leave a decoy', H, 'KeyC'], ['turn', 'Rotate', H, 'KeyR']]],
+  ['Free For All', [['run', 'Sprint', F, 'ShiftLeft'], ['crouch', 'Crouch. While sprinting: power slide', F, 'KeyC']]]
 ];
 const LIST = ACTS.flatMap(([, L]) => L), BY = Object.fromEntries(LIST.map(a => [a[0], a])), INF = ['inf', 'Infinity', GM, 'KeyV'];
 const NEVER = { Escape: 'IS FOR THE MENU', ControlLeft: 'CLOSES THE TAB TOGETHER WITH W', ControlRight: 'CLOSES THE TAB TOGETHER WITH W', MetaLeft: 'BELONGS TO WINDOWS', MetaRight: 'BELONGS TO WINDOWS', F5: 'RELOADS THE PAGE', F11: 'IS FOR FULL SCREEN', F12: 'BELONGS TO THE BROWSER' }, MUST = new Set(['fwd', 'back', 'left', 'right', 'jump', 'fire']);
@@ -21,7 +22,7 @@ export class Keys {
   is(a, c) { return !!c && this.k[a]?.includes(c); }
   held(a, down) { const k = this.k[a]; return !!k && (k[0] !== '' && down.has(k[0]) || k[1] !== '' && down.has(k[1])); }
   uses(c) { return this.list.some(([a]) => this.k[a].includes(c)); }
-  // the action a key stands for right now. ctx: 'gun', 'melee' or 'hunt'
+  // the action a key stands for right now. ctx: 'gun', 'melee', 'hunt' or 'ffa'
   of(c, ctx) { return this.list.find(([a, , w]) => w.includes(ctx) && this.k[a].includes(c))?.[0]; }
   main(a) { const k = this.k[a]; return k ? k[0] || k[1] : ''; }
   name(a) { return this.main(a) ? long(this.main(a)) : 'no key'; } tiny(a) { return TINY(this.main(a)); } both(a) { return this.k[a].filter(Boolean).map(long).join(' or ') || 'no key'; }
