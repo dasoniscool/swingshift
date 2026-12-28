@@ -2,7 +2,7 @@
 // what they do lives in powers.js, what it looks like in spells.js. `arm`: only offered to, and only working for, somebody holding that weapon.
 // `key`: gives you something on the E key, with that many seconds between uses.
 const C = (id, name, tier, col, text, good, bad, f, icon, o) => ({ id, name, tier, col, text, good, bad, f: f || (() => {}), icon, ...o });
-const GUN = { arm: 'gun' }, AK = { arm: 'ak' }, RPG = { arm: 'rpg' }, PLA = { arm: 'plasma' }, RAI = { arm: 'rail' }, SNI = { arm: 'snipe' }, REV = { arm: 'rev' }, E = key => ({ key });
+const GUN = { arm: 'gun' }, AK = { arm: 'ak' }, RPG = { arm: 'rpg' }, PLA = { arm: 'plasma' }, RAI = { arm: 'rail' }, SNI = { arm: 'snipe' }, REV = { arm: 'rev' }, RIP = { arm: 'rip' }, E = key => ({ key });
 export const NEW = [
   // ── what a hit does
   C('chain', 'Chain Lightning', 2, '#8fb8ff', 'Hits arc across to whoever stands nearby.', ['Jumps to 2 more people', '40% damage each'], [], null, 'M3 4l7 3-3 4 8 2-3 4 9 4M17 3l-2 4M5 17l3-2'),
@@ -141,6 +141,13 @@ export const NEW = [
   C('fanning', 'Fan the Hammer', 2, '#ff8a4a', 'Six problems, six answers.', ['+70% fire rate'], ['-12% damage', 'Less accurate'], s => { s.rate *= 1.7; s.dmg *= .88; s.spread += .014; }, 'M2 9h12v4H2M14 8h4l2 3 1 8h-4l-2-6M16 4l3 2M20 2l-1 4M22 7l-3-1', REV),
   C('change', 'Loose Change', 3, '#ffe9a0', 'Keep it.', ['The last coin fires a second bullet', 'at the next opponent, or the same one'], ['The second one does 60%'], s => { s.twofer += 1; }, 'M5 12a3 3 0 106 0 3 3 0 00-6 0M11 11l9-6M16 4l4 1-1 4M11 13l9 6M19 15l1 4-4 1', REV),
   C('bigiron', 'Big Iron', 3, '#c9d3e6', 'On your hip.', ['+45% damage', 'Goes through people'], ['-25% fire rate'], s => { s.dmg *= 1.45; s.rate *= .75; s.pierce = 3; }, 'M1 7h15v5H1zM16 6h4l3 4 1 9h-5l-2-7M1 9.500h15M9 12v3h6', REV),
+  // ── only for the Ripsaw
+  C('teeth', 'Bigger Teeth', 1, '#ffb27a', 'The dentist is worried.', ['+25% damage', 'Slightly wider blades'], [], s => { s.dmg *= 1.25; s.rad += .06; }, 'M2 8h20v4l-3 6-3-6-3 6-2-6-3 6-3-6H2zM2 8V5h20v3', RIP),
+  C('stack', 'Tall Stack', 1, '#2fd0b4', 'Buy three, throw three.', ['+3 blades'], [], s => { s.mag += 7.2; }, 'M12 3c5 0 9 1.500 9 3s-4 3-9 3-9-1.500-9-3 4-3 9-3M3 10c0 4 18 4 18 0M3 14c0 4 18 4 18 0M3 18c0 4 18 4 18 0', RIP),
+  C('pinblade', 'Pinball Wizardry', 2, '#ff7ad0', 'It was aimed there the whole time.', ['+3 bounces', '+25% damage per bounce'], [], s => { s.bounce += 3; s.trick += .42; }, 'M2 20L7 5l6 13 4-11 5 8M22 15v-5M22 15l-5-1M7 5V2', RIP),
+  C('ripmagnet', 'Industrial Magnet', 2, '#5fb8ff', 'They miss you.', ['Returning blades: +70% damage', 'and they come back 40% faster'], [], s => { s.tug *= 1.7; s.rush2 *= 1.4; }, 'M4 3h5v9a3 3 0 006 0V3h5v9a8 8 0 01-16 0zM4 7h5M15 7h5M12 20v3', RIP),
+  C('redhot', 'Red Hot', 2, '#ff5a2a', 'Never got the chance to cool down.', ['Blades set people on fire:', '15 damage over 2 seconds'], ['-10% damage'], s => { s.cinder++; s.dmg *= .9; }, 'M12 1c1 5 6 6 6 12a6 6 0 01-12 0c0-3 2-4 2-7 2 1 3 3 3 5 1-3 2-6 1-10M9 22h6', RIP),
+  C('rollerblade', 'Roller Blades', 1, '#c8ff5a', 'Wheels are just polite saws.', ['Skate twice as far', '+30% blade speed'], [], s => { s.skate *= 2; s.bspeed *= 1.3; }, 'M5 2h7v7l7 3v4H5zM7 18a2 2 0 100 4 2 2 0 000-4M16 18a2 2 0 100 4 2 2 0 000-4M1 6h3M0 10h4M1 14h3', RIP),
   // ── only for the sniper rifle
   C('straight', 'Straight Pull', 1, '#d8c39a', 'Practised in front of a mirror.', ['Works the bolt 70% faster', 'Stays zoomed in meanwhile'], [], s => { s.work *= 1.7; }, 'M2 13h13M15 10v6h4v-6zM10 13l3 6M13 19a2 2 0 100 4 2 2 0 000-4M8 5L3 8l5 3M3 8h13', SNI),
   C('flatline', 'Flat Line', 1, '#8df0ff', 'One line. Everyone on it.', ['Goes through 1 person', '+15% damage'], [], s => { s.pierce++; s.dmg *= 1.15; }, 'M1 12h17M14 8l4 4-4 4M22 5v14M3 5h9M3 19h9', SNI),
