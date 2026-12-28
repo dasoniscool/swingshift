@@ -61,7 +61,7 @@ def fir(x, z, h=9., y=0., seed=1, col=True):
         t = .10+.86*(i/(n-1))**.94; r = (1-t)**.82*h*full*1.22+.10; k = 9 if t < .55 else 7 if t < .8 else 6; k -= 0 if near else 1; a0 = i*2.4+R.random()
         for j in range(k):
             a = a0+j*2*PI/k+R.uniform(-.22,.22); q = r*R.uniform(.72,1.12)*(R.uniform(.5,.8) if R.random() < .12 else 1); dr = q*(.52-.75*t+R.uniform(-.08,.08)); o = at(t); bough((o[0],o[1]+R.uniform(-.1,.1),o[2]), (math.cos(a),0,math.sin(a)), q, q*R.uniform(.30,.38), dr, R.choice((0,0,1,2)), R.random(), .5, near and t < .7)
-    for a in (0,PI/2): c, s, p, w, l = math.cos(a), math.sin(a), at(.93), .035*h, h*.11; world.LEAFU.append(([Vector((p[0]-c*w,p[1],p[2]-s*w)),Vector((p[0]+c*w,p[1],p[2]+s*w)),Vector((p[0]+c*w,p[1]+l,p[2]+s*w)),Vector((p[0]-c*w,p[1]+l,p[2]-s*w))],[Vector((0,1,0))]*4,1,[(.5,.4)]*4,[(0,0),(.5,0),(.5,1),(0,1)]))
+    for a in (0,PI/2): c, s, p, w, l = math.cos(a), math.sin(a), at(.90), .020*h, h*.17; world.LEAFU.append(([Vector((p[0]-c*w,p[1],p[2]-s*w)),Vector((p[0]+c*w,p[1],p[2]+s*w)),Vector((p[0]+c*w,p[1]+l,p[2]+s*w)),Vector((p[0]-c*w,p[1]+l,p[2]-s*w))],[Vector((0,1,0))]*4,1,[(.5,.4)]*4,[(0,0),(.5,0),(.5,1),(0,1)]))
 def shrub(x, z, r=1., y=0., seed=1): # dwarf pine, half snowed in
     R = random.Random(seed); solid(x-r*.8,x+r*.8,y,y+r*1.25,z-r*.8,z+r*.8)
     for i in range(int(26*r)+12): a = R.uniform(0,2*PI); e = R.uniform(.05,1.)**.7; q = r*R.uniform(.85,1.25); d = (math.cos(a),0,math.sin(a)); bough((x+d[0]*r*.12,y+r*(.10+.5*e),z+d[2]*r*.12), d, q*(1.1-.45*e), q*.36, -q*(e*.85-.25), R.choice((0,1,2)), R.random(), .5, True)

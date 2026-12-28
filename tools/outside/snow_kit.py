@@ -293,6 +293,9 @@ def crate_bits(x, z, s, y, m): # army boxes: battens, latches, rope handles, a p
         [B(u-.06,u+.06,.0,h,.035,'olive') for u in (-e+.10,e-.10)]; B(-e*.42,e*.42,h*.40,h*.62,.008,'cream'); [B(-e*.34+i*e*.24,-e*.34+i*e*.24+e*.13,h*.45,h*.57,.014,'olive') for i in range(3)]
         if sz: [B(u-.05,u+.05,h-.32,h-.08,.06,'alu') for u in (-e*.62,e*.62)]
         else: a, c, b = P(-.17,.03), P(0,.16), P(.17,.03); wire([(a[0],y+h*.80,a[1]),(c[0],y+h*.68,c[1]),(b[0],y+h*.80,b[1])],.022,'sack',5,3)
+PCELL = [(0,0,1000,1000),(1024,0,2024,536),(1024,544,2024,1080),(0,1024,1000,1560),(1024,1088,2024,1624)] # tools/outside/posters.py
+def poster(q, i): # corners: left low, right low, right high, left high
+    x0, y0, x1, y1 = [v/2048 for v in PCELL[i]]; e = .0008; quads(q, [(0,1,2,3)], 'poster', uv=[(x0+e,1-y1+e),(x1-e,1-y1+e),(x1-e,1-y0-e),(x0+e,1-y0-e)])
 def hoard(x0, x1, z0, z1, m, seed=0): # an advertising wall: posts, a frame, planks at the back, braces and a poster of ours; snow on top is there already
     ax = x1-x0 > z1-z0; L = (x1-x0) if ax else (z1-z0); mid = ((x0+x1)/2, (z0+z1)/2); n = max(2, round(L/1.9)); H = 4.6
     for sg in (-1,1):
@@ -303,18 +306,13 @@ def hoard(x0, x1, z0, z1, m, seed=0): # an advertising wall: posts, a frame, pla
             [B(-L/2+.1,L/2-.1,.62+i*.42,.62+i*.42+.39,0,.04,'woodX' if ax else 'woodZ') for i in range(9)]
         else: # the poster: sky, three peaks, a sun, runs down the hill, a cabin on its rope
             a, b, lo, hi = -L/2+.2, L/2-.2, .75, H-.32; T = lambda u, v, d: P(a+(b-a)*u, lo+(hi-lo)*v, d); sky, far, near = (('cream','jacketB','busB'),('busB','white','teal'),('jacketA','plum','navy'),('teal','cream','groom'))[seed%4]; B(a-.05,b+.05,lo-.05,hi+.05,0,.05,'white'); B(a,b,lo,hi,.05,.06,sky)
-            q = [T(.76+math.cos(t)*.42/L*1.6, .78+math.sin(t)*.42/(hi-lo)*1.6, .075) for t in np.linspace(0,2*PI,19)[:-1]]; quads(q, [tuple(range(18))], 'gold' if sky != 'jacketA' else 'cream')
-            for i, (l, c, r, t, mm) in enumerate(((.0,.24,.62,.66,far),(.40,.66,1.,.74,far),(.0,.44,.98,.44,near))): quads([T(l,0,.09+i*.02),T(r,0,.09+i*.02),T(c,t,.09+i*.02)], [(0,1,2)], mm); mm == far and quads([T(c+(l-c)*.3,t*.7,.10+i*.02),T(c+(l-c)*.1,t*.76,.10+i*.02),T(c+(r-c)*.08,t*.70,.10+i*.02),T(c+(r-c)*.28,t*.72,.10+i*.02),T(c,t,.10+i*.02)], [(0,1,4),(1,2,4),(2,3,4)], 'white' if far != 'white' else 'busB')
-            r0, r1 = T(.02,.62,.16), T(.98,.93,.16); rod(r0, r1, .02, 'black', 4); c = T(.40,.66,.15); B(a+(b-a)*.40-.28,a+(b-a)*.40+.28,lo+(hi-lo)*.55,lo+(hi-lo)*.68,.13,.17,'red'); B(a+(b-a)*.40-.22,a+(b-a)*.40+.22,lo+(hi-lo)*.61,lo+(hi-lo)*.66,.17,.18,'cream')
+            poster([T(0,0,.07),T(1,0,.07),T(1,1,.07),T(0,1,.07)], seed%4); [rod(T(u,v,.07),T(u,v,.10),.05,'steel',6) for u in (.012,.988) for v in (.02,.5,.98)]
         [rod(P(u,2.9,.05),P(u,0,.05+1.15),.055,'darkY',5) for u in (-L/2+.5,L/2-.5) if sg*(1 if seed%2 else -1) > 0]
 def pistemap(x, z0, z1, y0, y1): # the big board with the runs, on legs, seen from the square and from the slope: also closes the longest view of the map
     solid(x-.16,x+.16,y0,y1,z0,z1); bx(x-.14,x+.14,y0,y1,z0,z1,'darkX',.03,False); [bx(x-.13,x+.13,0,y0,z-.13,z+.13,'logY',.03) for z in (z0+.4,z1-.4)]; bx(x-.55,x+.55,y1,y1+.12,z0-.3,z1+.3,'darkY',.03,False); bx(x-.5,x+.5,y1+.12,y1+.34,z0-.25,z1+.25,'snowT',.08,False); L = z1-z0-.5; H = y1-y0-.5; R = random.Random(12)
     for s in (-1,1):
         T = lambda u, v, d: (x+s*(.14+d), y0+.25+H*v, (z1-.25-L*u) if s < 0 else (z0+.25+L*u)); F = (lambda k: tuple(range(k))[::-1]) if s < 0 else (lambda k: tuple(range(k))[::-1]); quads([T(0,0,.01),T(1,0,.01),T(1,1,.01),T(0,1,.01)], [F(4)], 'teal')
-        for i, (l, c, r, t) in enumerate(((-.0,.22,.5,.72),(.32,.56,.86,.92),(.62,.84,1.,.66),(0,.5,1.,.42))): quads([T(l,.0,.02+i*.012),T(r,.0,.02+i*.012),T(c,t,.02+i*.012)], [F(3)], 'white' if i < 3 else 'cream')
-        for m, pts in (('red',((.56,.86),(.52,.7),(.60,.52),(.50,.34),(.54,.1))),('busB',((.56,.86),(.66,.66),(.62,.44),(.72,.26),(.66,.08))),('groom',((.22,.66),(.28,.48),(.20,.32),(.30,.1))),('green',((.84,.6),(.80,.42),(.88,.24),(.80,.08)))): wire([T(u,v,.075) for u, v in pts], .035, m, 5, 5)
-        for (u0,v0),(u1,v1) in (((.42,.06),(.55,.88)),((.10,.06),(.22,.68)),((.92,.06),(.845,.62))): rod(T(u0,v0,.085),T(u1,v1,.085),.014,'black',4)
-        [rod(T(u,v,.07),T(u,v,.10),.075,m,10) for u, v, m in ((.56,.88,'black'),(.22,.68,'black'),(.845,.62,'black'),(.42,.06,'gold'),(.54,.10,'red'),(.30,.10,'groom'),(.66,.08,'busB'),(.80,.08,'green'))]; [rod((x+s*.14,y1-.05,z),(x+s*.62,y1+.02,z),.03,'iron',6) or sphere(.10,x+s*.62,y1-.04,z,'glow',n=8) for z in (z0+.9,(z0+z1)/2,z1-.9)]
+        poster([T(1,0,.02),T(0,0,.02),T(0,1,.02),T(1,1,.02)], 4); [rod((x+s*.14,y1-.05,z),(x+s*.62,y1+.02,z),.03,'iron',6) or sphere(.10,x+s*.62,y1-.04,z,'glow',n=8) for z in (z0+.9,(z0+z1)/2,z1-.9)]
 def flags(p, q, sag, n, seed=0): # a line of little flags over the square
     f = lambda t: (p[0]+(q[0]-p[0])*t, p[1]+(q[1]-p[1])*t-sag*4*t*(1-t), p[2]+(q[2]-p[2])*t); wire([f(t) for t in np.linspace(0,1,15)], .018, 'black', 4, 1); d = Vector((q[0]-p[0],0,q[2]-p[2])).normalized()
     for i in range(n): a = f((i+.5)/n); w = .20; quads([(a[0]-d.x*w,a[1],a[2]-d.z*w),(a[0]+d.x*w,a[1],a[2]+d.z*w),(a[0]+d.z*.05*(-1)**i,a[1]-.46,a[2]-d.x*.05*(-1)**i)], [(0,1,2),(2,1,0)], ('red','cream','teal','gold')[(i+seed)%4])
