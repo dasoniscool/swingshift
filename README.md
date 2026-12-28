@@ -108,7 +108,9 @@ Main menu > Customize, or Options > Customize. Everything is saved in the browse
 - `src/crosshair.js`: all settings of the three crosshairs, presets, the share code and the drawing. `src/gear.js` puts everything on guns, bodies, bullets and the screen. `src/custom.js` is the screen itself.
 - Checks: `node tools/lookcheck.mjs` (rules, no browser), `node tools/adssheet.mjs <out.ppm> gun:blink,ak:viper:hip:2` and `opticsheet.mjs` (pictures, no browser), `node tools/czlook.mjs <folder> <steps>` (short and muted, real game).
 
-## Free For All (in the making)
+## Free For All
+With friends: "With friends" in its menu, or Free For All in any room. Up to 8 people, computer players fill the rest. `src/ffanet.js`: whoever shoots decides what a round hits, everyone keeps their own health, the host runs the computer players, the clock and the table; if the host leaves, the next one takes over. Checks: `node tools/ffaduo.mjs - [1]` (two players, 1 = teams), `node tools/ffalate.mjs -` (somebody comes in late), `node tools/ffaseen.mjs 45` (can every soldier be seen).
+
 Its own game inside the game: soldiers on a mountain, no cards, no grapple, no jetpack. Our own map, guns, names, sounds and streaks. You against seven bots; 30 kills or ten minutes. Or Team Deathmatch, two to six a side (25 to 75 kills together). Every gun kicks: pull the mouse down to stay on target.
 - Newer guns, all our own designs: Skarn 90 (bolt action), Cairn (self-loading sniper), Heron and Stoat (one shot per click), Magpie (full auto pistol), Anvil (hand cannon). `tools/arms/long.py` and `side.py`; `tools/arms/magcheck.py` looks whether every magazine is whole.
 - `src/soldier.js`: the movement, in real metres and seconds (`REAL`), made bigger by `BIG` like every body. Check: `node tools/soldiercheck.mjs` (no browser).
