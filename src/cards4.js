@@ -126,6 +126,11 @@ export const FOURTH = [
   C('shfast', 'Frisbee Champion', 1, '#ffd98a', 'Regional finals. Twice.', ['The shield flies 35% faster,', 'there and back'], [], null, 'M9 12a7 4 0 1014 0 7 4 0 10-14 0M1 8h7M0 12h6M2 16h7M12 12a4 2 0 008 0', B('shd')),
   C('shram', 'Battering Ram', 2, '#ff9a5a', 'Doors are a suggestion.', ['+45% bash damage', 'Shoves 50% harder'], [], null, 'M14 3a9 9 0 010 18M14 3v18M14 9H3M14 15H3M20 7l3-2M21 12h3M20 17l3 2', B('shd')),
   C('shrim', 'Sharpened Rim', 2, '#ff6a7a', 'That was not in the manual.', ['The thrown shield makes them', 'bleed: 9 more over 3s'], [], null, 'M12 2a10 10 0 100 20 10 10 0 000-20M12 6a6 6 0 100 12 6 6 0 000-12M20 17c2 3 2 4 0 5-2-1-2-2 0-5', B('shd')),
+  // ── Mjolnir
+  C('mjfar', 'Long Weekend', 1, '#9fd0ff', 'It will be back. It always is.', ['Thrown: 35% further, 25% faster'], [], null, 'M2 8h6v7H2zM8 10.500h5M15 6l6 5.500-6 5.500M12 3l3 0M12 20l3 0', B('mjol')),
+  C('mjstorm', 'Bad Weather', 2, '#7da0ff', 'The forecast was you.', ['Thunder: the ground rises 30% further', 'and hits 20% harder'], [], null, 'M6 10a4 4 0 011-8 5 5 0 019 1 3.500 3.500 0 011 7zM12 11l-3 5h4l-3 6M2 22l3-4 2 3M22 22l-3-5-3 5', B('mjol')),
+  C('mjheavy', 'Not Worthy', 2, '#d9c08a', 'Try to lift it. We will wait.', ['+30% damage from swings and throws', 'Shoves 35% harder'], [], null, 'M4 4h16v8H4zM10.800 12v7h2.400v-7M2 22h20M7 19l-2 3M17 19l2 3', B('mjol')),
+  C('mjchain', 'Pass It On', 3, '#8ff0ff', 'Everyone gets some.', ['Whoever the throw hits passes the', 'lightning to 2 others near: 18 each'], [], null, 'M2 5l4 3-3 2 5 4M10 12a2 2 0 104 0 2 2 0 10-4 0M15 11l3-3M15 13l3 3M20 5a2 2 0 100 4 2 2 0 000-4M20 15a2 2 0 100 4 2 2 0 000-4', B('mjol')),
 ];
 // the older cards that work without a gun
 // Not among them: whatever gives another life or swallows a whole hit (phoenix, shield, wrap, petrock, dodge, blur, phase, brolly). The user wants every hit to count in there
