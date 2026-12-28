@@ -140,9 +140,10 @@ def cabin(x, z): # the cable cabin: rounded corners, leaning glass, sliding door
 
 def mannequin(x, z, y, yaw, jk, pants='pantsA', pose=0, k=1.42): # a shop dummy, our own: a smooth body on a steel foot, seams where it comes apart, ball joints at neck and wrists, dressed for the snow
     c, s = math.cos(yaw), math.sin(yaw); P = lambda a, b, d: (x+(a*c+d*s)*k, y+b*k, z+(-a*s+d*c)*k); R = random.Random(int(x*13+z*7)); pose = pose%4; other = ('jacketA','jacketB','jacketC','navy')[(int(abs(x)*3)+pose)%4]; other = 'white' if other == jk else other
-    def tube(S, m, n=14, p=2., cap=(1,1)): # S = (height, x, z, half width, half depth); p makes it squarer
-        q = lambda a, w: math.copysign(abs(math.cos(a))**(2/p), math.cos(a))*w; r = lambda a, w: math.copysign(abs(math.sin(a))**(2/p), math.sin(a))*w; H = np.arange(len(S)); fine = np.linspace(0,len(S)-1,len(S)); at = lambda v: [float(np.interp(v, H, [e[i] for e in S])) for i in range(5)]
-        def f(u, v): h, cx, cz, w, d = at(v); return P(cx+q(u,w), h, cz+r(u,d))
+    puff = pose != 2; def_ = .074
+    def tube(S, m, n=14, p=2., cap=(1,1), pf=0.): # S = (height, x, z, half width, half depth); p makes it squarer; pf = how far the stitched chambers bulge
+        q = lambda a, w: math.copysign(abs(math.cos(a))**(2/p), math.cos(a))*w; r = lambda a, w: math.copysign(abs(math.sin(a))**(2/p), math.sin(a))*w; H = np.arange(len(S)); fine = np.linspace(0,len(S)-1,len(S)) if not pf else np.interp(np.arange(S[0][0],S[-1][0]+1e-6,def_/4), [e[0] for e in S], np.arange(len(S))); at = lambda v: [float(np.interp(v, H, [e[i] for e in S])) for i in range(5)]
+        def f(u, v): h, cx, cz, w, d = at(v); b_ = pf*(abs(math.sin(PI*h/def_))**.55-.35)*(1+.35*math.sin(u*5+h*31)); return P(cx+q(u,w+b_), h+pf*.25*math.sin(u*7+h*9), cz+r(u,d+b_))
         skin(f, np.linspace(2*PI,0,n+1), fine, m)
         for e, on in ((0,cap[0]),(-1,cap[1])):
             if on: h, cx, cz, w, d = S[e]; vs = [P(cx+q(a,w),h,cz+r(a,d)) for a in np.linspace(0,2*PI,n+1)[:-1]]; quads(vs, [tuple(range(n))[::(1 if e == 0 else -1)]], m)
@@ -155,7 +156,7 @@ def mannequin(x, z, y, yaw, jk, pants='pantsA', pose=0, k=1.42): # a shop dummy,
         tube([(.215,a0,d0,.088,.098),(.235,a0,d0,.092,.102),(.30,a0,d0+.004,.080,.088),(.42,g_*.103,.022+g_*lift,.074,.082),(.48,g_*.103,.03+g_*lift,.080,.088),(.54,g_*.103,.024+g_*lift,.078,.086),(.68,g_*.100,.008,.092,.100),(.80,g_*.088,0,.090,.106),(.90,g_*.070,0,.080,.096)],pants,13,2.2,(0,0)); [bx for _ in ()]; wire([P(g_*(.105+.089),.24,d0),P(g_*(.103+.078),.48,.03+g_*lift),P(g_*(.10+.09),.70,.008),P(g_*.185,.86,0)],.010*k,other,4,1)
     # jacket: hem, waist, chest, shoulders; collar, zip, pockets, a yoke in a second colour
     tw = (.0,.02,-.015,.01)[pose]; body = [(.79,0,.0,.196,.138),(.805,0,.0,.206,.148),(.86,0,0,.198,.142),(1.0,tw*.4,.004,.172,.122),(1.10,tw*.7,.008,.176,.126),(1.22,tw,.010,.196,.134),(1.32,tw,.006,.204,.128),(1.385,tw,.0,.182,.108),(1.425,tw,-.004,.120,.084),(1.445,tw,-.004,.080,.074)]
-    tube(body, jk, 20, 2.5, (1,1)); tube([(b[0],b[1],b[2],b[3]+.004,b[4]+.004) for b in body[5:9]], other, 20, 2.5, (0,0)); tube([(1.415,tw,-.004,.082,.080),(1.45,tw,-.002,.080,.080),(1.50,tw,.002,.074,.076),(1.505,tw,.002,.066,.068),(1.45,tw,0,.064,.066)], jk, 14, 2.1, (0,0))
+    tube(body, jk, 20, 2.5, (1,1), .015 if puff else 0.); tube([(b[0],b[1],b[2],b[3]+.005,b[4]+.005) for b in body[5:9]], other, 20, 2.5, (0,0), .015 if puff else 0.); tube([(1.415,tw,-.004,.082,.080),(1.45,tw,-.002,.080,.080),(1.50,tw,.002,.074,.076),(1.505,tw,.002,.066,.068),(1.45,tw,0,.064,.066)], jk, 14, 2.1, (0,0))
     wire([P(tw*.2,.82,.140),P(tw*.5,1.0,.130),P(tw,1.22,.148),P(tw,1.36,.126),P(tw,1.46,.082)],.006*k,'black',4,1); [wire([P(q*.075,h,z_),P(q*.135,h+.055,z_-.018)],.0065*k,'black',5,1) for q in (-1,1) for h, z_ in ((.93,.124),)]; wire([P(-.10,1.20,.142),P(-.045,1.20,.150)],.006*k,'black',5,1); [wire([P(tw*.5-.182,h,.03),P(tw*.5-.13,h-.004,.098),P(tw*.5,h-.006,.134),P(tw*.5+.13,h-.004,.098),P(tw*.5+.182,h,.03)],.006*k,'black',3,1) for h in (.995,1.09)]
     # arms: a sleeve with a cuff, wrist joint, glove with fingers
     A = [((.33,1.10,.06),(.36,.92,.24)), ((.40,1.20,.14),(.33,1.42,.27)), ((.36,1.08,-.05),(.22,.92,.10)), ((.30,1.08,.0),(.32,.84,.06))][pose]; B_ = [((-.31,1.08,-.02),(-.33,.84,.05)), ((-.32,1.09,.08),(-.14,1.07,.25)), ((-.43,1.30,.05),(-.46,1.55,.10)), ((-.33,1.10,.08),(-.26,1.04,.30))][pose]
@@ -167,8 +168,8 @@ def mannequin(x, z, y, yaw, jk, pants='pantsA', pose=0, k=1.42): # a shop dummy,
     # neck and head: no face, a ridge where the brow and nose would be
     wire([P(tw,1.44,0),P(tw,1.515,.006)],.050*k,'body',10,1); wire([P(tw,1.508,.006),P(tw,1.516,.006)],.0525*k,'seam',10,1); hy = 1.60; tn = (.0,.14,-.12,.08)[pose]
     def head(u, v): # u round, v from chin to crown
-        t = v*PI; r = math.sin(t)**.86; h = -math.cos(t); w = .076*r*(1+.05*h-.10*max(0,-h)); dd = .098*r; a = u; px, pz = math.cos(a)*w, math.sin(a)*dd; fr = max(0,math.sin(a))**6; pz += fr*(.012*math.exp(-((h+.08)/.20)**2)-.006*math.exp(-((h-.22)/.12)**2)+.004*math.exp(-((h+.62)/.16)**2)); ca, sa = math.cos(tn), math.sin(tn); return P(tw+px*ca+pz*sa, hy+h*.118, .012-px*sa+pz*ca)
-    skin(head, np.linspace(2*PI,0,21), np.linspace(.03,1,13), 'body')
+        t = v*PI; r = math.sin(t)**.86; h = -math.cos(t); w = .076*r*(1+.05*h-.10*max(0,-h)); dd = .098*r; a = u; px, pz = math.cos(a)*w, math.sin(a)*dd; fr = max(0,math.sin(a))**6; pz += fr*(.012*math.exp(-((h+.08)/.20)**2)-.006*math.exp(-((h-.22)/.12)**2)+.004*math.exp(-((h+.62)/.16)**2)); ey = math.exp(-((abs(math.cos(a))-.36)/.17)**2)*(math.sin(a) > 0); pz += -.0085*ey*math.exp(-((h-.10)/.13)**2)+.0045*ey*math.exp(-((h-.09)/.055)**2)+.004*ey*math.exp(-((h-.27)/.07)**2)-.004*fr*math.exp(-((h+.42)/.05)**2)+.007*fr*(math.exp(-((h+.36)/.05)**2)+math.exp(-((h+.49)/.05)**2)); no_ = max(0,math.sin(a))**60; pz += no_*.019*math.exp(-((h+.12)/.13)**2)*(1 if h < -.05 else math.exp(-((h+.05)/.22)**2)); ca, sa = math.cos(tn), math.sin(tn); return P(tw+px*ca+pz*sa, hy+h*.118, .012-px*sa+pz*ca)
+    skin(head, [*np.linspace(2*PI,PI,9)[:-1],*np.linspace(PI,PI*.62,8)[:-1],*np.linspace(PI*.62,PI*.38,11)[:-1],*np.linspace(PI*.38,0,8)], np.linspace(.03,1,34), 'body')
     def cap(u, v, g0=1.): p = head(u, v); q = P(tw, hy, .012); return tuple(q[i]+(p[i]-q[i])*g0 for i in range(3))
     if (pose+int(abs(z)))%3 == 0: # helmet and goggles
         skin(lambda u, v: cap(u,v,1.16), np.linspace(2*PI,0,21), np.linspace(.50,1,7), other); wire([cap(u,.50,1.15) for u in np.linspace(0,2*PI,17)],.007*k,'black',4,1); skin(lambda u, v: cap(u,v,1.17), np.linspace(PI*.84,PI*.16,11), np.linspace(.45,.62,4), 'gold'); wire([cap(u,v,1.175) for u, v in [(PI*.84,.45),(PI*.66,.435),(PI*.5,.445),(PI*.34,.435),(PI*.16,.45),(PI*.14,.54),(PI*.16,.62),(PI*.5,.64),(PI*.84,.62),(PI*.86,.54),(PI*.84,.45)]],.0085*k,'black',5,1); wire([cap(u,.54,1.175) for u in np.linspace(PI*.86,PI*2.14,13)],.010*k,'black',5,1); [wire([cap(u,.50,1.1),P(tw+q*.052,1.505,.03)],.005*k,'black',5,1) for u, q in ((0,1),(PI,-1))]
@@ -262,9 +263,6 @@ def shop_in(F1, F2): # own coordinates of the shop
     b = (13,29,-4,16); I = {k: Side(k, *b) for k in 'nsew'}
     # the workshop: a board of tools over the bench, a vice with a ski, wax, tins, ducts under the ceiling
     n = I['n']; a, e = 8.8, 13.6
-    bx(15.0,20.4,2.0,3.9,-3.5,-3.44,'woodX',.01,False); R = random.Random(6)
-    for i in range(9): x = 15.4+i*.58; k = i%4; rod((x,2.5,-3.38),(x,3.2,-3.38),.030,'darkY' if k < 2 else 'red',6); (tb((x,3.3,-3.38),(.34,.12,.08),(0,0,0),'iron',.02,False) if k == 0 else tb((x,3.36,-3.38),(.10,.36,.03),(0,0,.1),'alu',.01,False) if k == 1 else rod((x,3.2,-3.38),(x,3.62,-3.38),.014,'chrome',6) if k == 2 else wire([(x-.08,3.55,-3.38),(x-.07,3.25,-3.38),(x+.07,3.25,-3.38),(x+.08,3.55,-3.38)],.022,'chrome',6,2))
-    [bx(x-.16,x+.16,1.5,1.86,-1.7,-1.36,'busB',.03,False) or rod((x,1.7,-1.36),(x,1.7,-1.05),.03,'chrome',8) or rod((x-.16,1.7,-1.08),(x+.16,1.7,-1.08),.016,'chrome',6) for x in (16.0,19.4)]; tb((17.7,1.96,-1.55),(4.4,.05,.15),(0,0,0),'jacketB',0,False); [turned([(0,0),(.09,0),(.09,.2),(0,.2)],17.0+i*.24,1.5,-2.35,('red','jacketA','teal','white')[i],12) for i in range(4)]; bx(19.7,20.3,1.5,1.62,-2.3,-1.9,'alu',.02,False)
     [rod((x0,4.35,z),(x1,4.35,z),.26,'alu',14) for x0, x1, z in ((13.6,28.4,1.2),)]; [bx(x-.03,x+.03,4.05,4.65,.9,1.5,'alu',.0,False) for x in np.arange(15,28.4,2.2)]; rod((20.5,4.35,1.2),(20.5,4.35,14.8),.20,'alu',12); [bx(20.3,20.7,4.08,4.18,z-.3,z+.3,'black',0,False) for z in (4,8,12)]
     for i in range(3): # boots on the shelves
         for q in (-1,1): X_ = 24.5+i*1.25; tb((X_+q*.15,3.32+.0,-2.7),(.20,.18,.50),(0,0,0),('white','black','red')[i],.05,False); tb((X_+q*.15,3.56,-2.82),(.19,.46,.26),(-.12,0,0),('white','black','red')[i],.05,False)
@@ -355,7 +353,7 @@ def yards(F1, PY): # everything round the houses that is only there to be looked
     flags((-21.0,9.6,2.0),(21.0,9.2,5.0),1.5,34); flags((-21.0,9.4,-6.0),(21.0,9.0,9.0),1.7,34,2)
     for p in (((-38,-14),(-44,-9),(-46,-4),(-44,1.5)),((-49,7.6),(-46,4),(-41,-1),(-40,-6)),((41,-6),(45,0),(46,7)),((41,24),(45,21.6),(49,19),(53,14.6)),((-30,18),(-35,22),(-42,29.5)),((30,-17),(36,-22),(42,-18)),((-30,-20),(-24,-25),(-14,-27))): tracks(p)
 def rooms2(F1, F2): # what the first look at the rooms asked for: a floor with a life in the workshop
-    [flat(x0,x1,z0,z1,.052,'gold') for x0, x1, z0, z1 in ((14.2,18.4,8.2,8.32),(14.2,18.4,11.4,11.52),(14.2,14.32,8.2,11.5),(18.28,18.4,8.2,11.5))]; [flat(14.6+i*.95,15.3+i*.95,-1.0,.1,.055,'rub') for i in range(6)]
+    [flat(x0,x1,z0,z1,.052,'gold') for x0, x1, z0, z1 in ((14.2,18.4,8.2,8.32),(14.2,18.4,11.4,11.52),(14.2,14.32,8.2,11.5),(18.28,18.4,8.2,11.5))]
     for z in (9.2,10.5): [bx(x,x+.10,0,1.0,z-.05,z+.05,'steel',0,False) for x in (14.8,17.6)]; rod((14.6,1.0,z),(17.9,1.0,z),.05,'steel',7)
     for i, m in enumerate(('red','teal','cream')): tb((16.3,1.08,9.25+i*.55),(3.0,.045,.14),(0,0,0),m,0,False)
     solid(14.6,17.9,0,1.1,9.1,10.6); bx(27.7,28.45,0,1.7,6.4,8.4,'red',.04); [bx(27.66,27.7,.12+i*.31,.38+i*.31,6.5,8.3,'groom',0,False) or rod((27.62,.30+i*.31,6.9),(27.62,.30+i*.31,7.9),.02,'chrome',5) for i in range(5)]; wire([(28.4,2.2,9.8+math.cos(t)*.42) if False else (28.36,2.6+math.sin(t)*.42,10.0+math.cos(t)*.42) for t in np.linspace(0,12.4,34)],.03,'groom',5,1)

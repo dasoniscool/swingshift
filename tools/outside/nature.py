@@ -46,7 +46,10 @@ def crag(x0, x1, z0, z1, y0, y1, seed=1, m='rock', out=(66.4,46.4), st=.52):
         q = T_.copy(); q[:,0] = cx+(T_[:,0]-cx)*k; q[:,2] = cz+(T_[:,2]-cz)*k; t = fbm(q[:,0]*.22+s,q[:,0]*0,q[:,2]*.22,37,3); q[:,1] = T_[:,1]*k**2+(y1+(t-.5)*(.2 if low else 1.5))*(1-k**2)+(.0 if low else .35)*(1-k); ring.append(q[None])
     A = np.concatenate(ring); hid = lambda c: ((abs(c[...,0]) > out[0]) | (abs(c[...,2]) > out[1])); h = hid(A); n_ = np.roll(h,-1,1); keep = ~(h[:-1] & h[1:] & n_[:-1] & n_[1:]); sheet(A, m, keep, True, .38)
 def heap(x, z, r, h, seed, w=.62): # what the plough left behind: broken lumps under fresh snow
-    n = 30; t = np.linspace(0,1,13)[:,None]; a = np.linspace(0,2*PI,n,False)[None]; X, Z = x+np.cos(a)*r*t, z+np.sin(a)*r*w*t; b, e = blocks(X*1.5+seed,X*0+.5,Z*1.5,51); f = fbm(X*.9+seed,X*0,Z*.9,55,3); Y = h*np.clip(1-t**2,0,1)**.8*(.62+.5*f+.32*b*(1-t))-.06; Y[-1] = -.08; sheet(np.stack([X+0*t,Y,Z+0*t],-1)[::-1], 'snow', None, True, .15)
+    n = 84; t = np.linspace(0,1,30)[:,None]; a = np.linspace(0,2*PI,n,False)[None]; k = 1+.20*(fbm(np.cos(a)*1.3+seed,a*0,np.sin(a)*1.3,57,3)-.5)*2; X, Z = x+np.cos(a)*r*t*k, z+np.sin(a)*r*w*t*k; b, e = blocks(X*1.25+seed,X*0+.5,Z*1.25,51); b2, e2 = blocks(X*3.1+seed,X*0+.5,Z*3.1,52); f = fbm(X*.9+seed,X*0,Z*.9,55,3); g_ = fbm(X*3.5+seed,X*0,Z*3.5,58,3)
+    fall = np.clip(1-t**1.7,0,1); lum = b*.34*np.clip(e*2.2,0,1)**.7+b2*.10*np.clip(e2*2.2,0,1)**.7; Y = h*fall*(.50+.62*f)+h*.8*lum*np.clip(fall*1.6,0,1)*(.4+.6*fall)+(g_-.5)*.10*fall
+    for _ in range(2): Y[1:-1] = .5*Y[1:-1]+.125*(Y[2:]+Y[:-2])+.125*(np.roll(Y,1,1)+np.roll(Y,-1,1))[1:-1]
+    Y[0] = Y[1].mean(); Y -= .05; Y[-1] = -.09; sheet(np.stack([X,Y,Z],-1), 'snowT', None, True, .0)
 # ── a fir: tiers of boughs, each a folded sheet with its picture (the picture is drawn in src/real.js)
 def bough(o, d, L, w, dr, hue, ph, sw, mid=False, u=(0.,.5)): # from o outwards along d (flat), length L, half width w, dr = how far the tip hangs down
     d = np.array(d,float); s = np.array([-d[2],0,d[0]]); T_ = (0,.52,1.) if mid else (0,1.); pt = lambda t: np.array(o)+d*L*t+np.array([0,-dr*t*t*.9+.10*L*t*(1-t),0]); um = (u[0]+u[1])/2
@@ -75,10 +78,10 @@ def rough(rects, solids, X=57.7, Z=(-35.5,36.4), st=.55, hold=()): # the snow on
         near = np.minimum(near, np.hypot(np.maximum(np.maximum(a-gx,gx-b),0), np.maximum(np.maximum(c-gz,gz-d),0)))
     a = fbm(gx*.16,gx*0,gz*.16,61,3); b = fbm(gx*.7,gx*0,gz*.7,65,3); wind = fbm(gx*.33+9,gx*0,gz*.33,68,2); y = .035+.12*np.clip(a-.35,0,1)+.05*b+(.12+.42*wind)*np.exp(-(near/.55)**1.3)+.24*np.exp(-((abs(gx)-18.75)/.5)**2)*np.clip(b*2.2-.7,0,1)*(gz > -23); edge = np.minimum(X-abs(gx), np.minimum(gz-Z[0],Z[1]-gz)); y += .55*np.exp(-(np.maximum(edge,0)/1.1)**1.5)*(.4+wind); y = np.where(inn,-.12,y); keep = ~(inn[:-1,:-1] & inn[1:,:-1] & inn[:-1,1:] & inn[1:,1:]); sheet(np.stack([gx,y,gz],-1)[::-1], 'snow', keep[::-1])
 # ── the mountains round the valley: one sheet from the edge of the map to the far ridges
-def range_(seed=5, X=66.2, Z=46.2, far=330, n=330, rows=54):
+def range_(seed=5, X=66.2, Z=46.2, far=330, n=420, rows=66):
     a = np.linspace(0,2*PI,n,False)[None]; c, s = np.cos(a), np.sin(a); e = np.minimum(X/np.maximum(abs(c),1e-6), Z/np.maximum(abs(s),1e-6)); t = np.linspace(0,1,rows)[:,None]**1.35; r = e+(far-e)*t; x, z = c*r, s*r; d = r-e
     q = lambda f, k, o, rd=True: fbm(x*f+seed,x*0+seed*.3,z*f-seed,70+k,o,.52,rd); wx = (q(.012,3,3,False)-.5)*70; wz = (q(.012,5,3,False)-.5)*70; rid = fbm((x+wx)*.0095+seed,x*0,(z+wz)*.0095,80,6,.50,True); mass = fbm(x*.006+3,x*0,z*.006+seed,90,3); up = np.clip((d-14)/170,0,1); up = up*up*(3-2*up); h = 7.0+(fbm(x*.05,x*0,z*.05,93,4)-.5)*9*np.clip(d/18,0,1)+up*(18+150*np.clip(rid-.16,0,1)*(.45+.95*mass))
-    val = np.exp(-((x-4)/(15+d*.11))**2)*(z < 0); h = h*(1-.80*val)-val*(13+10*np.clip(d/60,0,1)); road = np.exp(-((x)/(15+d*.05))**4)*(z > 0)*np.clip(1-d/110,0,1); h = h*(1-road)+road*(-.4+d*.06); h[-1] -= 60; P = np.stack([x,h,z],-1); sheet(P[::-1], 'farR', None, True, .12); return x, z, h, d
+    val = np.exp(-((x-4)/(15+d*.11))**2)*(z < 0); h = h*(1-.80*val)-val*(13+10*np.clip(d/60,0,1)); road = np.exp(-((x)/(15+d*.05))**4)*(z > 0)*np.clip(1-d/110,0,1); h = h*(1-road)+road*(-.4+d*.06); h[-1] -= 60; P = np.stack([x,h,z],-1); sheet(P, 'farR', None, True, .25); return x, z, h, d
 def woods(G, n=1500, seed=3): # the forest on the lower slopes: whole trees as pictures, two crossed sheets each
     x, z, h, d = G; R = np.random.default_rng(seed); k = 0
     for _ in range(n*12):
