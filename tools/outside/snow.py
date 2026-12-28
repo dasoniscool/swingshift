@@ -1,8 +1,8 @@
 # Snowline: a cable car station in the mountains, for Free For All. A lodge (west), a ski shop (east, further south), the platform (north, high), the square with a ski bus, a snow groomer and a cabin set down for repair, and an ice cellar under it all.
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import world; from world import *
-BASE.update(snow=('#e8eef5',13,.95,0), snowP=('#cfd8e2',16,.95,0), rock=('#747a82',12,.95,0), rockD=('#5a6068',12,.95,0), ice=('#a9cfe0',12,.25,0), logX=('#8a5a34',1,.75,0), logY=('#8a5a34',1,.75,0), logZ=('#8a5a34',1,.75,0), conc=('#9a9c9e',13,.9,0), olive=('#565c42',0,.7,0), busB=('#2c5f7c',0,.35,0), busW=('#dfe3e2',0,.35,0), groom=('#c8481f',0,.4,0), cabin=('#b3261e',0,.25,0), skin=('#d9d3c8',0,.45,0), jacketA=('#e08a1e',0,.9,0), jacketB=('#1f7f86',0,.9,0), jacketC=('#a22f52',0,.9,0), pantsA=('#2b3140',0,.9,0), sack=('#8d8465',0,.95,0), burn=('#ff9a3c',9,1,0), fir=('#2f4f38',0,1,0), snowT=('#e8eef5',0,.95,0), farR=('#7f8a9a',12,.95,0), farS=('#e4ebf4',0,.95,0))
-world.GRID = set(world.GRID)|{'fir','snowT','sack','bark','rub','chrome','farR','farS','skin','jacketA','jacketB','jacketC','pantsA','busB','busW','groom','cabin','red','navy','white','plum'}; materials(BASE); X, Z = 58, 38; F1 = 5.2; F2 = 10.2; PY = 3.6; CY = -4.8
+BASE.update(snow=('#e8eef5',13,.95,0), snowP=('#cfd8e2',16,.95,0), rock=('#747a82',12,.95,0), rockD=('#5a6068',12,.95,0), ice=('#a9cfe0',12,.25,0), logX=('#8a5a34',1,.75,0), logY=('#8a5a34',1,.75,0), logZ=('#8a5a34',1,.75,0), conc=('#9a9c9e',13,.9,0), olive=('#565c42',0,.7,0), busB=('#2c5f7c',0,.35,0), busW=('#dfe3e2',0,.35,0), groom=('#c8481f',0,.4,0), cabin=('#b3261e',0,.25,0), skin=('#d9d3c8',0,.45,0), jacketA=('#e08a1e',0,.9,0), jacketB=('#1f7f86',0,.9,0), jacketC=('#a22f52',0,.9,0), pantsA=('#2b3140',0,.9,0), sack=('#8d8465',0,.95,0), burn=('#ff9a3c',9,1,0), fir=('#2f4f38',0,1,0), alu=('#7d848c',5,.62,1), body=('#e6dfd2',0,.38,0), seam=('#b9b0a2',0,.5,0), boot=('#23262c',0,.4,0), gold=('#d9902a',0,.12,0), snowT=('#e8eef5',0,.95,0), farR=('#7f8a9a',12,.95,0), farS=('#e4ebf4',0,.95,0))
+world.GRID = set(world.GRID)|{'fir','snowT','sack','bark','rub','chrome','farR','farS','skin','jacketA','jacketB','jacketC','pantsA','busB','busW','groom','cabin','red','navy','white','plum','alu','body','seam','boot','gold'}; materials(BASE); X, Z = 58, 38; F1 = 5.2; F2 = 10.2; PY = 3.6; CY = -4.8
 LO = (-29,-13,-11,7); SH = (13,29,-4,16); CEL = (-27,27,1,6)  # lodge, shop, cellar tunnel: x0 x1 z0 z1
 HOLES = [(-35,-27,1,6), (27,35,1,6)]; HL, HS = (-27,-19,1,6), (19,27,1,6)  # where the two cellar stairs go down
 class moved:  # what is built inside is pushed aside afterwards, collisions, lamps and leaves too
@@ -23,7 +23,9 @@ def slab(x0, x1, z0, z1, y, t, top, under, holes=()):  # a floor with holes, sol
             if not any(h[0] < (a+b)/2 < h[1] and h[2] < (c+d)/2 < h[3] for h in holes): solid(a, b, y-t, y, c, d); under and quads([(a,y-t,c),(b,y-t,c),(b,y-t,d),(a,y-t,d)], [(0,1,2,3)], under)
     for h in holes:  # the edge of the hole
         for p, q in (((h[0],h[2]),(h[1],h[2])),((h[1],h[2]),(h[1],h[3])),((h[1],h[3]),(h[0],h[3])),((h[0],h[3]),(h[0],h[2]))): quads([(p[0],y,p[1]),(q[0],y,q[1]),(q[0],y-t,q[1]),(p[0],y-t,p[1])], [(0,1,2,3),(3,2,1,0)], under or top)
-def shell(b, y0, y1, m, inner, open_, t=.5, frame='logY'):  # four walls of one storey; open_[side] = [(u0,u1,y0,y1,glass?)] heights from the floor
+import snow_kit as kit
+def shell(b, y0, y1, m, inner, open_, t=.5, frame='logY', style=None):  # four walls of one storey; open_[side] = [(u0,u1,y0,y1,glass?)] heights from the floor
+    style and kit.dress(b, y0, open_, style, t)
     for k in 'nsew':
         s = Side(k, *b); ops = [(q[0],q[1],y0+q[2],y0+q[3],*q[4:]) for q in open_.get(k, [])]; holes = [(*q[:4],None) for q in ops]; wall(s, y0, y1, m, holes, 0., deep=t); wall(s, y0, y1, inner, holes, -t, t, s.W-t, .001, back=True); cuts = sorted({0, s.W, *[q[i] for q in ops for i in (0,1)]})
         for a, c in zip(cuts, cuts[1:]):
@@ -106,10 +108,10 @@ def heap_(x, z, r, h, seed): # snow the plough left behind
 with moved(-8,0):
     x0, x1, z0, z1 = LO
     flat(x0+.1, x1-.1, z0+.1, z1-.1, .04, 'woodX', cut=[HL])
-    shell(LO, 0, F1, 'stoneD', 'logX', dict(e=[(2.0,4.4,0,3.5),(6.4,9.6,1.3,3.6,1),(13.0,15.4,0,3.5)], n=[(.8,3.0,0,3.5),(11,13.6,1.3,3.5,1)], w=[(3.0,5.4,0,3.5),(10.4,13.4,1.3,3.5,1)], s=[(2.2,5.2,1.3,3.5,1),(10.8,13.2,0,3.5)]))
+    shell(LO, 0, F1, 'stoneD', 'logX', dict(e=[(2.0,4.4,0,3.5),(6.4,9.6,1.3,3.6,1),(13.0,15.4,0,3.5)], n=[(.8,3.0,0,3.5),(11,13.6,1.3,3.5,1)], w=[(3.0,5.4,0,3.5),(10.4,13.4,1.3,3.5,1)], s=[(2.2,5.2,1.3,3.5,1),(10.8,13.2,0,3.5)]), style='lodge'); kit.quoins(LO, 0, F1-.1); kit.lodge_in(F1, F2)
     ST0 = (-23.8,-15.8,-10.4,-7.6)  # inner stairs: hole in the upper floor
     slab(x0+.5, x1-.5, z0+.5, z1-.5, F1+.1, .4, 'woodZ', 'logX', [ST0]); flight(-16.0, -23.8, -10.4, -7.6, .04, F1+.1, 'x', 'darkX'); rails([(-23.8,-7.5),(-15.7,-7.5),(-15.7,-10.4)], F1+.1)
-    shell(LO, F1, F2, 'logX', 'woodX', dict(e=[(2.4,4.8,.1,3.5),(6.2,11.8,1.2,3.9,1),(13.2,15.6,.1,3.5)], n=[(5,8,1.3,3.5,1)], w=[(8.9,11.3,.1,3.5),(13,15.6,1.3,3.5,1)], s=[(5,8,1.3,3.5,1)])); logs(LO, F1, F2); gable(LO, F2, 5.2, 'roof')
+    shell(LO, F1, F2, 'logX', 'woodX', dict(e=[(2.4,4.8,.1,3.5),(6.2,11.8,1.2,3.9,1),(13.2,15.6,.1,3.5)], n=[(5,8,1.3,3.5,1)], w=[(8.9,11.3,.1,3.5),(13,15.6,1.3,3.5,1)], s=[(5,8,1.3,3.5,1)]), style='lodge'); logs(LO, F1, F2); gable(LO, F2, 5.2, 'roof'); kit.timber_roof(LO, F2, 5.2); kit.stack(-26.4, -.4, F2+3.0, F2+7.0)
     quads([(x0+.5,F2-.02,z0+.5),(x1-.5,F2-.02,z0+.5),(x1-.5,F2-.02,z1-.5),(x0+.5,F2-.02,z1-.5)], [(0,1,2,3)], 'woodX'); solid(x0, x1, F2-.1, F2+.2, z0, z1); [bx(x0+.5,x1-.5,F2-.55,F2-.02,z-.2,z+.2,'darkX',.04,False) for z in (-7,-2,3)]; [bx(x0+.5,x1-.5,F1-.75,F1-.3,z-.2,z+.2,'darkX',.04,False) for z in (-5.6,-1,3)]
     bx(-13,-10,F1-.2,F1+.1,-10,6,'woodZ',.03); rails([(-13,-10),(-10,-10),(-10,6),(-13,6)], F1+.1); [bx(-10.5,-10.1,0,F1-.2,z-.2,z+.2,'logY',.04) for z in (-9.6,-2,5.6)]
     bx(-32.4,-29,F1-.2,F1+.1,-2.4,2.2,'woodZ',.03); flight(-30.7, -30.7, 0, 0, 0, 0, 'z', 'woodZ') if False else flight(-32.4, -29.4, 11.4, 2.2, 0, F1+.1, 'z', 'woodZ'); rails([(-29,-2.4),(-32.4,-2.4),(-32.4,2.2)], F1+.1)
@@ -127,9 +129,9 @@ with moved(-8,0):
 with moved(8,0):
     x0, x1, z0, z1 = SH
     flat(x0+.1, x1-.1, z0+.1, z1-.1, .04, 'conc', cut=[HS])
-    shell(SH, 0, F1, 'corr', 'conc', dict(w=[(1.4,4.6,0,3.9),(7.2,11.6,1.0,3.7,1),(15.4,17.8,0,3.5)], n=[(4.4,6.8,0,3.5),(9.6,12.6,1.3,3.5,1)], e=[(3.4,5.8,0,3.5),(9.4,12.4,1.3,3.5,1)], s=[(3.0,7.4,1.0,3.7,1),(10.6,13.0,0,3.5)]), frame='trimD')
+    shell(SH, 0, F1, 'corr', 'conc', dict(w=[(1.4,4.6,0,3.9),(7.2,11.6,1.0,3.7,1),(15.4,17.8,0,3.5)], n=[(4.4,6.8,0,3.5),(9.6,12.6,1.3,3.5,1)], e=[(3.4,5.8,0,3.5),(9.4,12.4,1.3,3.5,1)], s=[(3.0,7.4,1.0,3.7,1),(10.6,13.0,0,3.5)]), frame='trimD', style='shop'); kit.shop_in(F1, F2); kit.shop_out(F1, F2)
     ST1 = (15.8,23.8,12.6,15.4); slab(x0+.5, x1-.5, z0+.5, z1-.5, F1+.1, .4, 'woodX', 'white', [ST1]); flight(16.0, 23.8, 12.6, 15.4, .04, F1+.1, 'x', 'iron'); rails([(23.8,12.5),(15.7,12.5),(15.7,15.4)], F1+.1, 'steel')
-    shell(SH, F1, F2, 'woodX', 'cream', dict(w=[(2.6,8.6,.7,4.0,1),(11.0,13.4,.1,3.5)], n=[(3,6,1.2,3.6,1),(9.8,12.2,.1,3.5)], e=[(6,10,1.2,3.6,1),(14.0,16.4,.1,3.5)], s=[(4,11,1.0,3.8,1)]), frame='trimD'); quads([(x0+.5,F2-.02,z0+.5),(x1-.5,F2-.02,z0+.5),(x1-.5,F2-.02,z1-.5),(x0+.5,F2-.02,z1-.5)], [(0,1,2,3)], 'white')
+    shell(SH, F1, F2, 'woodX', 'cream', dict(w=[(2.6,8.6,.7,4.0,1),(11.0,13.4,.1,3.5)], n=[(3,6,1.2,3.6,1),(9.8,12.2,.1,3.5)], e=[(6,10,1.2,3.6,1),(14.0,16.4,.1,3.5)], s=[(4,11,1.0,3.8,1)]), frame='trimD', style='shop'); quads([(x0+.5,F2-.02,z0+.5),(x1-.5,F2-.02,z0+.5),(x1-.5,F2-.02,z1-.5),(x0+.5,F2-.02,z1-.5)], [(0,1,2,3)], 'white')
     slab(x0-.6, x1+.6, z0-.6, z1+.6, F2+.5, .6, 'snow', 'trimD'); [bx(*q,F2+.4,F2+1.15,*w,'trimD',.03) for q, w in (((x0-.7,x1+.7),(z0-.7,z0-.4)),((x0-.7,x1+.7),(z1+.4,z1+.7)),((x0-.7,x0-.4),(z0-.7,z1+.7)),((x1+.4,x1+.7),(z0-.7,z1+.7)))]; ac(24,F2+.5,4); ac(18,F2+.5,10)
     bx(10.4,13,F1-.2,F1+.1,6.0,10.4,'iron',.03); rails([(13,6.0),(10.4,6.0),(10.4,10.4),(13,10.4)], F1+.1, 'steel'); [bx(10.6,10.9,0,F1-.2,z-.15,z+.15,'steel',.02) for z in (6.3,10.1)]
     bx(18.0,22.4,F1-.2,F1+.1,-7.2,-4,'iron',.03); rails([(18.0,-4),(18.0,-7.2),(22.4,-7.2)], F1+.1, 'steel'); flight(30.6, 22.4, -7.2, -4.6, 0, F1+.1, 'x', 'iron')
@@ -156,14 +158,14 @@ with moved(0,-8):
     bx(-5.4,-1.2,PY,PY+3.6,-25.6,-22.8,'busB',.08); bx(-5.0,-1.6,PY+1.5,PY+3.1,-22.8,-22.74,'pane',0,False); bx(-5.6,-1.0,PY+3.6,PY+3.8,-25.8,-22.6,'snow',.06); bx(3.2,7.2,PY,PY+1.5,-19.2,-18.2,'conc',.05); bags(-8.4,-17.0,5,'x',3,PY)
 # ── the ski bus (walk through it), front to the south
 def bus(x, z):
-    w, L = 2.2, 7.6; bx(x-w,x+w,.75,.95,z-L,z+L,'black',.02); [bx(x+s*w-.08*s-.06,x+s*w-.08*s+.06,.95,2.2,a,b,'busB',.03) for s, a, b in ((-1,z-L,z-1.2),(-1,z+1.2,z+L),(1,z-L,z-5.4),(1,z-3.0,z+L))]
-    [bx(x+s*w-.14*s-.05,x+s*w-.14*s+.05,2.2,3.9,q-.09,q+.09,'busW',.02) for s in (-1,1) for q in np.arange(z-L+.1,z+L,1.9) if not (s < 0 and abs(q-z) < 1.1) and not (s > 0 and z-5.3 < q < z-3.1)]; bx(x-w,x+w,3.9,4.5,z-L,z+L,'busW',.22); bx(x-w+.2,x+w-.2,4.5,4.8,z-L+.3,z+L-.3,'snow',.14,False)
+    w, L = 2.2, 7.6; bx(x-w,x+w,.75,.95,z-L,z+L,'black',.02); [bx(x+s*w-.08*s-.06,x+s*w-.08*s+.06,.95,2.2,a,b,'busB',.03) for s, a, b in ((-1,z-L,z-1.2),(-1,z+1.2,z+L),(1,z-L,z-4.0),(1,z-1.6,z+L))]
+    [bx(x+s*w-.14*s-.05,x+s*w-.14*s+.05,2.2,3.9,q-.09,q+.09,'busW',.02) for s in (-1,1) for q in np.arange(z-L+.1,z+L,1.9) if not (s < 0 and abs(q-z) < 1.1) and not (s > 0 and z-3.9 < q < z-1.7)]; bx(x-w,x+w,3.9,4.5,z-L,z+L,'busW',.22); bx(x-w+.2,x+w-.2,4.5,4.8,z-L+.3,z+L-.3,'snow',.14,False)
     for e in (-1,1): bx(x-w,x+w,.95,2.3,z+e*L-.12,z+e*L+.12,'busB',.05); [bx(x+s*w-.1*s-.08,x+s*w-.1*s+.08,2.3,3.9,z+e*L-.1,z+e*L+.1,'busW',.02) for s in (-1,1)]; [turned([(0,.0),(.26,.02),(.3,-.05),(0,-.05)],0,0,0,'lampW' if e > 0 else 'lampR',16) and OB.pop() for _ in ()]; [bx(x+s*1.5-.28,x+s*1.5+.28,1.2,1.62,z+e*(L+.1)-.04,z+e*(L+.1)+.04,'lampW' if e > 0 else 'lampR',.03,False) for s in (-1,1)]; bx(x-w-.05,x+w+.05,.5,.85,z+e*(L+.12)-.12,z+e*(L+.12)+.12,'chrome',.06)
     for s in (-1,1):
         for q in (-4.9,4.6): o = spin([(0,.42),(.45,.42),(.55,.5),(.92,.46),(1.0,.3),(1.0,0),(0,0)],0,0,0,'rub',26); o.data.transform(Matrix.Rotation(s*PI/2,4,'Y')); o.location = g(x+s*(w-.35), 1.0, z+q); OB.append(o); o = spin([(0,.06),(.4,.05),(.44,0)],0,0,0,'chrome',18); o.data.transform(Matrix.Rotation(s*PI/2,4,'Y')); o.location = g(x+s*(w+.07), 1.0, z+q); OB.append(o)
-        bx(x+s*w-.16,x+s*w+.16,0,.75,z-L,z+L,'black',.02); [bx(x+s*1.35-.5,x+s*1.35+.5,.95,1.65,q-.4,q+.4,'plum',.08) or bx(x+s*1.35-.5,x+s*1.35+.5,1.6,2.75,q+.28,q+.45,'plum',.06) for q in ((-6.2,2.6,5.0) if s > 0 else (-5.6,-3.4,3.0,5.2))]
-    for a, b in ((x-w-1.0,x-w),(x+w,x+w+1.0)): q = z if a < x else z-4.2; bx(a,b,0,.45,q-1.1,q+1.1,'steel',.03)
-from snow_kit import ghost, shuttle, piste, cabin as cabin_; ghost(bus,-6.4,9.5); shuttle(-6.4,9.5)
+        bx(x+s*w-.16,x+s*w+.16,0,.75,z-L,z+L,'black',.02); [bx(x+s*1.35-.5,x+s*1.35+.5,.95,1.65,q-.4,q+.4,'plum',.08) or bx(x+s*1.35-.5,x+s*1.35+.5,1.6,2.75,q+.28,q+.45,'plum',.06) for q in [z+a for a in ((-.5,1.1,2.6) if s > 0 else (-3.5,-2.1,2.5))]]; [solid(x+s*(w-1.0),x+s*w,.95,2.1,z+a-1.12,z+a+1.12) for a in (-5.6,4.6)]; solid(x-1.9,x+1.9,.95,1.7,z-L+.2,z-L+1.0) if s > 0 else solid(x-1.6,x-.6,.95,2.4,z+5.8,z+7.3)
+    for a, b in ((x-w-1.0,x-w),(x+w,x+w+1.0)): q = z if a < x else z-2.8; bx(a,b,0,.45,q-1.1,q+1.1,'steel',.03)
+from snow_kit import ghost, shuttle, piste, mannequin, cabin as cabin_; dummy_ = dummy; dummy = lambda *a, **k: (ghost(dummy_, *a, **k), mannequin(*a, **k)); ghost(bus,-6.4,9.5); shuttle(-6.4,9.5)
 # ── the groomer: tracks, cab, blade (climb it)
 def groomer(x, z):
     for s in (-1,1): bx(x-3.6,x+3.0,.25,1.35,z+s*2.0-.65,z+s*2.0+.65,'rub',.3,True,2); [bx(x-3.5+i*.42,x-3.32+i*.42,1.33,1.45,z+s*2.0-.68,z+s*2.0+.68,'steel',.01,False) for i in range(15)]; [rod((x-2.9+i*1.3,.8,z+s*2.0-.72),(x-2.9+i*1.3,.8,z+s*2.0+.72),.42,'iron',14) for i in range(5)]
