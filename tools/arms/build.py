@@ -5,10 +5,10 @@ import time; t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True);
 if one: mod.KIND = {one: mod.KIND[one]}; 
 names = mod.build(); what = one.lower() or what; ALT = ('MagBig','MagQuick','StockLight','StockHeavy','Far'); bpy.context.view_layer.update()
 for n in names:
-    all_ = gather(bpy.data.objects[n]); main = [o for o in all_ if not o.name.endswith(ALT)]; shade(main, 20, .16 if what == 'trooper' else .060)
+    all_ = gather(bpy.data.objects[n]); main = [o for o in all_ if not o.name.endswith(ALT)]; shade(main, 13 if what in ('skarn','cairn','heron','stoat') else 20, .16 if what == 'trooper' else .060)
     for o in all_:
-        if o not in main: shade([o], 20)
-if mod.__name__ in ('rifles','pistols'): # one light piece for the hands of the others
+        if o not in main: shade([o], 12)
+if mod.__name__ in ('rifles','pistols','long'): # one light piece for the hands of the others
     for n in names:
         L = [o for o in gather(bpy.data.objects[n]) if not o.name.endswith(ALT)]; D = []
         for o in L: q = o.copy(); q.data = o.data.copy(); C().collection.objects.link(q); mw = o.matrix_world.copy(); q.parent = None; q.matrix_world = mw; D.append(q)
