@@ -5,7 +5,7 @@ export const REAL = { walk: 4.83, sprint: 7.24, crouch: 2.1, crawl: .95, aim: .4
 const cl = (x, a, b) => Math.min(Math.max(x, a), b), v1 = new Vector3(), v2 = new Vector3(), v3 = new Vector3(), S = BIG, STEP = .62, DROP = .5, LIFTS = [STEP, .3, .12, .012]; // the highest thing you walk onto without jumping: 42 cm
 export class Soldier extends Player {
   constructor(world, emit) { super(world, emit); this.fit(); }
-  fit() { const R = REAL; this.K = { ...T, run: R.walk * S, g: R.g * S, jump: Math.sqrt(2 * R.g * R.rise) * S, h: 1.8 * S, hs: 1.18 * S, eye: 1.62 * S, eyeS: 1.02 * S, hp: .94, eyeP: .40 * S, step: 0, max: 40 }; this.airJumps = this.airDashes = 0; this.height = this.K.h; this.eye = this.K.eye; }
+  fit() { const R = REAL; this.K = { ...T, run: R.walk * S, g: R.g * S * (this.grav || 1), jump: Math.sqrt(2 * R.g * R.rise) * S, h: 1.8 * S, hs: 1.18 * S, eye: 1.62 * S, eyeS: 1.02 * S, hp: .94, eyeP: .40 * S, step: 0, max: 40 }; this.airJumps = this.airDashes = 0; this.height = this.K.h; this.eye = this.K.eye; }
   spawn(p, yaw) { super.spawn(p, yaw); this.sprinting = false; this.wind = REAL.wind; this.windT = 0; this.spent = false; this.low = this.prone = false; this.downT = 9; this.slT = 0; this.slCd = 0; this.ran = null; this.runLeft = REAL.runT; this.landT = 9; this.cap = 0; }
   tune() { this.fit(); }
   // what you may do with your hands: main.js and the guns ask
@@ -45,7 +45,7 @@ export class Soldier extends Player {
     const d = hi - y0 - v.y * dt; if (Math.abs(d) > .004) this.eye = Math.min(Math.max(this.eye - d, .35), this.K.eye + .3); /* the head follows softly */ this.pos.copy(q); v.x = nx; v.z = nz; this.hitWall = wall; this.groundN.copy(best); this.base = box; this.coyote = .1; v.y = -(v.x * best.x + v.z * best.z) / best.y; return true;
   }
   rise(room) { if (!room(this.K.hs)) { this.emit('noRoom'); return; } this.prone = false; this.downT = 0; this.emit('prone', false); }
-  hold(top) { const v = this.speed; if (v > top) { this.vel.x *= top / v; this.vel.z *= top / v; } }
+  hold(top) { top *= this.fast || 1; const v = this.speed; if (v > top) { this.vel.x *= top / v; this.vel.z *= top / v; } }
   top(inp) { // metres a second, for the way you are going
     const R = REAL; if (this.sprinting) return R.sprint * S * (this.pace || 1) * (inp.x ? .97 : 1); const n = Math.hypot(inp.x, inp.z) || 1, z = inp.z / n, k = z >= 0 ? R.side + (1 - R.side) * z : R.side + (R.back - R.side) * -z; const flat = this.height < this.K.hs; return (flat ? R.crawl * (this.downT < .35 ? .3 : 1) : this.low ? R.crouch : R.walk) * S * k * (this.pace || 1) * (inp.ads ? flat ? .6 : this.low ? .8 : this.aimPace || R.aim : 1);
   }
@@ -57,7 +57,7 @@ export class Soldier extends Player {
       if (w.lengthSq() > .01) this.slD.addScaledVector(w, 1.1 * dt).normalize(); v.x = this.slD.x * sp; v.z = this.slD.z * sp; if (u >= 1 || this.hitWall?.into > 3) { this.sliding = false; this.slCd = REAL.slideRest; this.emit('slideEnd'); }
     } else {
       const m = this.top(inp), tx = w.x * m - v.x, tz = w.z * m - v.z, d = Math.hypot(tx, tz), rate = (w.lengthSq() < .01 ? 52 : this.speed > m ? 40 : 46) * S * dt * (this.landT < .15 ? .6 : 1); if (d <= rate) { v.x += tx; v.z += tz; } else { v.x += tx / d * rate; v.z += tz / d * rate; }
-      this.stride += this.speed * dt; if (this.stride > (this.sprinting ? 2.05 : this.prone ? .62 : this.low ? 1.35 : 1.55) * S && this.speed > .5) { this.stride = 0; this.emit(this.prone ? 'crawl' : 'step', this.sprinting ? 2 : this.low ? 0 : 1); }
+      const len = (this.sprinting ? 2.05 : this.prone ? .62 : this.low ? 1.35 : 1.55) * S; this.stride += this.speed * dt; this.gait = ((this.steps = this.steps || 0) + Math.min(1, this.stride / len)) * Math.PI; if (this.stride > len && this.speed > .5) { this.stride = 0; this.steps++; this.emit(this.prone ? 'crawl' : 'step', this.sprinting ? 2 : this.low ? 0 : 1); }
     }
     v.y = -(v.x * n.x + v.z * n.z) / n.y;
   }
