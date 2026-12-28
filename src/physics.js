@@ -86,11 +86,11 @@ export class World {
     const S = this.solids, g = this.grid = { S, n: S.length, last: S[S.length - 1], L: S.slice(), use: 0, k: 0, out: [], loose: [], cells: new Map(), seen: new Map(), movers: old?.movers || new WeakSet(), at: new Float64Array(S.length * 4) };
     S.forEach((b, i) => { b.no = i; g.at.set([b.min.x, b.max.x, b.min.z, b.max.z], i * 4); const x0 = Math.floor(b.min.x / CELL), x1 = Math.floor(b.max.x / CELL), z0 = Math.floor(b.min.z / CELL), z1 = Math.floor(b.max.z / CELL); if (g.movers.has(b) || b.mv || !((x1 - x0 + 1) * (z1 - z0 + 1) < 400)) { g.loose.push(b); return; } for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const k = x * 65536 + z, C = g.cells.get(k); C ? C.push(b) : g.cells.set(k, [b]); } }); return g;
   }
-  ray(o, d, max, { glass = true, skip = null, props = true } = {}) {
+  ray(o, d, max, { glass = true, skip = null, props = true, airy = true } = {}) {
     let best = null, t = max, no = -1; const ix = 1 / (d.x || 1e-12), iy = 1 / (d.y || 1e-12), iz = 1 / (d.z || 1e-12), ex = o.x + d.x * max, ey = o.y + d.y * max, ez = o.z + d.z * max, X0 = Math.min(o.x, ex) - .002, X1 = Math.max(o.x, ex) + .002, Y0 = Math.min(o.y, ey) - .002, Y1 = Math.max(o.y, ey) + .002, Z0 = Math.min(o.z, ez) - .002, Z1 = Math.max(o.z, ez) + .002, S = this.near(X0, X1, Z0, Z1), part = S !== this.solids;
     for (const b of S) {
       const lo = b.min, hi = b.max; if (hi.x < X0 || lo.x > X1 || hi.z < Z0 || lo.z > Z1 || hi.y < Y0 || lo.y > Y1) continue; // most rays are short: nearly everything is out of reach
-      if (b.off || b === skip || (!glass && b.glass) || (!props && b.prop)) continue;
+      if (b.off || b === skip || (!glass && b.glass) || (!props && b.prop) || (!airy && b.airy)) continue;
       const x1 = (b.min.x - o.x) * ix, x2 = (b.max.x - o.x) * ix, y1 = (b.min.y - o.y) * iy, y2 = (b.max.y - o.y) * iy, z1 = (b.min.z - o.z) * iz, z2 = (b.max.z - o.z) * iz; // cheap reject first
       const far = Math.min(Math.max(x1, x2), Math.max(y1, y2), Math.max(z1, z2)); if (far < -1e-3 || Math.max(Math.min(x1, x2), Math.min(y1, y2), Math.min(z1, z2)) > Math.min(far, t) + 1e-3) continue;
       if (b.field) { const h = b.hit(o, d, t); if (h && h.t < t) { t = h.t; no = b.no; best = { b, n: h.n }; } continue; }
