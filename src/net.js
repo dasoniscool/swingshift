@@ -1,6 +1,6 @@
 // Online play without a game server: browsers connect straight to each other (WebRTC). Two free public message brokers only
 // pass the introductions along; those are encrypted with a key made from the room code.
-const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], ROOT = 'swingshift/v43/', ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
+export const ROOT = 'swingshift/v43/'; const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 export const MAX = 8, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ', CODE = /^[A-HJKMNP-Z]{5}$/;
 const enc = new TextEncoder(), dec = new TextDecoder(), rnd = (n, s) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => s[b % s.length]).join('');
 export const newCode = () => rnd(5, LETTERS), newId = () => 'p' + rnd(9, 'abcdefghijkmnpqrstuvwxyz23456789');
@@ -22,8 +22,8 @@ class Mqtt { // the few bits of MQTT 3.1.1 that are needed
 }
 
 export class Net { // on: { join(id), left(id), msg(id, channel, data), rooms(list) }
-  constructor(on) { this.on = on; this.id = newId(); this.links = new Map(); this.rooms = new Map(); this.mq = []; this.seen = new Set(); this.code = null; this.host = false; this.hostId = null; this.info = null; }
-  brokers() { if (!this.mq.length) this.mq = BROKERS.map(u => new Mqtt(u, (t, d) => this.incoming(t, d), () => { this.onup?.(); if (this.watching) this.who(); })); return new Promise((ok, no) => { if (this.mq.some(m => m.up)) return ok(); const t = setTimeout(() => { this.onup = null; no(new Error('offline')); }, 9000); this.onup = () => { clearTimeout(t); this.onup = null; ok(); }; }); }
+  constructor(on) { this.on = on; this.id = newId(); this.links = new Map(); this.rooms = new Map(); this.mq = []; this.seen = new Set(); this.code = null; this.host = false; this.hostId = null; this.info = null; this.kept = new Set(); /* places of players who are about to come back */ }
+  brokers() { clearTimeout(this.idler); /* or it hangs up while a slow line is still being made */ if (!this.mq.length) this.mq = BROKERS.map(u => new Mqtt(u, (t, d) => this.incoming(t, d), () => { this.onup?.(); if (this.watching) this.who(); })); return new Promise((ok, no) => { if (this.mq.some(m => m.up)) return ok(); const t = setTimeout(() => { this.onup = null; this.idle(); no(new Error('offline')); }, 12000); this.onup = () => { clearTimeout(t); this.onup = null; ok(); }; }); }
   pub(topic, bytes) { for (const m of this.mq) m.pub(topic, bytes); }
   // ── public rooms: hosts answer whoever asks, and say hello every few seconds
   async watch(on) { this.watching = on; if (!on) { for (const m of this.mq) m.unsub(ROOT + 'lobby'); if (!this.code) this.idle(); return; } this.rooms.clear(); const p = this.brokers(); for (const m of this.mq) m.sub(ROOT + 'lobby'); await p; this.who(); }
@@ -38,17 +38,19 @@ export class Net { // on: { join(id), left(id), msg(id, channel, data), rooms(li
     if (topic === ROOT + 'lobby') { let j; try { j = JSON.parse(dec.decode(data)); } catch { return; } if (j.q) { setTimeout(() => this.announce(), Math.random() * 250); return; } if (!CODE.test(j.c)) return; if (!(j.n > 0)) this.rooms.delete(j.c); else if (this.rooms.size < 60) this.rooms.set(j.c, { code: j.c, n: Math.min(j.n | 0, MAX), title: String(j.t ?? '').replace(/[^\p{L}\p{N} _.\-!?']/gu, '').slice(0, 24) || 'Room', busy: !!j.s, t: Date.now() }); this.on.rooms?.(this.list()); return; }
     if (topic !== this.topic || data.length < 30) return; let j; try { j = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: data.slice(0, 12) }, this.key, data.slice(12)))); } catch { return; }
     if (!j || j.f === this.id || j.t !== '*' && j.t !== this.id || this.seen.has(j.m) || !/^p[a-z0-9]{9}$/.test(j.f)) return; this.seen.add(j.m); if (this.seen.size > 800) this.seen.delete(this.seen.values().next().value);
-    if (j.k === 'hi' && this.host) { const n = this.links.size + 1; this.tell(j.f, n >= MAX && !this.links.has(j.f) ? 'full' : 'yes', { peers: [this.id, ...this.ready()] }); }
+    if (j.k === 'hi' && this.host) { const n = this.links.size + 1 + [...this.kept].filter(i => i !== j.f && !this.links.has(i)).length; this.tell(j.f, n >= MAX && !this.links.has(j.f) ? 'full' : 'yes', { peers: [this.id, ...this.ready()] }); }
     if (j.k === 'yes' && this.waiting) { this.hostId = j.f; this.waiting.ok(j.d.peers.filter(p => /^p[a-z0-9]{9}$/.test(p)).slice(0, MAX)); } if (j.k === 'full' && this.waiting) this.waiting.no(new Error('full'));
     if (j.k === 'offer') this.answer(j.f, j.d); const l = this.links.get(j.f); if (!l || j.d?.g !== l.gen) return;
     try { if (j.k === 'answer') { await l.pc.setRemoteDescription(j.d.sdp); l.pend.forEach(c => l.pc.addIceCandidate(c).catch(() => {})); l.pend = null; } if (j.k === 'ice') for (const c of j.d.c) l.pend && !l.pc.remoteDescription ? l.pend.push(c) : l.pc.addIceCandidate(c).catch(() => {}); } catch {}
   }
   async open(code, info) { this.leave(); await this.brokers(); await this.keys(code); this.code = code; this.host = true; this.hostId = this.id; this.info = info; for (const m of this.mq) m.sub(this.topic); this.beat(); this.announce(); }
-  async enter(code) {
+  async enter(code, wait = 8000) {
     this.leave(); await this.brokers(); await this.keys(code); this.code = code; this.host = false; for (const m of this.mq) m.sub(this.topic); const go = () => this.tell('*', 'hi', 0); await new Promise(r => setTimeout(r, 120)); go(); const iv = setInterval(go, 1200);
-    let peers; try { peers = await new Promise((ok, no) => { this.waiting = { ok, no }; setTimeout(() => no(new Error('none')), 8000); }); } catch (e) { this.leave(); throw e; } finally { clearInterval(iv); this.waiting = null; }
+    let peers; try { peers = await new Promise((ok, no) => { this.waiting = { ok, no }; setTimeout(() => no(new Error('none')), wait); }); } catch (e) { this.leave(); throw e; } finally { clearInterval(iv); this.waiting = null; }
     this.beat(); for (const p of peers) this.call(p); await new Promise((ok, no) => { const t0 = Date.now(), t = setInterval(() => { if (!this.code) { clearInterval(t); no(new Error('left')); } else if (this.links.get(this.hostId)?.open) { clearInterval(t); ok(); } else if (Date.now() - t0 > 17000) { clearInterval(t); this.leave(); no(new Error('blocked')); } }, 50); });
   }
+  // The host reloads the page and will be back with the same name: keep asking until the line is up again
+  async again(id, s) { const end = Date.now() + s * 1000, code = this.code; while (this.code === code && !this.host && Date.now() < end) { if (this.links.get(id)?.open) return true; if (!this.links.has(id)) { this.waiting = { ok: () => { this.waiting = null; if (!this.links.has(id)) this.call(id); }, no() {} }; this.tell(id, 'hi', 0); } await new Promise(r => setTimeout(r, 1200)); } this.waiting = null; return this.code !== code || this.host || !!this.links.get(id)?.open; }
   make(id, gen) {
     this.links.get(id)?.pc.close(); const pc = new RTCPeerConnection({ iceServers: ICE }), l = { id, gen, pc, open: false, pend: [], out: [], born: Date.now(), heard: Date.now(), rtt: 0 }; this.links.set(id, l); // three lanes: newest-only movement, any-order shots, strictly ordered events
     l.ch = [['s', { ordered: false, maxRetransmits: 0 }], ['q', { ordered: false }], ['e', { ordered: true }]].map(([n, o], i) => { const c = pc.createDataChannel(n, { negotiated: true, id: i, ...o }); c.onopen = () => { if (l.ch.every(c => c.readyState === 'open') && !l.open) { l.open = true; l.heard = Date.now(); const known = l.known; l.known = true; if (!known) this.on.join(id); } }; c.onmessage = e => this.got(l, e.data); return c; });
