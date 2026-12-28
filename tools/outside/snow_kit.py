@@ -300,7 +300,7 @@ def hoard(x0, x1, z0, z1, m, seed=0): # an advertising wall: posts, a frame, pla
         def B(u0, u1, y0, y1, d0, d1, mm): a, b = P(u0,y0,d0), P(u1,y1,d1); bx(min(a[0],b[0]),max(a[0],b[0]),y0,y1,min(a[2],b[2]),max(a[2],b[2]),mm,0,False)
         [B(-L/2+L*i/n-.09,-L/2+L*i/n+.09,0,H+.05,0,.10,'darkX') for i in range(n+1) if i in (0,n) or sg*(1 if seed%2 else -1) > 0]; [B(-L/2,L/2,y,y+.16,0,.12,'darkX') for y in (.45,H-.2)]
         if sg*(1 if seed%2 else -1) > 0: # planks, unpainted
-            [B(-L/2+.1,L/2-.1,.62+i*.42,.62+i*.42+.39,0,.04,('woodY','woodX','woodZ')[(i*5+seed)%3]) for i in range(9)]
+            [B(-L/2+.1,L/2-.1,.62+i*.42,.62+i*.42+.39,0,.04,'woodX' if ax else 'woodZ') for i in range(9)]
         else: # the poster: sky, three peaks, a sun, runs down the hill, a cabin on its rope
             a, b, lo, hi = -L/2+.2, L/2-.2, .75, H-.32; T = lambda u, v, d: P(a+(b-a)*u, lo+(hi-lo)*v, d); sky, far, near = (('cream','jacketB','busB'),('busB','white','teal'),('jacketA','plum','navy'),('teal','cream','groom'))[seed%4]; B(a-.05,b+.05,lo-.05,hi+.05,0,.05,'white'); B(a,b,lo,hi,.05,.06,sky)
             q = [T(.76+math.cos(t)*.42/L*1.6, .78+math.sin(t)*.42/(hi-lo)*1.6, .075) for t in np.linspace(0,2*PI,19)[:-1]]; quads(q, [tuple(range(18))], 'gold' if sky != 'jacketA' else 'cream')

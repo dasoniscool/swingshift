@@ -4,7 +4,8 @@ import bpy, os, sys, json, math, random, time, functools; HERE = os.path.dirname
 bpy.ops.wm.read_factory_settings(use_empty=True)
 import mats; from mats import *; import numpy as np; import geo; from geo import Geo, rbox, ball, turned as spin
 HERE = os.path.dirname(os.path.abspath(__file__)); T0 = time.time(); print = functools.partial(print, flush=True); g = lambda x, y, z: Vector((x, -z, y)); SIGNS = json.load(open(HERE+'/labels/_signs.json'))
-LEAFQ = []; SOL = []; SURF = []; LAMPS = []; LEAF = []; FIX = []; PADS = []; MATS = {}; names = []; CORES = []
+LEAFQ = []; LEAFU = []; CAPS = {}; SOL = [] # LEAFU: leaf sheets with a picture of their own; CAPS: materials whose boxes become something else (snow with round edges)
+SOL = []; SURF = []; LAMPS = []; LEAF = []; FIX = []; PADS = []; MATS = {}; names = []; CORES = []
 class Shelf(list):
     def append(self, o): super().append(o); isinstance(o, Geo) or o.users_collection and [c.objects.unlink(o) for c in o.users_collection]
 OB = Shelf(); GL = Shelf(); KEEP = Shelf()
@@ -21,10 +22,12 @@ def solid(x0, x1, y0, y1, z0, z1, **k): SOL.append(dict(b=[round(float(v),3) for
 def tilted(p, s, r): # a turned box: centre, size, rotation (game axes)
     e = Matrix.Rotation(r[2],3,'Z'); m = Matrix.Rotation(r[0],3,'X')@Matrix.Rotation(r[1],3,'Y')@e; h = [sum(abs(m[i][k])*s[k]/2 for k in range(3)) for i in range(3)]; SOL.append(dict(p=[round(v,3) for v in p], s=[round(v,3) for v in s], r=[round(v,4) for v in r], a=[round(v,3) for q in range(3) for v in (p[q]-h[q], p[q]+h[q])]))
 def bx(x0, x1, y0, y1, z0, z1, m, b=.03, s=True, seg=1):
+    if m in CAPS and y1-y0 < 1.2: CAPS['box'](min(x0,x1), max(x0,x1), y0, y1, min(z0,z1), max(z0,z1), m); s and solid(x0, x1, y0, y1, z0, z1); return
     x0, x1, z0, z1 = min(x0,x1), max(x0,x1), min(z0,z1), max(z0,z1); b = 0 if y0 > 5.3 or min(x1-x0,y1-y0,z1-z0) < .1 or max(x1-x0,y1-y0,z1-z0) < .3 else b; o = rbox((x1-x0, y1-y0, z1-z0), m, b, seg); o.location = g((x0+x1)/2, (y0+y1)/2, (z0+z1)/2); OB.append(o)
     if s: solid(x0, x1, y0, y1, z0, z1)
     return o
 def tb(p, s, r, m, b=.03, sol=True, ramp=True): # turned box, r = rotation in game axes
+    if m in CAPS and s[1] < 1.2: CAPS['slab'](p, s, r, m); sol and tilted(p, s, r); return
     o = rbox(s, m, b); R = Matrix.Rotation(r[0],3,'X')@Matrix.Rotation(r[1],3,'Y')@Matrix.Rotation(r[2],3,'Z'); K = Matrix(((1,0,0),(0,0,-1),(0,1,0))); o.data.transform((K@R@K.transposed()).to_4x4()); o.location = g(*p); OB.append(o)
     if sol: tilted(p, s, r)
     return o
@@ -64,6 +67,7 @@ class Side:
         r = SIGNS[n]; w = w or h*r[4]; s.quad(u-w/2, u+w/2, y-h/2, y+h/2, d+box_+.005, 'sign', uv=[(r[0],r[1]),(r[2],r[1]),(r[2],r[3]),(r[0],r[3])]); s.bx(u-w/2-.05, u+w/2+.05, y-h/2-.05, y+h/2+.05, d, d+box_, frame, .02)
     def rod(s, a, b, r, m, n=8): return rod(s.p(*a), s.p(*b), r, m, n)
 def wall(s, y0, y1, m, holes=(), d=0., u0=0., u1=None, deep=.32, reveal=None, back=False): # one wall face with recessed holes [(u0,u1,y0,y1,pane material or None)]
+    if CAPS and s.k in 'ew' and m[-1] == 'X' and m[:-1]+'Z' in MATS: m = m[:-1]+'Z' # boards run along the wall
     u1 = s.W if u1 is None else u1; X = sorted({u0,u1,*[q[i] for q in holes for i in (0,1)]}); Y = sorted({y0,y1,*[q[i] for q in holes for i in (2,3)]}); vs, fs, mi, ix = [], [], [], {}; ms = [m]
     def v(u, y, e=0.):
         k = (round(u,4), round(y,4), round(e,4))
@@ -308,6 +312,7 @@ def finish(name, size, spawn, low={}, extra={}, cull=True):
     for p, a, e, n, h, ph, sw in LEAF:
         b = len(vs); vs += [p-a-e, p+a-e, p+a+e, p-a+e]; fs.append((b,b+1,b+2,b+3)); uv += [(0,0),(1,0),(1,1),(0,1)]; uw += [(ph,sw)]*4; nn += [n]*4; hu.append(h)
     for P4, n4, h, tl, c in LEAFQ: b = len(vs); vs += P4; fs.append((b,b+1,b+2,b+3)); uv += [(.5+c,.5),(.5+c,.52),(.52+c,.52),(.52+c,.5)]; uw += tl; nn += n4; hu.append(h)
+    for P4, n4, h, tl, u4 in LEAFU: b = len(vs); vs += P4; fs.append((b,b+1,b+2,b+3)); uv += u4; uw += tl; nn += n4; hu.append(h)
     me = bpy.data.meshes.new('Leaves'); me.from_pydata([g(*v) for v in vs], [], fs)
     for i in range(5): m = bpy.data.materials.new('leaf%d'%i); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.12,.25,.05,1); me.materials.append(m)
     me.polygons.foreach_set('material_index', hu); t = me.uv_layers.new(name='T'); t.data.foreach_set('uv', [c for q in uw for c in q]); a = me.uv_layers.new(name='A'); a.data.foreach_set('uv', [c for q in uv for c in q]); me.polygons.foreach_set('use_smooth', [True]*len(me.polygons)); me.normals_split_custom_set_from_vertices([g(*n) for n in nn]); lo = bpy.data.objects.new('Leaves', me); coll.objects.link(lo)
