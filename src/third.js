@@ -18,8 +18,8 @@ export class Third {
   reset() { this.y = null; this.lag.set(0, 0, 0); this.len = this.out = 0; }
   // after the eyes have been placed, before anything looks through them. at: where the feet are, film: something else has the camera
   update(dt, at, film, scoped) {
-    const G = this.G, P = G.P, cam = G.cam, C = G.C, W = G.W; P.offY = P.offP = 0; this.used = false; if (film) { this.k = 0; this.reset(); this.mark(false); return; }
-    const go = this.on && !scoped; if (go && this.k === 0) this.reset(); this.k = cl(this.k + (go ? dt / .30 : -dt / (scoped ? .11 : .22)), 0, 1); if (this.k <= 0) { this.mark(false); if (this.wasOn) { this.wasOn = false; cam.layers.disable(1); } return; } this.used = true;
+    const G = this.G, P = G.P, cam = G.cam, C = G.C, W = G.W; P.offY = P.offP = 0; this.used = false; if (film) { this.k = 0; this.reset(); this.mark(false); this.solid(); return; }
+    const go = this.on && !scoped; if (go && this.k === 0) this.reset(); this.k = cl(this.k + (go ? dt / .30 : -dt / (scoped ? .11 : .22)), 0, 1); if (this.k <= 0) { this.mark(false); this.solid(); if (this.wasOn) { this.wasOn = false; cam.layers.disable(1); } return; } this.used = true;
     const z = P.K.h / 1.8, ek = r => 1 - Math.exp(-r * dt), ads = G.vm.ads > .02 && this.armed ? G.vm.ads : 0; this.a += (ads - this.a) * ek(16); this.sd += (this.want - this.sd) * ek(11); const a = sm(cl(this.a, 0, 1)), mix = k => (REST[k] + (AIM[k] - REST[k]) * a) * z, eye = cam.position.clone();
     // who it hangs on: steps and landings are smoothed, speed leaves it a little behind
     if (this.tp !== P.tp) { this.tp = P.tp; this.reset(); } const ty = at.y + C.eye + C.dip * .45 * (G.options2.shake ?? 1); if (this.y === null || Math.abs(ty - this.y) > 6) this.y = ty; this.y += (ty - this.y) * ek(P.onGround ? 15 : 26); this.y = cl(this.y, ty - .45 * z, ty + .45 * z); v1.copy(P.vel).multiplyScalar(.024).clampLength(0, .62 * z).multiplyScalar(1 - .6 * a); this.lag.lerp(v1, ek(7));
@@ -36,6 +36,7 @@ export class Third {
     // something stands between you and what you aim at: say where the shot would really end
     if ((this.scanT -= dt) <= 0) { this.scanT = .05; const l = this.at.distanceTo(eye), q = this.armed && l > 1.2 && W.ray(eye, to.clone(), l - .35); let show = null; if (q) { v2.copy(q.p).project(this.cam); if (v2.z < 1 && Math.hypot(v2.x * this.cam.aspect, v2.y) > .05) show = v2; } this.mark(!!show, show); }
   }
+  solid() { if (this.fade === 1) return; this.fade = 1; const b = this.G.body; if (b && !b.smoky) b.mat.opacity = 1; } // it had faded because the camera came close: without this you would be missing from the next film
   get armed() { const G = this.G; return G.holding() === 'gun' && !!G.vm.shown && G.vm.shown !== 'grapple' && G.vm.shown !== 'portal'; }
   mark(on, p) { if (this.xo !== on) { this.xo = on; this.x.className = on ? 'on' : ''; } if (on) this.x.style.transform = `translate(${((p.x * .5 + .5) * innerWidth).toFixed(1)}px,${((-p.y * .5 + .5) * innerHeight).toFixed(1)}px)`; }
   // your own figure turns to where the shot goes, not to where the camera looks

@@ -121,6 +121,11 @@ export const FOURTH = [
   C('twindance', 'Sword Dance', 3, '#ff6a9a', 'The music gets faster.', ['Every hit: +12% swing speed,', 'up to +72%, for 4s'], [], null, 'M12 5a2 2 0 100-4 2 2 0 000 4zM12 7v6M3 3l9 6 9-6M12 13l-5 9M12 13l5 9M8 10l-5 4M16 10l5 4', B('tether')),
   C('twintwice', 'Double Cut', 2, '#ffc0e0', 'Two swords, two cuts.', ['1 in 3 hits lands twice'], [], null, 'M3 18L15 3M9 21L21 6M3 18l0-3M9 21l0-3M17 17h5M19.500 14.500v5', B('tether')),
   C('twinopen', 'Two Wounds', 1, '#ff8a8a', 'One would have been enough.', ['Every slash bleeds:', '10 more over 3s'], [], null, 'M4 3l9 12M20 3l-9 12M8 17c1 2 1 3 0 4-1-1-1-2 0-4M16 17c1 2 1 3 0 4-1-1-1-2 0-4', B('tether')),
+  // ── the Star Shield
+  C('shbank', 'Trick Angles', 3, '#8fd0ff', 'You were good at pool.', ['+1 bounce', 'Every bounce: +25% damage'], [], null, 'M2 20L8 6l5 12 5-14 4 6M8 6V3M13 18v3M18 4V1M20 10h3', B('shd')),
+  C('shfast', 'Frisbee Champion', 1, '#ffd98a', 'Regional finals. Twice.', ['The shield flies 35% faster,', 'there and back'], [], null, 'M9 12a7 4 0 1014 0 7 4 0 10-14 0M1 8h7M0 12h6M2 16h7M12 12a4 2 0 008 0', B('shd')),
+  C('shram', 'Battering Ram', 2, '#ff9a5a', 'Doors are a suggestion.', ['+45% bash damage', 'Shoves 50% harder'], [], null, 'M14 3a9 9 0 010 18M14 3v18M14 9H3M14 15H3M20 7l3-2M21 12h3M20 17l3 2', B('shd')),
+  C('shrim', 'Sharpened Rim', 2, '#ff6a7a', 'That was not in the manual.', ['The thrown shield makes them', 'bleed: 9 more over 3s'], [], null, 'M12 2a10 10 0 100 20 10 10 0 000-20M12 6a6 6 0 100 12 6 6 0 000-12M20 17c2 3 2 4 0 5-2-1-2-2 0-5', B('shd')),
 ];
 // the older cards that work without a gun
 // Not among them: whatever gives another life or swallows a whole hit (phoenix, shield, wrap, petrock, dodge, blur, phase, brolly). The user wants every hit to count in there

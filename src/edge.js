@@ -65,7 +65,7 @@ export const EDGE = {
   twindance: { landed(X) { const n = pulse(X, 'twindance') ? Math.min(X.st.twindance.n + 1, 6) : 1; start(X, 'twindance', 4).n = n; }, swift: (X, k) => pulse(X, 'twindance') ? .16 * X.st.twindance.n * p7(k) : 0, tag: X => pulse(X, 'twindance') && ['DANCE x' + X.st.twindance.n, '#ff6a9a', left(X, 'twindance', 4)] },
   twintwice: { landed(X, k, c) { if (!c.o.twin || Math.random() > Math.min(.34 * k, .8)) return; const d = c.d.clone(); X.O.after(.13, () => { const b = X.body(c.id); if (!b) return; X.cast('again', b.c, d, 1, c.id); X.hurt(own(X), c.id, Math.min(c.dmg, 90), b.c, d, { col: '#ffc0e0' }); }); } }, twinopen: { cut(X, k, c) { if (c.o.twin) c.fx.push(['bleed', 10 * p7(k)]); return 1; } },
 };
-export const isBlade = o => !!(o.punch || o.bat || o.cut || o.thrown || o.axe || o.sun || o.ham || o.scy || o.sick || o.bust || o.twin);
+export const isBlade = o => !!(o.punch || o.bat || o.cut || o.thrown || o.axe || o.sun || o.ham || o.scy || o.sick || o.bust || o.twin || o.shd);
 let blow = 0;
 // everything the cards add to one blow. Called by strike(), for a match and for the Power TV
 export function sharpen(O, id, dmg, p, d, o) {
