@@ -1,0 +1,11 @@
+# Builds one part of the military set and writes it to public/ffa/:  blender -b --factory-startup -P tools/arms/build.py -- rifles|pistols|parts|hands
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from base import *
+import time; t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); fmats(); what = sys.argv[sys.argv.index('--')+1]; what, _, one = what.partition(':'); mod = __import__(what)
+if one: mod.KIND = {one: mod.KIND[one]}; 
+names = mod.build(); what = one.lower() or what; ALT = ('MagBig','MagQuick','StockLight','StockHeavy'); bpy.context.view_layer.update()
+for n in names:
+    all_ = gather(bpy.data.objects[n]); main = [o for o in all_ if not o.name.endswith(ALT)]; shade(main, 20)
+    for o in all_:
+        if o not in main: shade([o], 20)
+export(names, ROOT+'/public/ffa/%s.glb' % what); print('MADE', what, tris([o for o in bpy.data.objects if o.type == 'MESH']), 'triangles', os.path.getsize(ROOT+'/public/ffa/%s.glb' % what)//1024, 'KB', round(time.time()-t0), 's')
